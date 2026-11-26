@@ -27,6 +27,7 @@ from .arguments import (
 )
 from .vector_index import (
     ExactVectorQuery,
+    stable_top_k_indices,
     VectorIndexUnavailable,
     VectorSearchHit,
 )
@@ -266,6 +267,40 @@ class SimilaritySearch:
         filters: SearchFilters | None = None,
         limit: int = 50,
     ) -> list[SimilaritySearchResult]:
+        prepared, seeds = self._prepare_seed_search(seed_targets, candidate_targets)
+        return self._rank(
+            prepared,
+            _seed_centroid(prepared, seeds),
+            excluded=frozenset(seeds),
+            filters=filters or SearchFilters(),
+            limit=limit,
+        )
+
+    def nearest_pool_targets(
+        self,
+        seed_targets: Sequence[AnalysisTarget],
+        eligible_targets: set[AnalysisTarget],
+        *,
+        limit: int,
+    ) -> set[AnalysisTarget]:
+        """Membership of the exact seed ranking after the DJ set's eligibility gates."""
+        prepared, seeds = self._prepare_seed_search(seed_targets, None)
+        # Keep the full matrix product and its row order, including ties at the cutoff.
+        scores = prepared.matrix @ _seed_centroid(prepared, seeds)
+        eligible = eligible_targets.difference(seeds)
+        targets = prepared.targets
+        positions = np.fromiter(
+            (index for index, target in enumerate(targets) if target in eligible),
+            dtype=np.intp,
+        )
+        top = stable_top_k_indices(scores[positions], limit)
+        return {targets[positions[index]] for index in top}
+
+    def _prepare_seed_search(
+        self,
+        seed_targets: Sequence[AnalysisTarget],
+        candidate_targets: Sequence[AnalysisTarget] | None,
+    ) -> tuple[_Prepared, tuple[AnalysisTarget, ...]]:
         seeds = validate_targets(
             seed_targets,
             catalog_uuid=self.repository.catalog_uuid,
@@ -297,15 +332,7 @@ class SimilaritySearch:
                 "Seed tracks are missing the active embedding: "
                 f"{_target_ids(missing_seeds)}"
             )
-        if not rows:
-            return []
-        return self._rank(
-            prepared,
-            _seed_centroid(prepared, seeds),
-            excluded=frozenset(seeds),
-            filters=filters or SearchFilters(),
-            limit=limit,
-        )
+        return prepared, seeds
 
     def typical_similarity(self, seed_targets: Sequence[AnalysisTarget]) -> float:
         """How close a typical current track sits to the seeds: the median

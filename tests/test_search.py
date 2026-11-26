@@ -68,6 +68,24 @@ def test_search_uses_multi_seed_centroid_and_excludes_seed_tracks(
             SimilaritySearch(db, "mert_v2", analysis_output=output, layer=invalid)
 
 
+def test_reference_pool_matches_filtered_seed_ranking_across_ties(tmp_path: Path) -> None:
+    db, output = _library(tmp_path, "clap")
+    seed = _add_track(db, tmp_path, output, "reference.wav", [1.0, 0.0])
+    outside = _add_track(db, tmp_path, output, "outside.wav", [1.0, 0.0])
+    tied = [
+        _add_track(db, tmp_path, output, f"tie-{i}.wav", [0.5, 0.5])
+        for i in range(5)
+    ]
+    # A SONARA candidate can lack a matching current embedding identity.
+    stale = AnalysisTarget(outside.catalog_uuid, outside.track_id, "other-uuid")
+    eligible = {seed, stale, *tied}
+    searcher = SimilaritySearch(db, "clap", analysis_output=output)
+    ranking = searcher.search((seed,), limit=len(searcher.current_targets()))
+    expected = [hit.target for hit in ranking if hit.target in eligible]
+    for limit in (1, 2, 10):
+        assert searcher.nearest_pool_targets((seed,), eligible, limit=limit) == set(expected[:limit])
+
+
 def test_search_epsilon_keeps_only_candidates_near_the_best_score(
     tmp_path: Path,
 ) -> None:

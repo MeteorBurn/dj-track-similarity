@@ -542,13 +542,9 @@ def _gate_candidates(
         analysis_output=current_embedding_analysis_output(recipe.pool_model),
     )
     anchor_targets = searcher.resolve_targets([reference.track_id for reference in anchors])
-    allowed = {row.target for row in kept}
-    breed: set[AnalysisTarget] = set()
-    for result in searcher.search(anchor_targets, limit=len(searcher.current_targets())):
-        if result.target in allowed:
-            breed.add(result.target)
-            if len(breed) == recipe.pool_size:
-                break
+    breed = searcher.nearest_pool_targets(
+        anchor_targets, {row.target for row in kept}, limit=recipe.pool_size
+    )
     kept = [row for row in kept if row.target in breed]
     funnel.append(FunnelStage("pool", len(kept)))
 

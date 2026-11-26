@@ -417,6 +417,7 @@ def _construct_clap_module_with_pinned_text_model(
             snapshot_path=snapshot_path,
             expected_source=CLAP_TEXT_MODEL_NAME,
             description="CLAP RobertaModel",
+            disable_mmap=True,
         )
 
         hook_module.RobertaTokenizer = tokenizer_proxy

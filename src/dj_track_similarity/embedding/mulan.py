@@ -347,6 +347,7 @@ def _construct_muq_mulan_with_pinned_towers(
             snapshot_path=text_snapshot_path,
             expected_source=MULAN_TEXT_MODEL_NAME,
             description="MuQ-MuLan XLM-R encoder",
+            disable_mmap=True,
         )
         muq_module.MuQ = _local_only_from_pretrained_proxy(
             original_audio_loader,

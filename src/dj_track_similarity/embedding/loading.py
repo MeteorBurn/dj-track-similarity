@@ -60,8 +60,9 @@ def _local_only_from_pretrained_proxy(
     snapshot_path: Path,
     expected_source: str,
     description: str,
+    disable_mmap: bool = False,
 ):
-    """Return the narrow loader surface expected by pinned laion-clap."""
+    """Bind an upstream loader to the verified snapshot for its lifetime."""
 
     load = getattr(loader, "from_pretrained", None)
     if not callable(load):
@@ -80,6 +81,9 @@ def _local_only_from_pretrained_proxy(
                 raise RuntimeError(
                     f"{description} attempted a non-local model load"
                 )
+            if disable_mmap:
+                # CPU parameters must release the snapshot before its directory is removed.
+                kwargs["disable_mmap"] = True
             return load(
                 verified_path,
                 *args,

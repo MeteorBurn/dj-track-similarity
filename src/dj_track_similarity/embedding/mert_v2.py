@@ -261,6 +261,8 @@ class MertV2EmbeddingAdapter:
                     trust_remote_code=True,
                     local_files_only=True,
                     use_safetensors=True,
+                    # CPU tensors must not retain mappings of the temporary snapshot.
+                    disable_mmap=True,
                     attn_implementation="sdpa",
                 )
                 model = model.float().to(device).eval()

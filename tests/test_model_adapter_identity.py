@@ -332,6 +332,7 @@ def test_mert_v2_loader_deserializes_only_verified_local_snapshot(
         "trust_remote_code": True,
         "local_files_only": True,
         "use_safetensors": adapter_class is MertV2EmbeddingAdapter,
+        "disable_mmap": True,
     }
     if adapter_class is MertV2EmbeddingAdapter:
         expected_model_kwargs["attn_implementation"] = "sdpa"
@@ -654,7 +655,7 @@ def test_mulan_loader_deserializes_only_verified_local_towers(
     assert tokenizer_path != str(text_snapshot)
     assert not Path(tokenizer_path).exists()
     assert tokenizer_kwargs == {"local_files_only": True}
-    assert encoder_kwargs == {"local_files_only": True}
+    assert encoder_kwargs == {"local_files_only": True, "disable_mmap": True}
     audio_path, audio_kwargs = calls["audio_load"]
     assert audio_path != str(audio_snapshot)
     assert not Path(audio_path).exists()

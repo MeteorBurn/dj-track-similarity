@@ -368,7 +368,7 @@ def test_clap_text_embedding_preflights_pinned_verified_checkpoint_once(
     assert tokenizer_path != "roberta-base"
     assert not Path(tokenizer_path).exists()
     assert tokenizer_kwargs == {"local_files_only": True}
-    assert model_kwargs == {"local_files_only": True}
+    assert model_kwargs == {"local_files_only": True, "disable_mmap": True}
     assert hook_module.RobertaTokenizer is FloatingTokenizerLoader
     assert clap_model_module.RobertaModel is FloatingModelLoader
     assert calls["texts"] == (["warm minimal house"], False)

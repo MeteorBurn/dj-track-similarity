@@ -1,8 +1,8 @@
 # Graphify reference: project graph maintenance
 
-Project adaptation for Graphify 0.9.88. Follow `../SKILL.md` and
+Project adaptation for Graphify 0.9.112. Follow `../SKILL.md` and
 `docs/agent-guides/graphify.md`; commands run from the repository root in
-PowerShell 7 after validating the local runtime.
+PowerShell 7 after the skill's process setup and local runtime check.
 
 ## Routine freshness
 
@@ -40,7 +40,7 @@ Use full extraction only in the cases the guide lists:
 
 ```powershell
 $env:PYTHONHASHSEED = '0'
-& .\.tools\graphify\bin\graphify.exe extract . --code-only
+& .\.tools\graphify\bin\graphify.exe extract . --code-only --max-workers 4
 if ($LASTEXITCODE -ne 0) { throw 'Graphify code extraction failed.' }
 ```
 
@@ -56,6 +56,10 @@ corpus boundaries.
 Use deterministic hub community names; do not run `label` or call an LLM to
 curate them. The CLI owns its generated files.
 
+Four workers are the verified manual extraction setting, not a benchmarked
+optimum. Keep the native Windows Git-hook setting of one worker and the
+default rebuild timeout; do not override them with the manual worker count.
+
 ## Requested reclustering or export
 
 These are separate opt-in tasks. Inspect the installed CLI's options first;
@@ -64,6 +68,19 @@ do not replay upstream pipeline steps or assume reclustering is read-only.
 labeling backend when saved labels are absent. It is not routine freshness.
 Do not register MCP, create other corpora, or install dependencies as part of
 project graph maintenance.
+
+For a requested HTML export, use the visualization limit loaded by the skill's
+process setup. The manual exporter has its own default and does not read the
+rc limit directly:
+
+```powershell
+& .\.tools\graphify\bin\graphify.exe export html --graph graphify-out/graph.json --node-limit $env:GRAPHIFY_VIZ_NODE_LIMIT
+if ($LASTEXITCODE -ne 0) { throw 'Graphify HTML export failed.' }
+```
+
+Check whether the export reports community aggregation when the graph exceeds
+the limit; do not describe that as a full node-level view. Changing the rc limit
+also requires a native `hook install` refresh for Git-triggered exports.
 
 After a graph change, follow the guide's vocabulary and memory policy. Report
 the commands and results actually observed; a successful Git commit or

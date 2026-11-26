@@ -72,7 +72,7 @@ in source; mention graph limitations only when they affect the result.
 | Navigation task | Tool |
 |---|---|
 | Locate an unfamiliar area | `graphify query "<expanded tokens>" --budget 8000` |
-| Narrow a query to call relationships | `graphify query "<expanded tokens>" --context call --budget 8000` |
+| Narrow a query to call relationships | `graphify query "<expanded tokens>" --context call --depth 1 --budget 8000` |
 | Inspect a graph node and its neighbors | `graphify explain "<path::Symbol>"`; inspect exact IDs in `graph.json` when ambiguous |
 | Inspect affected callers | `graphify affected "<node_id>" --relation calls --depth 1` (use depth `2` for the next caller level) |
 | Trace a connection | `graphify path "<source path::Symbol>" "<target path::Symbol>"` (or exact node IDs); directed by default, `--undirected` for general connectivity |

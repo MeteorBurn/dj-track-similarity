@@ -1,8 +1,8 @@
 # Graphify reference: project queries and work memory
 
-Project adaptation for Graphify 0.9.88. Follow `../SKILL.md` and
+Project adaptation for Graphify 0.9.112. Follow `../SKILL.md` and
 `docs/agent-guides/graphify.md`; run commands from the repository root in
-PowerShell 7 after the skill's runtime check.
+PowerShell 7 after the skill's process setup and runtime check.
 
 ## Select a focused query
 
@@ -23,16 +23,22 @@ if ($LASTEXITCODE -ne 0) { throw 'Graphify query failed.' }
 
 BFS is the default. Add `--dfs` for a deeper traversal, but do not treat it as
 an exact source-to-target path search. For call relationships, restrict the
-edge context:
+edge context and start with one hop:
 
 ```powershell
-& .\.tools\graphify\bin\graphify.exe query '<expanded tokens>' --context call --budget 8000
+& .\.tools\graphify\bin\graphify.exe query '<expanded tokens>' --context call --depth 1 --budget 8000
 if ($LASTEXITCODE -ne 0) { throw 'Graphify call query failed.' }
 ```
 
+For follow-up questions, prefer an exact `--seed '<node ID>'`, `explain`,
+`affected`, or `path` over another broad keyword query. Use depth `2` only
+when the next call layer matters. Call filtering excludes other relationship
+types; it is not an architecture-wide dependency search.
+
 Use `--budget 8000` unless the user specifies another budget; this overrides
-the CLI default of 2000. The budget is an approximate output target, not a
-hard cap. Allow at least 12000 output tokens in the calling tool. This does
+the upstream default and matches this project's `.graphifyrc`. The budget is
+an approximate output target, not a hard cap. Allow at least 12000 output
+tokens in the calling tool. This does
 not guarantee that all output fits: Graphify can emit
 `Complete answer over budget` when all nodes fit and it retains every
 connecting edge. Narrow with `--context call` for calls or use `explain`;
@@ -90,6 +96,12 @@ cited source before treating those rows as separate callers.
 Read each relevant `source_file` and `source_location`. Graph edges, including
 `EXTRACTED` and `INFERRED` edges, are navigation leads. Distinguish graph output,
 confirmed source behavior, and any runtime behavior actually exercised.
+
+For hub or bridge questions, also search for one or two distinctive literals
+from the verified hub implementation in files without an edge to it. Report
+confirmed reimplementations separately as bypasses; a neighbor list cannot
+reveal them. A hub's community label can name its heaviest consumer rather
+than the shared utility, so verify that label before explaining its role.
 
 ## Save source-grounded findings
 

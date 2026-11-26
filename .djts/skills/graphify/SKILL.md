@@ -1,18 +1,37 @@
 ---
 name: graphify
-description: "Use for dj-track-similarity codebase questions, architecture, file relationships, and source discovery against its existing graph. Available only for C:/projects/dj-track-similarity through the project plugin."
+description: "Use for dj-track-similarity codebase questions, architecture, file relationships, and source discovery against its existing graph. Available only for H:/dj-track-similarity through the project plugin."
 ---
 
 # Graphify for dj-track-similarity
 
-This is the project adaptation of Graphify 0.9.88. Work only from
-`C:\projects\dj-track-similarity` in PowerShell 7. Read `AGENTS.md` and
+This is the project adaptation of Graphify 0.9.112. Work only from
+`H:\dj-track-similarity` in PowerShell 7. Read `AGENTS.md` and
 `docs/agent-guides/graphify.md` before graph work; their corpus, freshness,
 memory, and verification rules govern this skill.
 
 The graph covers code. It helps locate source and relationships; inspect the
 cited source before claiming current behavior. Documentation, tests, media,
 agent configuration, and working notes are outside the graph corpus.
+
+## Process environment
+
+Before running Graphify in each shell invocation, set these process-only values.
+Do not persist them in user/system environment variables. Project Claude and
+Codex settings supply the three safety values; other hosts, including OpenCode,
+must set them explicitly. Read the visualization limit from `.graphifyrc` so
+manual updates and installed Git hooks use the same project setting.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$graphPython = (Resolve-Path -LiteralPath '.tools/graphify/graphifyy/Scripts/python.exe').Path
+$env:GRAPHIFY_BACKEND = 'none'
+$env:GRAPHIFY_NO_AUTO_REFRESH = '1'
+$env:GRAPHIFY_QUERY_LOG_DISABLE = '1'
+$graphifyVizLimit = & $graphPython -c 'from pathlib import Path; from graphify.rcfile import load_graphifyrc; print(load_graphifyrc(Path.cwd())["viz_node_limit"])'
+if ($LASTEXITCODE -ne 0) { throw 'Graphify project settings check failed.' }
+$env:GRAPHIFY_VIZ_NODE_LIMIT = "$graphifyVizLimit".Trim()
+```
 
 ## Runtime and version check
 
@@ -21,7 +40,7 @@ their paths and compare the CLI/package version with this skill's marker:
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-if ((Resolve-Path -LiteralPath '.').Path -ne 'C:\projects\dj-track-similarity') {
+if ((Resolve-Path -LiteralPath '.').Path -ne 'H:\dj-track-similarity') {
     throw 'Run this skill from the dj-track-similarity repository root.'
 }
 $graphPython = (Resolve-Path -LiteralPath '.tools/graphify/graphifyy/Scripts/python.exe').Path
@@ -67,7 +86,7 @@ source verification, and the project memory loop.
 
 ```powershell
 & .\.tools\graphify\bin\graphify.exe query '<expanded vocabulary tokens>' --budget 8000
-& .\.tools\graphify\bin\graphify.exe query '<expanded vocabulary tokens>' --context call --budget 8000
+& .\.tools\graphify\bin\graphify.exe query '<expanded vocabulary tokens>' --context call --depth 1 --budget 8000
 & .\.tools\graphify\bin\graphify.exe explain '<path::Symbol>'
 & .\.tools\graphify\bin\graphify.exe affected '<exact node ID>' --relation calls --depth 1
 ```

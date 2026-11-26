@@ -1,8 +1,8 @@
 # Graphify reference: project Git and agent hooks
 
-Project adaptation for Graphify 0.9.88. Read `docs/agent-guides/agent-layer.md`
+Project adaptation for Graphify 0.9.112. Read `docs/agent-guides/agent-layer.md`
 and `docs/agent-guides/graphify.md` before changing integrations. Use the local
-CLI from the repository root in PowerShell 7.
+CLI from the repository root in PowerShell 7 after the skill's process setup.
 
 ## Git hooks
 
@@ -41,6 +41,12 @@ standalone skills, global Graphify configuration, or an MCP server.
 Use the agent-layer guide's native `hook-guard` commands and matchers; neither
 configuration nor a successful manual guard invocation proves activation in a
 host session.
+
+For a source file newer than the graph, the read guard checks its exact path
+and content hashes in the extraction manifest. Matching content avoids a
+false stale warning after checkout. Missing or invalid manifest evidence and
+a `needs_update` marker retain the conservative warning; this is not a full
+freshness audit.
 
 Package and skill refresh follow the agent-layer guide; an already open
 session can retain older skill instructions.

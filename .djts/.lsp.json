@@ -1,0 +1,23 @@
+{
+  "pyright": {
+    "command": "node",
+    "args": ["C:/Utils/lsp/node_modules/pyright/langserver.index.js", "--stdio"],
+    "extensionToLanguage": { ".py": "python", ".pyi": "python" },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "settings": {
+      "python": {
+        "pythonPath": "H:/dj-track-similarity/.venv/Scripts/python.exe",
+        "analysis": {
+          "typeCheckingMode": "basic",
+          "diagnosticMode": "openFilesOnly"
+        }
+      }
+    }
+  },
+  "ruff": {
+    "command": "C:/Utils/tools/ruff/ruff.exe",
+    "args": ["server"],
+    "extensionToLanguage": { ".py": "python", ".pyi": "python" },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}"
+  }
+}

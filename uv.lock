@@ -576,7 +576,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2" },
     { name = "scikit-learn", specifier = ">=1.4" },
     { name = "send2trash", specifier = ">=1.8" },
-    { name = "sonara", url = "https://github.com/MeteorBurn/sonara/releases/download/v0.3.7-bpm-precision-20261005/sonara-0.3.7-cp310-abi3-win_amd64.whl" },
+    { name = "sonara", path = "../sonara/target/wheels/sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0,<3" },
     { name = "torch", marker = "python_full_version != '3.10.*' or platform_machine != 'AMD64' or sys_platform != 'win32'", specifier = "==2.11.0" },
     { name = "torch", marker = "python_full_version == '3.10.*' and platform_machine == 'AMD64' and sys_platform == 'win32'", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu130" },
@@ -2623,13 +2623,13 @@ wheels = [
 
 [[package]]
 name = "sonara"
-version = "0.3.7"
-source = { url = "https://github.com/MeteorBurn/sonara/releases/download/v0.3.7-bpm-precision-20261005/sonara-0.3.7-cp310-abi3-win_amd64.whl" }
+version = "0.3.8.dev1"
+source = { path = "../sonara/target/wheels/sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl" }
 dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/MeteorBurn/sonara/releases/download/v0.3.7-bpm-precision-20261005/sonara-0.3.7-cp310-abi3-win_amd64.whl", hash = "sha256:2b584a6775caf82454b8852f6fc7f2a4862346766e02e54b704bb337ff76239c" },
+    { filename = "sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl", hash = "sha256:c6d4a2b86041ad8ec11b0295dee98ec52f60bc8b5169076ad2e8fb5831d43244" },
 ]
 
 [package.metadata]

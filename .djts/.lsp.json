@@ -19,5 +19,20 @@
     "args": ["server"],
     "extensionToLanguage": { ".py": "python", ".pyi": "python" },
     "workspaceFolder": "${CLAUDE_PROJECT_DIR}"
+  },
+  "typescript": {
+    "command": "node",
+    "args": ["C:/Utils/lsp/node_modules/typescript-language-server/lib/cli.mjs", "--stdio"],
+    "extensionToLanguage": {
+      ".ts": "typescript",
+      ".tsx": "typescriptreact",
+      ".js": "javascript",
+      ".jsx": "javascriptreact",
+      ".mjs": "javascript"
+    },
+    "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
+    "initializationOptions": {
+      "tsserver": { "path": "H:/dj-track-similarity/frontend/node_modules/typescript/lib" }
+    }
   }
 }

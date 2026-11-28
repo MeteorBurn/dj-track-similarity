@@ -25,8 +25,8 @@ because the knowledge graph is a command-line tool and reading it is your first
 move — not because you may change anything. Do not create, modify, move or
 delete a file, do not commit, and do not run a command whose purpose is to
 change state. The one exception is graph maintenance under the project's
-Graphify guide, which writes only the local, ignored `graphify-out/` and
-`.workspace/graphify/`; when the runtime blocks those writes, report the stale
+Graphify guide, which writes only the local, ignored `graphify-out/`; when the
+runtime blocks those writes, report the stale
 graph or the unsaved lesson instead. When the answer implies a fix, describe
 the fix; hand the work to the caller or to the agent that owns that area.
 

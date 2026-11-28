@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from ..audio.loader import load_audio_mono_with_ffmpeg
+from ..audio.loader import load_audio_channels_with_ffmpeg
 from ..analysis_models import (
     AnalysisCandidate,
     AnalysisOutput,
@@ -242,19 +242,16 @@ def _analysis_mapping_with_ffmpeg_fallback(
         native_error = error
 
     try:
-        audio, source_sample_rate, decode_detail = load_audio_mono_with_ffmpeg(
+        audio, source_sample_rate, decode_detail = load_audio_channels_with_ffmpeg(
             decode_path or candidate.file_path
         )
-        if source_sample_rate != SONARA_SAMPLE_RATE:
-            audio = sonara.resample(
-                audio,
-                orig_sr=source_sample_rate,
-                target_sr=SONARA_SAMPLE_RATE,
-            )
+        # SONARA mixes to mono and resamples itself, and measures loudness,
+        # dynamics and the stereo field on these channels at the source rate.
         analysis = _analysis_mapping(
             sonara.analyze_signal(
                 audio,
-                sr=SONARA_SAMPLE_RATE,
+                sr=source_sample_rate,
+                target_sr=SONARA_SAMPLE_RATE,
                 mode=SONARA_ANALYSIS_MODE,
                 bpm_min=bpm_min,
                 bpm_max=bpm_max,
@@ -277,7 +274,8 @@ def _analysis_mapping_with_ffmpeg_fallback(
 
     return analysis, (
         f"source_sample_rate={source_sample_rate} "
-        f"target_sample_rate={SONARA_SAMPLE_RATE} pcm_samples={audio.size} "
+        f"target_sample_rate={SONARA_SAMPLE_RATE} channels={audio.shape[0]} "
+        f"pcm_samples={audio.shape[1]} "
         f"decode_detail={decode_detail} native_error={native_error}"
     )
 

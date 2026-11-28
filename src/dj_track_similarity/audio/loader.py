@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from .decoder import load_tolerant_mono_audio
+from .decoder import load_tolerant_channel_audio, load_tolerant_mono_audio
 from .ffmpeg_runtime import configure_shared_ffmpeg_runtime
 
 if TYPE_CHECKING:
@@ -44,9 +44,20 @@ def load_decoded_audio_with_ffmpeg(path: str | Path) -> DecodedAudio:
 
 
 def load_audio_mono_with_ffmpeg(path: str | Path) -> tuple[np.ndarray, int, str]:
-    """Decode one SONARA recovery source through shared FFmpeg to mono float32 PCM."""
+    """Decode one source through shared FFmpeg to mono float32 PCM."""
 
     return load_tolerant_mono_audio(path)
+
+
+def load_audio_channels_with_ffmpeg(path: str | Path) -> tuple[np.ndarray, int, str]:
+    """Decode one SONARA recovery source through shared FFmpeg to float32 PCM.
+
+    The channels stay unmixed, shaped (channels, samples), at the source rate:
+    SONARA mixes and resamples itself and measures loudness, dynamics and the
+    stereo field on them.
+    """
+
+    return load_tolerant_channel_audio(path)
 
 
 def _load_with_torchcodec(path: Path) -> tuple[Tensor, int, str]:

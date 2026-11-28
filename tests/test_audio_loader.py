@@ -10,6 +10,7 @@ import pytest
 
 import dj_track_similarity.audio.loader as audio_loader
 from dj_track_similarity.audio.loader import (
+    load_audio_channels_with_ffmpeg,
     load_audio_mono_with_ffmpeg,
     load_decoded_audio,
     load_decoded_audio_with_ffmpeg,
@@ -220,3 +221,27 @@ def test_shared_ffmpeg_decode_survives_non_utf8_container_tags(tmp_path: Path) -
     assert sample_rate == 44_100
     assert audio.shape == expected.shape
     assert np.allclose(audio, expected, atol=1e-6)
+
+
+def test_channel_decode_keeps_the_channels_the_mono_decode_averages(tmp_path: Path) -> None:
+    """SONARA gets (channels, samples) at the source rate; the models get their mean."""
+
+    audio_path = tmp_path / "stereo.wav"
+    # Long enough for several decoded frames, so their order is checked too.
+    ramp = np.arange(20_000) - 15_000
+    samples = np.stack([ramp, -ramp // 2], axis=1).astype("<i2")
+    with wave.open(str(audio_path), "wb") as audio:
+        audio.setnchannels(2)
+        audio.setsampwidth(2)
+        audio.setframerate(48_000)
+        audio.writeframes(samples.tobytes())
+    expected = samples.T.astype(np.float32) / 32768.0
+
+    channels, sample_rate, _detail = load_audio_channels_with_ffmpeg(audio_path)
+    mono, _sample_rate, _detail = load_audio_mono_with_ffmpeg(audio_path)
+
+    assert sample_rate == 48_000
+    assert channels.dtype == np.float32
+    assert channels.flags.c_contiguous
+    assert np.array_equal(channels, expected)
+    assert np.array_equal(mono, expected.mean(axis=0, dtype=np.float32))

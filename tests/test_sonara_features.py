@@ -59,7 +59,6 @@ class FakeSonara:
 
 class FallbackSonara(FakeSonara):
     signal_calls: list[dict[str, object]] = []
-    resample_calls: list[dict[str, object]] = []
 
     @classmethod
     def analyze_batch(cls, paths, **kwargs):
@@ -68,13 +67,6 @@ class FallbackSonara(FakeSonara):
             TrackAnalysis(path=path, error_kind="decode", error="native decoder rejected input")
             for path in paths
         ]
-
-    @classmethod
-    def resample(cls, audio, *, orig_sr, target_sr):
-        cls.resample_calls.append(
-            {"audio": audio, "orig_sr": orig_sr, "target_sr": target_sr}
-        )
-        return audio
 
     @classmethod
     def analyze_signal(cls, audio, **kwargs):
@@ -250,13 +242,12 @@ def test_batch_recovers_native_sonara_failure_with_ffmpeg_pcm_and_logs(
 ) -> None:
     FallbackSonara.calls.clear()
     FallbackSonara.signal_calls.clear()
-    FallbackSonara.resample_calls.clear()
     repository = RecordingRepository()
-    decoded_pcm = np.asarray([0.1, -0.2, 0.3], dtype=np.float32)
+    decoded_pcm = np.asarray([[0.1, -0.2, 0.3], [0.3, 0.2, -0.1]], dtype=np.float32)
     monkeypatch.setattr(
         sonara_features_module,
-        "load_audio_mono_with_ffmpeg",
-        lambda path: (decoded_pcm, 44_100, "ffmpeg decode (arithmetic channel mean)"),
+        "load_audio_channels_with_ffmpeg",
+        lambda path: (decoded_pcm, 44_100, "ffmpeg decode (float32 channels)"),
     )
 
     with caplog.at_level(logging.WARNING, logger="dj_track_similarity.analysis.sonara_features"):
@@ -269,12 +260,12 @@ def test_batch_recovers_native_sonara_failure_with_ffmpeg_pcm_and_logs(
     assert results[0].error is None
     assert results[0].used_ffmpeg_fallback
     assert len(repository.save_calls[0]) == 1
-    assert FallbackSonara.resample_calls == [
-        {"audio": decoded_pcm, "orig_sr": 44_100, "target_sr": SONARA_SAMPLE_RATE}
-    ]
     assert len(FallbackSonara.signal_calls) == 1
     signal_call = FallbackSonara.signal_calls[0]
-    assert signal_call["sr"] == SONARA_SAMPLE_RATE
+    # SONARA mixes and resamples itself: it gets the channels at the source rate.
+    assert signal_call["audio"] is decoded_pcm
+    assert signal_call["sr"] == 44_100
+    assert signal_call["target_sr"] == SONARA_SAMPLE_RATE
     assert signal_call["mode"] == SONARA_ANALYSIS_MODE
     assert tuple(signal_call["features"]) == (
         *SONARA_CORE_REQUESTED_FEATURES,

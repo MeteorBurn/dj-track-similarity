@@ -75,9 +75,9 @@ _OPTIONAL_TEXT_FIELDS = (
     "detected_key_camelot",
     "predominant_chord",
 )
-# Descriptors stored under their SONARA result key. Every one is nullable: the
-# file-level groups are absent when SONARA analysed decoded PCM, and an
-# abstaining measure reports a confidence without a value.
+# Descriptors stored under their SONARA result key. Every one is nullable:
+# SONARA omits a value that is undefined for the track, and an abstaining
+# measure reports a confidence without a value.
 SONARA_DESCRIPTOR_UNIT_FIELDS = (
     "spectral_flatness_p10",
     "spectral_flatness_p90",
@@ -114,7 +114,6 @@ SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS = (
     "spectral_irregularity_mean",
     "rhythm_level_double_ratio",
     "rhythm_level_one_and_half_ratio",
-    "ebur128_range_lu",
 )
 SONARA_DESCRIPTOR_FINITE_FIELDS = (
     "spectral_skewness_mean",
@@ -122,10 +121,7 @@ SONARA_DESCRIPTOR_FINITE_FIELDS = (
     "spectral_slope_db_per_octave_mean",
     "spectral_decrease_mean",
     "mel_bands_floor_db",
-    "ebur128_integrated_lufs",
-    "ebur128_momentary_max_lufs",
-    "ebur128_short_term_max_lufs",
-    "ebur128_true_peak_dbtp",
+    "loudness_short_term_max_db",
     "sample_peak_dbfs",
     "crest_factor_db",
     "crest_factor_frame_mean_db",

@@ -127,11 +127,11 @@ def test_staged_ffmpeg_fallback_decodes_copy_and_the_parent_logs_source_identity
 
     def decode_copy(path: str):
         ffmpeg_paths.append(Path(path))
-        return np.asarray([0.1, -0.1], dtype=np.float32), SONARA_SAMPLE_RATE, "test"
+        return np.asarray([[0.1, -0.1]], dtype=np.float32), SONARA_SAMPLE_RATE, "test"
 
     monkeypatch.setattr(
         sonara_features_module,
-        "load_audio_mono_with_ffmpeg",
+        "load_audio_channels_with_ffmpeg",
         decode_copy,
     )
 

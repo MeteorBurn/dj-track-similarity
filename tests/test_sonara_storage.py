@@ -574,20 +574,20 @@ def _track(database: LibraryDatabase, tmp_path: Path, seed: int):
     return track_id
 
 
-def test_descriptors_are_stored_and_file_level_ones_stay_null_for_decoded_pcm(
+def test_descriptors_are_stored_and_omitted_ones_stay_null(
     tmp_path: Path,
 ) -> None:
     database = LibraryDatabase(tmp_path / "library.sqlite")
     bpm_range = database.claim_sonara_analysis_range((70.0, 180.0))
     mel_bands = np.linspace(-40.0, 10.0, 128, dtype=np.float32)
-    file_level = {
+    omittable = {
         "native_sample_rate": 44_100,
-        "ebur128_integrated_lufs": -13.25,
+        "loudness_short_term_max_db": -13.25,
         "stereo_correlation_p05": -0.25,
     }
-    from_file = {
+    complete = {
         **_analysis(),
-        **file_level,
+        **omittable,
         "rms_std": 0.125,
         "spectral_flatness_p90": np.float32(1.0005),
         "mel_bands_mean": mel_bands,
@@ -596,11 +596,11 @@ def test_descriptors_are_stored_and_file_level_ones_stay_null_for_decoded_pcm(
         "tuning_confidence": 0.5,
         "time_signature": "N/A",
     }
-    # SONARA never reports the file-level groups for FFmpeg-decoded PCM.
-    from_pcm = {key: value for key, value in from_file.items() if key not in file_level}
+    # SONARA omits the key of a value that is undefined for the track.
+    partial = {key: value for key, value in complete.items() if key not in omittable}
 
     rows = []
-    for seed, analysis in ((21, from_file), (22, from_pcm)):
+    for seed, analysis in ((21, complete), (22, partial)):
         track_id = _track(database, tmp_path, seed)
         candidate = AnalysisCandidate(
             target=AnalysisTarget(database.catalog_uuid, track_id, str(uuid.UUID(int=seed))),
@@ -618,14 +618,14 @@ def test_descriptors_are_stored_and_file_level_ones_stay_null_for_decoded_pcm(
                 ).fetchone()
             )
 
-    stored, recovered = rows
-    assert stored["rms_std"] == recovered["rms_std"] == 0.125
+    stored, sparse = rows
+    assert stored["rms_std"] == sparse["rms_std"] == 0.125
     assert stored["spectral_flatness_p90"] == 1.0
     assert np.array_equal(np.frombuffer(stored["mel_bands_mean_blob"], dtype="<f4"), mel_bands)
     assert (stored["tuning_offset_cents"], stored["tuning_confidence"]) == (None, 0.5)
     assert stored["time_signature"] == "N/A"
-    assert {key: stored[key] for key in file_level} == file_level
-    assert {key: recovered[key] for key in file_level} == dict.fromkeys(file_level)
+    assert {key: stored[key] for key in omittable} == omittable
+    assert {key: sparse[key] for key in omittable} == dict.fromkeys(omittable)
 
 
 def test_library_claims_one_bpm_range_and_holds_every_later_run_to_it(

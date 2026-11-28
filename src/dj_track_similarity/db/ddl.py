@@ -255,15 +255,10 @@ CREATE TABLE sonara_features (
     rhythmic_regularity_confidence     REAL    CHECK(rhythmic_regularity_confidence IS NULL OR (rhythmic_regularity_confidence BETWEEN 0 AND 1)),
     time_signature                     TEXT,
     time_signature_confidence          REAL    CHECK(time_signature_confidence IS NULL OR (time_signature_confidence BETWEEN 0 AND 1)),
-    -- File-level measurements on the source channels at the file's own rate.
-    -- native_sample_rate marks a measured file: with it set, a NULL value is
-    -- undefined for that file; without it SONARA analysed decoded PCM.
+    -- Measurements on the source channels at the source rate, which
+    -- native_sample_rate records. A NULL value is undefined for that track.
     native_sample_rate             INTEGER CHECK(native_sample_rate IS NULL OR native_sample_rate > 0),
-    ebur128_integrated_lufs        REAL,
-    ebur128_momentary_max_lufs     REAL,
-    ebur128_short_term_max_lufs    REAL,
-    ebur128_range_lu               REAL    CHECK(ebur128_range_lu IS NULL OR ebur128_range_lu >= 0),
-    ebur128_true_peak_dbtp         REAL,
+    loudness_short_term_max_db     REAL,
     sample_peak_dbfs               REAL,
     crest_factor_db                REAL,
     crest_factor_frame_mean_db     REAL,
@@ -846,11 +841,7 @@ class SonaraRow:
     time_signature: Optional[str]
     time_signature_confidence: Optional[float]
     native_sample_rate: Optional[int]
-    ebur128_integrated_lufs: Optional[float]
-    ebur128_momentary_max_lufs: Optional[float]
-    ebur128_short_term_max_lufs: Optional[float]
-    ebur128_range_lu: Optional[float]
-    ebur128_true_peak_dbtp: Optional[float]
+    loudness_short_term_max_db: Optional[float]
     sample_peak_dbfs: Optional[float]
     crest_factor_db: Optional[float]
     crest_factor_frame_mean_db: Optional[float]

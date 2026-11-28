@@ -960,11 +960,7 @@ class SonaraCoreResponse(_ResponseModel):
     time_signature: str | None
     time_signature_confidence: float | None
     native_sample_rate: int | None
-    ebur128_integrated_lufs: float | None
-    ebur128_momentary_max_lufs: float | None
-    ebur128_short_term_max_lufs: float | None
-    ebur128_range_lu: float | None
-    ebur128_true_peak_dbtp: float | None
+    loudness_short_term_max_db: float | None
     sample_peak_dbfs: float | None
     crest_factor_db: float | None
     crest_factor_frame_mean_db: float | None

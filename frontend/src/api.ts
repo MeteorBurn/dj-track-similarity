@@ -217,11 +217,7 @@ export interface SonaraCore {
     time_signature: string | null;
     time_signature_confidence: number | null;
     native_sample_rate: number | null;
-    ebur128_integrated_lufs: number | null;
-    ebur128_momentary_max_lufs: number | null;
-    ebur128_short_term_max_lufs: number | null;
-    ebur128_range_lu: number | null;
-    ebur128_true_peak_dbtp: number | null;
+    loudness_short_term_max_db: number | null;
     sample_peak_dbfs: number | null;
     crest_factor_db: number | null;
     crest_factor_frame_mean_db: number | null;

@@ -1,7 +1,10 @@
 # Graphify navigation
 
-Before exploring or changing repository code, read and apply
-`.djts/skills/graphify/SKILL.md` and this guide. Start source discovery with a
+Before exploring or changing repository code, read and apply the
+project-installed Graphify skill (`.claude/skills/graphify/SKILL.md`; Codex:
+`.codex/skills/graphify/SKILL.md`), the `graphify` section of `AGENTS.md`, and
+this guide. Graphify is mandatory here; where this guide and upstream Graphify
+differ, upstream wins and this guide is adapted. Start source discovery with a
 focused query against the existing graph, then inspect the cited source.
 
 Project instructions: [AGENTS.md](../../AGENTS.md). Commands and inline code paths
@@ -14,8 +17,8 @@ are relative to this file. These guides are read by task, not imported as a batc
 
 `graphify-out/graph.json` assists navigation over product source, tools, and
 scripts. Tests, project documentation, and media are excluded; notes under
-`.workspace/graphify/memory/` feed the work-memory loop (`reflect`, the
-`explain` overlay). Locate tests by naming convention (`tests/test_<module>.py`,
+`graphify-out/memory/` feed the work-memory loop (`reflect`, the `explain`
+overlay). Locate tests by naming convention (`tests/test_<module>.py`,
 `*.test.mjs`) with direct search. Read cited `source_file`/`source_location`; graph
 edges (`EXTRACTED`/`INFERRED`) are leads, not current runtime proof.
 `AGENTS.md` and this guide own the query-first rule for source discovery.
@@ -31,38 +34,38 @@ do not add a wrapper or duplicate rules.
 ### Local CLI and query references
 
 Run graph commands through the repository-local CLI
-`.\.tools\graphify\bin\graphify.exe`, as the skill's runtime check verifies;
-this project uses no Graphify MCP server. Never register Graphify globally,
-add it to user/system PATH, or run `graphify install`, which can overwrite
-project instructions and hooks. The navigation table below abbreviates this
-path as `graphify`.
+`.\.tools\graphify\bin\graphify.exe`; `graphify` in the skill, the `AGENTS.md`
+section and the table below means this CLI. This project uses no Graphify MCP
+server. Install skills only project-scoped (`graphify install --project`, see
+the [agent-layer guide](agent-layer.md#graphify-integration-and-hooks)); a
+global `graphify install` and adding the CLI to user/system PATH are forbidden.
 
-Follow `.djts/skills/graphify/references/query.md` for token selection, budgets
-and truncation, `path` endpoints and direction, exact-symbol inspection, and
-saving results. Pass the relevant graph rules to code-exploration workers
+Follow `.claude/skills/graphify/references/query.md` for token selection,
+budgets and truncation, `path` endpoints and direction, exact-symbol
+inspection, and saving results. Pass the relevant graph rules to code-exploration workers
 explicitly; do not assume their prompts or tool access match the parent session.
 
 ### Freshness and working memory
 
 The agent maintains the graph while using it; the owner runs nothing by hand.
-Maintenance writes only `graphify-out/` and `.workspace/graphify/`, both local
-and ignored, so they are allowed in read-only tasks:
+Maintenance writes only the local, ignored `graphify-out/`, so it is allowed in
+read-only tasks:
 
-- Freshness: run `update .` once before querying when the read guard flags a
+- Freshness: after modifying code, run `update .` (AST-only, as the `AGENTS.md`
+  section requires). Before querying, also run it when the read guard flags a
   stale file, `built_at_commit` in `graph.json` differs from
   `git rev-parse HEAD`, or the working tree holds uncommitted code changes.
   Run a full `extract` only for a requested initial build, corpus-rule
   changes, substantial code deletions, or an authorized extractor upgrade.
-  Never rebuild after every edit or as a delivery check. Follow
-  `.djts/skills/graphify/references/update.md` for the commands and output
-  handling.
+  Follow `.claude/skills/graphify/references/update.md` for the commands and
+  output handling.
 - Vocabulary: refresh `.vocab.txt` (snippet below) whenever it is older than
   `graph.json`; if it is missing, derive tokens from graph labels in memory.
 - Memory: after a graph-guided investigation, always save `dead_end` and
   `corrected` outcomes, and save `useful` findings only when `LESSONS.md` does
-  not already list the cited source; then reflect. Notes live in
-  `.workspace/graphify/memory/`, never `graphify-out/memory/`; the query
-  reference gives the commands.
+  not already list the cited source; then reflect. Notes live in the upstream
+  default `graphify-out/memory/` and lessons in
+  `graphify-out/reflections/LESSONS.md`; the query reference gives the commands.
 
 Missing lessons or vocabulary never block inspection. Verify findings directly
 in source; mention graph limitations only when they affect the result.
@@ -115,6 +118,6 @@ documentation. Fix corpus scope there, not by hiding unwanted hits.
 
 Recheck remembered findings against source; the unmaintained documentation
 site is not current evidence. Git hook maintenance follows
-`.djts/skills/graphify/references/hooks.md`; package upgrades and plugin
-refresh follow the [agent-layer guide](agent-layer.md). Read `GRAPH_REPORT.md`
+`.claude/skills/graphify/references/hooks.md`; installation and package
+upgrades follow the [agent-layer guide](agent-layer.md). Read `GRAPH_REPORT.md`
 only when needed; preserve unrelated generated changes.

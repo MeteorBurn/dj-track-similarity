@@ -41,8 +41,8 @@ apply. Before runtime commands, follow [Environment](environment.md).
   cross-layer refactors, dependency or runtime upgrades, concurrency or
   file-write safety) or on the owner's explicit request. Broad `ml`, `slow` and
   `evaluation` selections count as full runs. Do not repeat broad checks between
-  edits or run the full suite, a build, the docs check or `graphify update .`
-  merely for delivery, a commit or reassurance.
+  edits or run the full suite, a build or the docs check merely for delivery,
+  a commit or reassurance.
 - A passed check stays valid until relevant code, configuration or dependencies
   change; delivery adds no checks.
 - While the docs site is paused (see

@@ -14,7 +14,15 @@ are relative to this file. These guides are read by task, not imported as a batc
 
 - `.djts/` is the shared plugin source: `agents/`, `skills/`, `scripts/`,
   `.claude-plugin/plugin.json` with its `marketplace.json`,
-  `.codex-plugin/plugin.json`, and `dj-track-similarity-note.svg` at its root.
+  `.codex-plugin/plugin.json`, `.lsp.json`, and `dj-track-similarity-note.svg`
+  at its root.
+- `.lsp.json` gives Claude the project's language servers: Pyright from
+  `C:\Utils\lsp` (started through `node`, using the root `.venv` interpreter),
+  typescript-language-server from `C:\Utils\lsp` (started through `node`,
+  using the frontend's own TypeScript in `frontend/node_modules`) and Ruff
+  from `C:\Utils\tools\ruff`. The binaries stay global; the project
+  plugin starts them. Language-server binaries go under `C:\Utils\lsp`, except
+  Ruff.
 - Edit agent/skill Markdown there. After agent edits, explicitly run
   `.\.djts\scripts\sync-codex-agents.ps1` to regenerate `.codex/agents/*.toml`;
   never edit the generated launchers. Skills are not projected as agents.
@@ -58,36 +66,37 @@ are relative to this file. These guides are read by task, not imported as a batc
 
 ### Graphify integration and hooks
 
-- Graphify stays in the `dj-track-similarity` plugin, with its canonical skill at
-  `.djts/skills/graphify/`. Keep this project plugin disabled in global Codex
-  configuration and enabled in this checkout's `.codex/config.toml`; preserve
-  that scope after plugin installation or refresh. Claude uses project scope.
-  Do not add standalone skill copies or register a Graphify MCP server.
-- Claude's PreToolUse hooks call native `hook-guard search/read` from the
-  git-ignored `.claude/settings.json`; bootstrap writes only the marketplace and
-  plugin enablement there, never these hooks. Matchers
-  `Bash|Grep` and `PowerShell` run `hook-guard search`, `Read|Glob` runs
-  `hook-guard read`, each through this checkout's
-  `.tools/graphify/bin/graphify.exe` by absolute path with forward slashes.
-- Codex's `.codex/hooks.json` calls the same native `hook-guard search` with
-  the `Bash` matcher, absolute local CLI path and a 10-second timeout. It adds
-  a reminder before recognized shell searches; the [Graphify guide](graphify.md)
-  still governs excluded-file exceptions. Do not replace it with the
-  `hook-check` no-op or a custom wrapper/SessionStart script.
-  New or changed Codex hooks require native trust review; configuration alone
-  does not prove activation.
+- Graphify is mandatory and installed per project, never globally. Its skills
+  are the unmodified upstream ones, installed only with the project-scoped
+  installer from the repository root:
+  `.\.tools\graphify\bin\graphify.exe install --project --platform windows`
+  (Claude: `.claude/skills/graphify/`) and `... --platform codex`
+  (`.codex/skills/graphify/`); `hook install` sets the Git hooks. A global
+  `graphify install` is forbidden. The `.djts` plugin carries no Graphify skill.
+  Do not register a Graphify MCP server.
+- After every project install, `CLAUDE.md` stays only the `@AGENTS.md`
+  pointer: move anything the installer added to `CLAUDE.md` or
+  `.claude/CLAUDE.md` into the `graphify` section of `AGENTS.md` (the Codex
+  install writes that section) and remove it there.
+- The installer writes hook commands as bare `graphify`, which is not on PATH;
+  replace that with this checkout's `.tools/graphify/bin/graphify.exe` by
+  absolute path with forward slashes and keep the installer's events and
+  matchers. Claude (`.claude/settings.json`): PreToolUse `Bash|Grep` and
+  `PowerShell` run `hook-guard search`, `Read|Glob` runs `hook-guard read`,
+  SessionStart `compact` runs `hook-guard compact`; bootstrap writes only the
+  marketplace and plugin enablement there. Codex (`.codex/hooks.json`) keeps
+  the installer's `hook-check` no-op; its graph guidance comes from the
+  `AGENTS.md` section. New or changed Codex hooks require native trust review;
+  configuration alone does not prove activation.
 
 ### Graphify package and skill upgrades
 
-- Graphify's automatic skill refresh covers upstream-managed installation
-  paths, not `.djts/skills/graphify/` or the Codex plugin cache. After a
-  package upgrade, review upstream skill changes against our project overrides
-  and update the shared source and its `.graphify_version` together. Claude
-  picks it up from the next session; follow the
-  [Codex refresh procedure](#codex-requested-cache-refresh), then compare the
-  CLI/package version, marker, skill version statement,
-  and Codex cached skill contents. The containing project plugin has its own
-  version: do not replace it with Graphify's package version.
+- Upgrade the package in `.tools/graphify` with `uv tool install
+  graphifyy==<version> --force`, setting `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`
+  for that process only (see [Environment](environment.md)). Then rerun both
+  project installs and `hook install`, and apply the `CLAUDE.md` and hook-path
+  steps above. Verify that the CLI version matches each installed skill's
+  `.graphify_version`.
 
 ### Local workspace state
 

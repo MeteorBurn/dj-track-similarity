@@ -83,7 +83,7 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 **🐍 Python and Windows runtime**
 
-- **[Python](https://www.python.org/) 3.10.20** - CPython for the shared environment.
+- **[Python](https://www.python.org/) 3.12.12** - CPython for the shared environment.
 - **[uv](https://docs.astral.sh/uv/) 0.11.12** - Python dependency installation.
 - **[Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) 14.51.36247.0** - Native runtime DLLs, installed if missing.
 
@@ -104,21 +104,21 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 - **[PyTorch](https://pytorch.org/get-started/previous-versions/) 2.11.0+cu130** - ML inference with CUDA 13.0 binaries.
 - **TorchAudio 2.11.0+cu130** - Audio utilities for ML inference.
 - **TorchVision 0.26.0+cu130** - Vision utilities for ML dependencies.
-- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 0.16.0+cu130** - Audio decoding for ML.
+- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 0.17.0+cu130** - Audio decoding for ML.
 - **Transformers 5.13.0** - Model loading and inference.
 - **Hugging Face Hub 1.22.0** - Model asset handling.
 
 **🔊 Audio**
 
-- **[FFmpeg](https://ffmpeg.org/) 8.1.1 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
-- **[PyAV](https://pyav.org/) 17.1.0** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
+- **[FFmpeg](https://ffmpeg.org/) 8.1.3 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
+- **[PyAV](https://pyav.org/) 19.0.2** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
 - **Mutagen 1.48.1** - Audio tags.
 
 **🧮 Numerical and classifier utilities**
 
 - **NumPy 1.26.4** - Numerical processing.
-- **SciPy 1.15.3** - Scientific processing.
-- **scikit-learn 1.7.2** - Classifiers, feature processing, and the reference map's library scales.
+- **SciPy 1.17.1** - Scientific processing.
+- **scikit-learn 1.9.0** - Classifiers, feature processing, and the reference map's library scales.
 - **joblib 1.5.3** - Model persistence.
 
 **🗂️ Files and reports**
@@ -135,7 +135,7 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 SONARA engine extracts audio features such as BPM, key, energy, rhythm, timbre, together with an acoustic fingerprint. CPU analysis provides the track data required before ML processing.
 
-The installer includes **SONARA 0.3.7** from the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara/releases/tag/v0.3.7-bpm-precision-20261005). The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
+The installer includes **SONARA 0.3.8.dev1**, a pre-release build of the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara) shipped in `libs/wheels/`. The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, measures loudness by EBU R128 on the source channels, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
 
 > **📚 Citation:** original [SONARA project by kkollsga](https://github.com/kkollsga/sonara).
 

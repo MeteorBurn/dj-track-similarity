@@ -52,6 +52,11 @@ the blocker.
   The environment guide owns installation via `.\install.ps1`, the locked
   SONARA/CUDA sources and inspection without environment changes. Audio uses
   shared FFmpeg libraries only, never `ffmpeg.exe` or `ffprobe.exe`.
+- SONARA source: the fork checkout at `H:\sonara` (`MeteorBurn/sonara`, a fork
+  of `kkollsga/sonara`). Read it for descriptor definitions on the branch
+  checked out there (`git -C H:\sonara branch --show-current`), not `main`.
+  The wheel in `libs/wheels/` is what runs, and the checkout may differ from
+  it or hold others' uncommitted edits.
 - Follow `.gitattributes`: source text uses LF, `.cmd`/`.bat` use CRLF;
   new text is UTF-8 without BOM.
 - `database/`, `logs/`, and `reports/` are local user state, never test fixtures.

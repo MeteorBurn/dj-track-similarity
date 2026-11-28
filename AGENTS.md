@@ -166,12 +166,13 @@ the blocker.
   validate promoted manifest feature order and artifact hashes.
 - Automated model/audio/database tests use temporary SQLite/WAV fixtures and
   stubs, never real project databases, music files, or downloaded model runs.
-  Manual measurements and probes read audio only from
-  tracks of the selected library (located through the database, read-only),
-  the test corpus `C:/projects/tracks`, or generated signals in a temp
-  directory; never browse or open other folders, such as parts of the music
-  drive that are not in the database. Agents never load models on the GPU while
-  an owner's analysis job runs; check `nvidia-smi` and use `device=cpu`.
+  Manual measurements and probes read audio only from the datasets in
+  `H:\datasets` or generated signals in a temp directory. The user's tracks
+  in `H:\mik12-100-tracks`, which feed the DJTS library, serve final checks
+  only (read-only, located through the database). Never browse or open other
+  folders, such as parts of the music drive that are not in the database.
+  Agents never load models on the GPU while an owner's analysis job runs;
+  check `nvidia-smi` and use `device=cpu`.
 
 ## TEST POLICY
 

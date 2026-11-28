@@ -140,7 +140,7 @@ are relative to this file. These guides are read by task, not imported as a batc
 
 | Entry point | Default/prompt behavior, not library selection authority |
 |---|---|
-| `run_server.cmd` | No default; lists `database/*.sqlite` or accepts a path; empty input cancels |
+| `run_server.cmd` | `database.sqlite` on empty input, created when missing; lists `database/*.sqlite` or accepts a path |
 | `run_rhythm-lab.cmd` standalone prompt | `database\volumes.sqlite` |
 | Audio Dedup `--db` | `database/volumes.sqlite` |
 | Rhythm Lab data-command `--source` and `collection-save --source-db` | `C:\db\abstracted.sqlite` |
@@ -167,7 +167,7 @@ under the launch rules above; these are alternatives, not a batch:
 
 ```powershell
 .\run_server.cmd                         # interactive database and mode selection
-.\run_server.cmd local --db 'database/Volumes.sqlite'  # confirmed development default
+.\run_server.cmd local --db 'database.sqlite'  # confirmed development default
 .\run_rhythm-lab.cmd                     # via the running main server, else standalone
 ```
 

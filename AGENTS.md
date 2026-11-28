@@ -69,7 +69,7 @@ the blocker.
   similar) are inactive here: `DESIGN.md` and `design-system-engineer` own UI
   decisions, and this file owns diff scope and output length. Invoke one only
   on explicit request, and keep its result subject to these rules.
-- Development/server default: `database/Volumes.sqlite` relative to the root,
+- Development/server default: `database.sqlite` relative to the root,
   unless another database is explicitly specified. Pass it explicitly and do
   not ask for confirmation again; tool defaults differ (see environment guide).
   For other database access, identify an explicitly named or already confirmed

@@ -5,6 +5,7 @@ set "PROJECT_ROOT=%~dp0."
 set "PORT=8765"
 set "FRONTEND_PORT=5173"
 set "DB_DIR=%~dp0database"
+set "DEFAULT_DB_PATH=%~dp0database.sqlite"
 set "DB_PATH="
 set "DB_CREATE="
 set "MODE="
@@ -142,6 +143,7 @@ echo Server stopped with exit code %EXIT_CODE%.
 exit /b %EXIT_CODE%
 
 :prompt_database
+echo Default database, used on empty input: "%DEFAULT_DB_PATH%"
 setlocal EnableDelayedExpansion
 set "DB_COUNT=0"
 if exist "%DB_DIR%\" (
@@ -168,7 +170,7 @@ set "DB_CHOICE="
 set /p "DB_CHOICE=Database [1-!DB_COUNT!, a name or a path]: "
 if not defined DB_CHOICE (
     endlocal
-    goto :database_required
+    goto :use_default_database
 )
 
 set "SELECTED_PATH="
@@ -185,7 +187,15 @@ exit /b 0
 :prompt_database_path
 set "DB_PATH="
 set /p "DB_PATH=Database name or path: "
-if not defined DB_PATH goto :database_required
+if not defined DB_PATH goto :use_default_database
+echo.
+exit /b 0
+
+:use_default_database
+rem Empty input opens the default library; a missing one is created without asking.
+set "DB_PATH=%DEFAULT_DB_PATH%"
+if not exist "%DB_PATH%" set "DB_CREATE=1"
+if defined DB_CREATE echo The default database does not exist yet and will be created.
 echo.
 exit /b 0
 
@@ -205,7 +215,8 @@ echo [ERROR] No database selected. Choose a database explicitly.
 exit /b 1
 
 :confirm_database
-rem A path that does not exist becomes a new library only after an explicit "y".
+rem A typed path that does not exist becomes a new library only after an explicit "y".
+if defined DB_CREATE exit /b 0
 setlocal EnableDelayedExpansion
 if exist "!DB_PATH!" (
     endlocal
@@ -264,7 +275,7 @@ echo A name without a folder means a library in "%DB_DIR%", and a name
 echo without an extension gets .sqlite. Type a name or path to open an existing
 echo library, or confirm to create a new one when the file does not exist.
 echo Anything but "y" cancels creation.
-echo There is no default database. Empty input cancels startup.
+echo Empty input opens "%DEFAULT_DB_PATH%" and creates it when it does not exist.
 echo It then asks whether to start in local or LAN mode.
 echo Explicit local or lan commands use only the arguments you provide.
 exit /b 0

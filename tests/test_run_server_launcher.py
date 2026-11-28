@@ -98,7 +98,7 @@ def _run_isolated_launcher(
 
 
 @pytest.mark.skipif(os.name != "nt", reason="run_server.cmd requires Windows")
-def test_no_argument_launcher_requires_an_explicit_database_before_mode(
+def test_no_argument_launcher_selects_a_database_before_mode(
     tmp_path: Path,
 ) -> None:
     def run(
@@ -158,11 +158,14 @@ def test_no_argument_launcher_requires_an_explicit_database_before_mode(
     assert captured_launch["database_path"] == str(case_dir / "database" / "fresh.sqlite")
     assert captured_launch["create"] == "1"
 
-    _, completed, captured_launch = run("empty", "\n\n")
-    assert completed.returncode == 1, completed.stdout + completed.stderr
-    assert "No database selected" in completed.stdout
-    assert "Choose server mode" not in completed.stdout
-    assert captured_launch is None
+    # Empty input opens the default library next to the launcher and creates
+    # it without a question when it does not exist yet.
+    case_dir, completed, captured_launch = run("empty", "\n\n")
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "Database not found" not in completed.stdout
+    assert captured_launch is not None
+    assert captured_launch["database_path"] == str(case_dir / "database.sqlite")
+    assert captured_launch["create"] == "1"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="run_server.cmd requires Windows")

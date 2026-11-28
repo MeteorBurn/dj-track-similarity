@@ -48,11 +48,12 @@ are relative to this file. These guides are read by task, not imported as a batc
   Audio Online packages, belong to the root `pyproject.toml`. Project scripts
   and Python tools share the root `.venv`.
   Do not add private tool environments or requirements files.
-- SONARA comes from the public `MeteorBurn/sonara` release selected by URL in
-  `[tool.uv.sources]` and by hash in `uv.lock`. Preserve that patched build,
-  ML platform markers, wheel URLs and
-  PyTorch index selection. Do not substitute another SONARA build on a download
-  failure.
+- SONARA comes from the local release wheel in `libs/wheels/`, a build of the
+  `MeteorBurn/sonara` fork, selected by path in `[tool.uv.sources]` and by hash
+  in `uv.lock`. Preserve that patched build, ML platform markers, wheel URLs and
+  PyTorch index selection. Do not substitute another SONARA build. A new build
+  under the same file name needs `uv lock --refresh-package sonara` to record
+  its hash.
 - `uv sync` is exact by default. `--locked` protects the lockfile, not the
   installed environment. For an audit, use `uv sync --locked --check --offline`;
   a cache or access failure is not evidence that dependencies are inconsistent.

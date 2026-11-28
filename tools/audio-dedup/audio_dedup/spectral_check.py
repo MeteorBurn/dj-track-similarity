@@ -202,7 +202,7 @@ def probe_audio_facts(path: Path) -> tuple[int | None, float | None, int | None]
     """Read sample rate, duration, and declared bitrate from the file itself."""
     try:
         av = load_project_pyav()
-        with av.open(str(path), mode="r", metadata_errors="replace") as container:
+        with av.open(str(path), mode="r") as container:
             streams = container.streams.audio
             if not streams:
                 return None, None, None

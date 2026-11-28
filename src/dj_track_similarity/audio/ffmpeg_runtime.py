@@ -10,7 +10,7 @@ from types import ModuleType
 
 
 FFMPEG_SHARED_DIR_ENV_VAR = "DJTS_FFMPEG"
-REQUIRED_FFMPEG_VERSION = "8.1.1"
+REQUIRED_FFMPEG_VERSION = "8.1.3"
 # Dependency order for pinning the shared Windows DLLs before any consumer imports.
 REQUIRED_FFMPEG_LIBRARIES = {
     "avutil": 60,
@@ -26,7 +26,7 @@ _WINDOWS_FFMPEG_PRELOAD_LIBRARIES = {
     **REQUIRED_FFMPEG_LIBRARIES,
     "avdevice": 62,
 }
-REQUIRED_PYAV_VERSION = "17.1.0"
+REQUIRED_PYAV_VERSION = "19.0.2"
 _PROJECT_FFMPEG_DIRECTORY = Path(__file__).resolve().parents[3] / "libs" / "ffmpeg" / "bin"
 _DLL_DIRECTORY_HANDLES: dict[Path, object] = {}
 _DLL_LIBRARY_HANDLES: dict[Path, tuple[ctypes.CDLL, ...]] = {}
@@ -94,7 +94,7 @@ def inspect_audio_runtime() -> AudioRuntimeInfo:
     expected_avcodec = REQUIRED_FFMPEG_LIBRARIES["avcodec"]
     if not avcodec_version or avcodec_version[0] != expected_avcodec:
         raise RuntimeError(
-            "PyAV must use FFmpeg 8.1.1 (libavcodec "
+            f"PyAV must use FFmpeg {REQUIRED_FFMPEG_VERSION} (libavcodec "
             f"{expected_avcodec}), but reported {avcodec_version or 'unknown'}"
         )
 

@@ -17,10 +17,10 @@ _CODEC_OPTIONS = {"err_detect": "ignore_err"}
 def load_tolerant_mono_audio(path: str | Path) -> tuple[np.ndarray, int, str]:
     """Decode valid audio frames through the bundled FFmpeg/PyAV runtime.
 
-    A malformed packet is discarded after FFmpeg has emitted all preceding valid
-    frames. Container tags are decoded leniently because this path never reads
-    them: a file whose tags are not valid UTF-8 still yields its audio. Damaged
-    audio remains an error. The caller receives source-rate mono float32 PCM.
+    A malformed packet that yields no frame is discarded; whatever FFmpeg recovers
+    from a damaged packet is kept, as PyAV returns it. Container tags are never
+    read here, so a file whose tags are not valid UTF-8 still yields its audio.
+    Damaged audio remains an error. The caller receives source-rate mono float32 PCM.
     """
 
     chunks, sample_rate, detail = _decode_tolerant(path, mono=True)
@@ -61,7 +61,6 @@ def _decode_tolerant(path: str | Path, *, mono: bool) -> tuple[list[np.ndarray],
             str(audio_path),
             mode="r",
             options=_FORMAT_OPTIONS,
-            metadata_errors="replace",
         ) as container:
             if not container.streams.audio:
                 raise RuntimeError(f"FFmpeg found no audio stream: {audio_path}")

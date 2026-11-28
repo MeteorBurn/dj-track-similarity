@@ -75,7 +75,7 @@ class MertV2EmbeddingAdapter:
             "chunk_seconds": self.chunk_seconds,
             "pooling": self.pooling,
             "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.16",
+            "decoder": "shared-torchcodec-0.17",
             "chunk_selection": "consecutive-full-coverage-no-overlap",
             "short_audio": "single-unpadded-chunk-minimum-1025-samples",
             "tail_policy": "shift-previous-boundary-to-retain-at-least-1025-samples",

@@ -70,7 +70,7 @@ class MuqEmbeddingAdapter:
             "pooling": self.pooling,
             "dtype": self.dtype,
             "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.16",
+            "decoder": "shared-torchcodec-0.17",
             "resampler": "torchaudio",
             "window_selection": "consecutive-full-coverage-end-aligned-tail",
             "short_audio": "right-zero-pad-to-window",

@@ -129,7 +129,7 @@ def test_load_decoded_audio_preserves_native_sample_rate(monkeypatch, tmp_path: 
     assert result.path == str(audio_path)
     assert result.sample_rate == 44_100
     assert torch.equal(result.audio, torch.zeros(4, dtype=torch.float32))
-    assert result.detail == "torchcodec 0.16 decode (arithmetic channel mean)"
+    assert result.detail == "torchcodec 0.17 decode (arithmetic channel mean)"
 
 
 def test_load_decoded_audio_does_not_bypass_torchcodec_failure(
@@ -182,6 +182,8 @@ def test_ml_fallback_recovers_audio_when_torchcodec_rejects_a_corrupt_packet(
 
     TorchCodec aborts the whole file on the first malformed packet, so the fallback
     must reach a different decoder and keep the valid frames around the damage.
+    PyAV keeps whatever FFmpeg recovers from the damaged packet itself, so the
+    recovered length may equal the intact one.
     """
 
     torch = pytest.importorskip("torch")
@@ -197,8 +199,48 @@ def test_ml_fallback_recovers_audio_when_torchcodec_rejects_a_corrupt_packet(
     assert isinstance(decoded.audio, torch.Tensor)
     assert decoded.audio.dtype == torch.float32
     assert decoded.sample_rate == 44_100
-    assert 0 < decoded.audio.numel() < intact_samples
-    assert "discarded_corrupt_packets=" in decoded.detail
+    assert 0 < decoded.audio.numel() <= intact_samples
+
+
+def test_shared_ffmpeg_decode_discards_a_packet_the_decoder_rejects(tmp_path: Path) -> None:
+    """A packet the decoder rejects without salvaging a frame is skipped and reported.
+
+    The AAC decoder yields nothing for a damaged frame, so the tolerant decode has
+    to drop that packet, keep decoding the rest and say how many it dropped.
+    """
+
+    av = load_project_pyav()
+    rate = 44_100
+    tone = (np.sin(2 * np.pi * 440 * np.arange(2 * rate) / rate) * 0.5).astype(np.float32)
+    intact = tmp_path / "intact.m4a"
+    with av.open(str(intact), mode="w") as container:
+        stream = container.add_stream("aac", rate=rate)
+        stream.layout = "mono"
+        for start in range(0, tone.size, 1024):
+            frame = av.AudioFrame.from_ndarray(
+                tone[start : start + 1024].reshape(1, -1), format="fltp", layout="mono"
+            )
+            frame.sample_rate = rate
+            frame.pts = start
+            frame.time_base = Fraction(1, rate)
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode(None):
+            container.mux(packet)
+    encoded = bytearray(intact.read_bytes())
+    middle = len(encoded) // 2
+    for offset in range(middle, middle + 64):
+        encoded[offset] ^= 0xFF
+    damaged = tmp_path / "damaged.m4a"
+    damaged.write_bytes(bytes(encoded))
+
+    intact_audio, _rate, intact_detail = load_audio_mono_with_ffmpeg(intact)
+    audio, sample_rate, detail = load_audio_mono_with_ffmpeg(damaged)
+
+    assert "discarded_corrupt_packets=" not in intact_detail
+    assert sample_rate == rate
+    assert 0 < audio.size < intact_audio.size
+    assert "discarded_corrupt_packets=" in detail
 
 
 def test_shared_ffmpeg_decode_survives_non_utf8_container_tags(tmp_path: Path) -> None:
@@ -211,10 +253,6 @@ def test_shared_ffmpeg_decode_survives_non_utf8_container_tags(tmp_path: Path) -
     audio_path = tmp_path / "non-utf8-tag.wav"
     expected = _write_identical_stereo_pcm_wav(audio_path)
     _append_non_utf8_riff_info_tag(audio_path)
-
-    av = load_project_pyav()
-    with pytest.raises(UnicodeDecodeError):
-        av.open(str(audio_path), mode="r")
 
     audio, sample_rate, _detail = load_audio_mono_with_ffmpeg(audio_path)
 

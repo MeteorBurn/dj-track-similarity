@@ -31,7 +31,9 @@ def _no_executable_probe(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(ffmpeg_runtime, "_RESOLVED_DIRECTORIES", {})
 
 
-def _mock_avutil(monkeypatch, version: bytes = b"8.1.1-full_build") -> list[Path]:
+def _mock_avutil(
+    monkeypatch, version: bytes = f"{ffmpeg_runtime.REQUIRED_FFMPEG_VERSION}-full_build".encode()
+) -> list[Path]:
     loaded = []
 
     def version_info():
@@ -131,5 +133,8 @@ def test_configure_shared_runtime_rejects_invalid_path_shared_libraries(
     if failure == "wrong-version":
         _mock_avutil(monkeypatch, b"8.1.0-full_build")
 
-    with pytest.raises(RuntimeError, match="FFmpeg 8.1.1 shared libraries are required"):
+    with pytest.raises(
+        RuntimeError,
+        match=f"FFmpeg {ffmpeg_runtime.REQUIRED_FFMPEG_VERSION} shared libraries are required",
+    ):
         configure_shared_ffmpeg_runtime()

@@ -43,7 +43,7 @@ def preview_duration_seconds(path: Path) -> float | None:
     """Read source duration without decoding the whole track."""
     try:
         av = load_project_pyav()
-        with av.open(str(path), metadata_errors="replace") as container:
+        with av.open(str(path)) as container:
             stream = _audio_stream(container)
             return _source_duration(container, stream)
     except (OSError, RuntimeError, ValueError) as error:
@@ -92,7 +92,8 @@ def _audio_stream(container: InputContainer) -> AudioStream:
 
 
 def _source_duration(container: InputContainer, stream: AudioStream) -> float | None:
-    if stream.duration is not None and stream.time_base is not None:
+    # PyAV reports an unset time base as a falsy AVRational(0, 1), not None.
+    if stream.duration is not None and stream.time_base:
         duration = float(stream.duration * stream.time_base)
     elif container.duration is not None:
         duration = container.duration / 1_000_000
@@ -105,7 +106,7 @@ def _pcm_chunks(path: Path, *, start: float = 0.0) -> Generator[bytes, None, Non
     if not math.isfinite(start) or start < 0:
         raise AudioPreviewError("Preview start must be a finite nonnegative number")
     av = load_project_pyav()
-    with av.open(str(path), metadata_errors="replace", options={"err_detect": "ignore_err"}) as container:
+    with av.open(str(path), options={"err_detect": "ignore_err"}) as container:
         stream = _audio_stream(container)
         duration = _source_duration(container, stream)
         if duration is not None and start >= duration:
@@ -118,7 +119,7 @@ def _pcm_chunks(path: Path, *, start: float = 0.0) -> Generator[bytes, None, Non
         for frame in _resampled_frames(container, stream, av, path):
             frame_start = (
                 round((float(frame.pts * frame.time_base) - origin) * PREVIEW_SAMPLE_RATE)
-                if frame.pts is not None and frame.time_base is not None else position
+                if frame.pts is not None and frame.time_base else position
             )
             outside_source = duration is not None and frame_start > math.ceil(duration * PREVIEW_SAMPLE_RATE)
             unknown_jump = duration is None and frame_start - position > 30 * PREVIEW_SAMPLE_RATE

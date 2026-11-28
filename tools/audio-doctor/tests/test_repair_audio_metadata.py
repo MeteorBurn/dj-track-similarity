@@ -30,7 +30,7 @@ from audio_doctor import run_state as run_state_module  # noqa: E402
 from audio_doctor import xlsx_report as xlsx_report_module  # noqa: E402
 
 
-def test_inspection_decodes_in_process_and_still_fails_a_truncated_file(
+def test_inspection_decodes_in_process_and_still_fails_truncated_and_damaged_files(
     monkeypatch, tmp_path: Path
 ) -> None:
     def forbidden_process(*_args, **_kwargs):
@@ -48,6 +48,9 @@ def test_inspection_decodes_in_process_and_still_fails_a_truncated_file(
     payload = healthy_path.read_bytes()
     truncated_path = tmp_path / "truncated.wav"
     truncated_path.write_bytes(payload[: 44 + ((len(payload) - 44) // 2 // 4) * 4])
+    # A damaged packet mid-stream still yields a salvaged frame without an exception;
+    # only the error libav logs while decoding it marks the file.
+    intact_flac, damaged_flac = _write_flac_pair_with_damaged_packet(tmp_path)
 
     healthy = inspection_module.inspect_file(healthy_path)
     truncated = inspection_module.inspect_file(truncated_path)
@@ -55,6 +58,43 @@ def test_inspection_decodes_in_process_and_still_fails_a_truncated_file(
     assert healthy.status == "ok", healthy.message
     assert healthy.detected_codec == "pcm_s16le"
     assert truncated.status == "failed", truncated.message
+    assert inspection_module.full_decode_error(intact_flac) is None
+    assert inspection_module.full_decode_error(damaged_flac) is not None
+
+
+def _write_flac_pair_with_damaged_packet(directory: Path) -> tuple[Path, Path]:
+    from fractions import Fraction
+
+    import numpy as np
+
+    from dj_track_similarity.audio.ffmpeg_runtime import load_project_pyav
+
+    av = load_project_pyav()
+    rate = 44100
+    tone = (np.sin(2 * np.pi * 440 * np.arange(rate) / rate) * 0.5 * 32767).astype("<i2")
+    intact = directory / "intact.flac"
+    with av.open(str(intact), mode="w") as container:
+        stream = container.add_stream("flac", rate=rate)
+        stream.format = "s16"
+        stream.layout = "mono"
+        for start in range(0, rate, 4096):
+            frame = av.AudioFrame.from_ndarray(
+                tone[start : start + 4096].reshape(1, -1), format="s16", layout="mono"
+            )
+            frame.sample_rate = rate
+            frame.pts = start
+            frame.time_base = Fraction(1, rate)
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode(None):
+            container.mux(packet)
+    encoded = bytearray(intact.read_bytes())
+    middle = len(encoded) // 2
+    for offset in range(middle, middle + 64):
+        encoded[offset] ^= 0xFF
+    damaged = directory / "damaged.flac"
+    damaged.write_bytes(bytes(encoded))
+    return intact, damaged
 
 
 def test_audio_doctor_module_entrypoint_exposes_help() -> None:

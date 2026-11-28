@@ -1,5 +1,5 @@
 {
-  "ffmpeg": "8.1.1",
+  "ffmpeg": "8.1.3",
   "target": "Windows 11 x64",
   "architecture": "x86_64",
   "license": "LGPL-2.1-or-later",
@@ -7,14 +7,14 @@
   "programs": false,
   "network_protocols": false,
   "video_codecs": false,
-  "python": "CPython 3.10 x64",
-  "pyav": "17.1.0",
+  "python": "CPython 3.12 x64 (abi3 wheel)",
+  "pyav": "19.0.2",
   "pyav_wheel_build": "1audio",
-  "torchcodec_tested": "0.16.0+cu130",
+  "torchcodec_tested": "0.17.0+cu130",
   "gcc": "16.2.0 (MSYS2 mingw64)",
   "nasm": "3.02",
-  "cmake": "4.3.2",
-  "pyav_msvc": "14.44.35207",
+  "cmake": "4.5.1",
+  "pyav_msvc": "14.29.30133",
   "static_audio_dependencies": {
     "opus": "1.6.1",
     "vorbis": "1.3.7",
@@ -23,7 +23,8 @@
     "soxr": "0.1.3"
   },
   "ffmpeg_source_patches": [],
-  "sdk_packaging": "Relocatable pkg-config paths; embedded dependency internals omitted from Libs.private because only shared FFmpeg import libraries are distributed.",
+  "configure": "The 8.1.1 configure line embedded in the DLLs (avutil_configuration()), unchanged except for machine paths.",
+  "sdk_packaging": "Headers and import libraries come from the FFmpeg build and are not stored; only the DLLs are shipped.",
   "dll_imports": {
     "avcodec-62.dll": [
       "KERNEL32.dll",
@@ -68,26 +69,25 @@
     ]
   },
   "pyav_build_dependencies": {
-    "setuptools": "84.0.0",
-    "Cython": "3.3.0"
+    "setuptools": "84.2.1",
+    "Cython": "3.3.2"
   },
   "pyav_changes": [
-    "Build against the external FFmpeg SDK; retain standard DLL names.",
+    "Build against the external FFmpeg SDK (setup.py bdist_wheel --ffmpeg-dir, LIB pointing at its bin/ import libraries); retain standard DLL names.",
     "Wheel build tag 1audio; no bundled FFmpeg DLLs.",
-    "Remove the pyav console entry point so wheel installation creates no pyav.exe.",
-    "Remove the redundant seek_func type annotation in av/container/pyio.py for Cython 3.3 compatibility; retain the original declaration and assignment."
+    "Remove [project.scripts] from pyproject.toml so wheel installation creates no pyav.exe."
   ],
   "ffmpeg_release_signing_key": "FCF986EA15E6E293A5644F10B4322F04D67658D8",
   "sources": [
     {
-      "Sha256": "b6863adde98898f42602017462871b5f6333e65aec803fdd7a6308639c52edf3",
-      "File": "ffmpeg-8.1.1.tar.xz",
-      "Url": "https://ffmpeg.org/releases/ffmpeg-8.1.1.tar.xz"
+      "Sha256": "7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3",
+      "File": "ffmpeg-8.1.3.tar.xz",
+      "Url": "https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz"
     },
     {
-      "Sha256": "7f1e71ff621b66253333926f948e00faae11d855b2442133c65128bca64cdeb3",
-      "File": "av-17.1.0.tar.gz",
-      "Url": "https://files.pythonhosted.org/packages/5e/e3/477fa20578c284abeda08d91b63ee9abaebc93445d8feeb989d3d444bae1/av-17.1.0.tar.gz"
+      "Sha256": "bebbc52598886480f4d861c575dc2b020785d6c04e1308680ddcc545e1b94c66",
+      "File": "av-19.0.2.tar.gz",
+      "Url": "https://github.com/PyAV-Org/PyAV/releases/download/v19.0.2/av-19.0.2.tar.gz"
     },
     {
       "Sha256": "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
@@ -115,6 +115,5 @@
       "Url": "https://downloads.sourceforge.net/project/soxr/soxr-0.1.3-Source.tar.xz"
     }
   ],
-  "dll_bytes": 12355072.0,
-  "verification_report": "verification.json"
+  "dll_bytes": 12342272
 }

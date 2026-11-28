@@ -86,7 +86,7 @@ class ClapEmbeddingAdapter:
             "tmodel": self.tmodel,
             "enable_fusion": self.enable_fusion,
             "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.16",
+            "decoder": "shared-torchcodec-0.17",
             "resampler": "torchaudio",
             "audio_truncation": "adapter-consecutive-10s-windows-end-aligned-tail",
             "short_audio": "upstream-repeatpad",

@@ -321,7 +321,7 @@ def _pyav_decode(
     wanted = 0
     skip: int | None = None
     try:
-        with av.open(path, mode="r", metadata_errors="replace") as container:
+        with av.open(path, mode="r") as container:
             streams = container.streams.audio
             if not streams:
                 raise ValueError(f"no audio stream: {path}")

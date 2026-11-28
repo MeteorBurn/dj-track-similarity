@@ -7,10 +7,7 @@ import json
 from pathlib import Path
 from typing import Mapping
 
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10 compatibility.
-    import tomli as tomllib
+import tomllib
 
 
 SUPPORTED_SOURCES = ("discogs", "musicbrainz", "lastfm", "beatport")

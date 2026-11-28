@@ -94,7 +94,7 @@ class MaestEmbeddingAdapter:
             "inference_batch_size": self.inference_batch_size,
             "pooling": self.pooling,
             "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.16",
+            "decoder": "shared-torchcodec-0.17",
             "resampler": "torchaudio",
             "block_selection": "upstream-mel-contiguous-blocks",
             "tail_handling": "upstream-trim-incomplete-mel-block",

@@ -475,9 +475,10 @@ def _decode_staged(
 
     Fallback chain (same as direct mode):
     1. TorchCodec AudioDecoder (primary, uses internal FFmpeg libraries)
-    2. Shared FFmpeg via PyAV (fallback, uses project-pinned FFmpeg 8.1.1 + PyAV)
+    2. Shared FFmpeg via PyAV (fallback, uses the project-pinned FFmpeg + PyAV)
        - load_decoded_audio_with_ffmpeg → load_tolerant_mono_audio
-       - Tolerant decode: discards corrupt packets, returns valid frames
+       - Tolerant decode: keeps frames FFmpeg salvages from damaged packets,
+         discards packets that yield none
     3. DecodeFailure if both fail
 
     NOTE: The decode_audio callback handles TorchCodec.

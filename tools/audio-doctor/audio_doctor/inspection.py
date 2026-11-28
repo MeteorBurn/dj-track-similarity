@@ -111,7 +111,7 @@ def full_decode_error(path: Path) -> str | None:
     av.logging.set_skip_repeated(False)
     logged: list[tuple[int, str, str]] = []
     try:
-        with av.open(str(path), mode="r", metadata_errors="replace") as container:
+        with av.open(str(path), mode="r") as container:
             streams = container.streams.audio
             if not streams:
                 return "no audio stream"
@@ -130,7 +130,9 @@ def full_decode_error(path: Path) -> str | None:
                     packet.decode()
     except (av.FFmpegError, OSError, ValueError) as error:
         return _logged_error(logged) or str(error)
-    return None
+    # PyAV returns the frames a decoder salvaged from a damaged packet without
+    # raising, so the error libav logged while decoding is what marks the damage.
+    return _logged_error(logged)
 
 
 def _logged_error(logged: list[tuple[int, str, str]]) -> str | None:
@@ -182,7 +184,7 @@ def probe_file(path: Path) -> tuple[str | None, str | None]:
 
     try:
         av = load_project_pyav()
-        with av.open(str(path), mode="r", metadata_errors="replace") as container:
+        with av.open(str(path), mode="r") as container:
             container_format = container.format.name or None
             streams = container.streams.audio
             if not streams:

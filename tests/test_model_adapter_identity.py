@@ -180,7 +180,7 @@ def test_adapters_declare_the_shared_torchcodec_decoder() -> None:
         ClapEmbeddingAdapter(device="cpu"),
     ):
         parameters = adapter.runtime_parameters()
-        assert parameters["decoder"] == "shared-torchcodec-0.16"
+        assert parameters["decoder"] == "shared-torchcodec-0.17"
         assert parameters["channel_downmix"] == "arithmetic-mean"
 
 

@@ -58,7 +58,7 @@ class SheetSage2Adapter:
             "sample_rate_hz": self.target_rate, "window_seconds": 300.0,
             "overlap_seconds": 200.0, "lookahead_seconds": 100.0,
             "preset": "default", "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.16", "inference_batch_size": self.inference_batch_size,
+            "decoder": "shared-torchcodec-0.17", "inference_batch_size": self.inference_batch_size,
             "processor_normalization": "none-preserve-waveform-amplitude",
             "chord_spelling": "upstream-local-key-midpoint",
             "embedding_layers": list(range(1, 25)), "default_layer": 24,

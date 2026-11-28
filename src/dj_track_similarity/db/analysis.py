@@ -440,6 +440,9 @@ def _library_vector_fingerprint(
     # No other layer has one, so a load of those counts every stored layer:
     # filtering on the layer there would walk the table instead of an index.
     layers = EMBEDDING_LAYERS.get(output.analysis_family)
+    if layers is not None:
+        # Refuse a pre-layer table before any query reads its missing layer column.
+        require_embedding_layers(connection, output.analysis_family)
     layer_filter = (
         f"WHERE layer = {int(layers.default)}"
         if layers is not None and layer == layers.default

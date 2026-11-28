@@ -1,7 +1,7 @@
 {
   "name": "dj-track-similarity",
   "version": "1.0.0",
-  "description": "Project-specific engineering, design-system, and documentation agents and skills for the DJ Track Similarity workbench",
+  "description": "Engineering, ML, database, design-system and documentation agents, a text music search skill, and Pyright, Ruff and TypeScript language servers for the DJ Track Similarity workbench",
   "author": {
     "name": "Meteorburn"
   }

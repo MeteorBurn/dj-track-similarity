@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "dj-track-similarity",
-  "description": "Project-local Claude Code plugin for DJ Track Similarity agents and skills",
+  "description": "Project-local Claude Code plugin for DJ Track Similarity agents, skills and language servers",
   "owner": {
     "name": "Meteorburn"
   },
@@ -9,7 +9,7 @@
     {
       "name": "dj-track-similarity",
       "source": "./",
-      "description": "Shared project agents and skills",
+      "description": "Project agents, skills and language servers",
       "version": "1.0.0"
     }
   ]

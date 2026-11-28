@@ -56,6 +56,19 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "vocalness",
     "aggression",
     "mood",
+    "spectral_shape",
+    "spectral_texture",
+    "mel_bands",
+    "tuning",
+    "hpss",
+    "rhythm_levels",
+    "rhythmic_regularity",
+    "time_signature",
+    # Measured on the file's own channels and rate: absent when SONARA analysed
+    # FFmpeg-decoded PCM instead of the file.
+    "ebur128",
+    "native_dynamics",
+    "stereo_field",
 )
 
 

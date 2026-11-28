@@ -137,6 +137,58 @@ class SonaraCore:
     aggression_harshness: float | None
     aggression_tension: float | None
     aggression_rhythm: float | None
+    rms_std: float | None
+    rms_delta_mean: float | None
+    rms_iqr: float | None
+    rms_p10: float | None
+    rms_p90: float | None
+    zero_crossing_rate_std: float | None
+    spectral_centroid_std: float | None
+    spectral_centroid_delta_mean: float | None
+    spectral_centroid_iqr: float | None
+    spectral_bandwidth_std: float | None
+    spectral_bandwidth_delta_mean: float | None
+    spectral_rolloff_std: float | None
+    spectral_rolloff_p10: float | None
+    spectral_rolloff_p90: float | None
+    spectral_flatness_std: float | None
+    spectral_flatness_iqr: float | None
+    spectral_flatness_p10: float | None
+    spectral_flatness_p90: float | None
+    spectral_skewness_mean: float | None
+    spectral_kurtosis_excess_mean: float | None
+    spectral_slope_db_per_octave_mean: float | None
+    spectral_decrease_mean: float | None
+    spectral_flux_mean: float | None
+    spectral_flux_std: float | None
+    spectral_crest_mean: float | None
+    spectral_entropy_mean: float | None
+    spectral_irregularity_mean: float | None
+    mel_bands_floor_db: float | None
+    tuning_offset_cents: float | None
+    tuning_confidence: float | None
+    hpss_percussive_ratio: float | None
+    rhythm_level_double_ratio: float | None
+    rhythm_level_one_and_half_ratio: float | None
+    rhythm_level_confidence: float | None
+    rhythmic_regularity: float | None
+    rhythmic_regularity_label: str | None
+    rhythmic_regularity_confidence: float | None
+    time_signature: str | None
+    time_signature_confidence: float | None
+    native_sample_rate: int | None
+    ebur128_integrated_lufs: float | None
+    ebur128_momentary_max_lufs: float | None
+    ebur128_short_term_max_lufs: float | None
+    ebur128_range_lu: float | None
+    ebur128_true_peak_dbtp: float | None
+    sample_peak_dbfs: float | None
+    crest_factor_db: float | None
+    crest_factor_frame_mean_db: float | None
+    stereo_side_ratio: float | None
+    stereo_side_ratio_low: float | None
+    stereo_correlation_mean: float | None
+    stereo_correlation_p05: float | None
     vector_summaries: tuple[VectorSummary, ...]
     analyzed_at: str
 

@@ -77,7 +77,6 @@ const funnelLabels: Record<DjSetFunnelKey, string> = {
   sonara: "с SONARA",
   bpm_band: "коридор BPM",
   tempo: "надёжный темп",
-  grid: "ровная сетка",
   pool: "порода",
   direction: "смещение",
 };

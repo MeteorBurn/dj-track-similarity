@@ -53,7 +53,6 @@ INTENSITY_WEIGHTS = {
 REQUIRED_FIELDS = (
     "detected_bpm",
     "bpm_confidence",
-    "beat_grid_stability",
     "integrated_loudness_lufs",
     "energy_curve_mean",
     "energy_curve_stddev",
@@ -74,7 +73,6 @@ DIRECTION_AXES: Mapping[str, str] = {
 }
 MIN_BPM_CONFIDENCE = 0.6
 MAX_FOLDED_BPM_DELTA = 1.0
-GRID_STABILITY_PERCENTILE = 20
 INTENSITY_TOLERANCE = 0.12
 BPM_FIT_TOLERANCE = 0.012
 FLAVOUR_WEIGHT = 0.5
@@ -527,12 +525,6 @@ def _gate_candidates(
         )
     ]
     funnel.append(FunnelStage("tempo", len(kept)))
-    if kept:
-        grid_floor = float(
-            np.percentile([_number(row, "beat_grid_stability") for row in kept], GRID_STABILITY_PERCENTILE)
-        )
-        kept = [row for row in kept if _number(row, "beat_grid_stability") >= grid_floor]
-    funnel.append(FunnelStage("grid", len(kept)))
     if not anchors:
         return kept
 

@@ -177,6 +177,58 @@ export interface SonaraCore {
     aggression_harshness: number | null;
     aggression_tension: number | null;
     aggression_rhythm: number | null;
+    rms_std: number | null;
+    rms_delta_mean: number | null;
+    rms_iqr: number | null;
+    rms_p10: number | null;
+    rms_p90: number | null;
+    zero_crossing_rate_std: number | null;
+    spectral_centroid_std: number | null;
+    spectral_centroid_delta_mean: number | null;
+    spectral_centroid_iqr: number | null;
+    spectral_bandwidth_std: number | null;
+    spectral_bandwidth_delta_mean: number | null;
+    spectral_rolloff_std: number | null;
+    spectral_rolloff_p10: number | null;
+    spectral_rolloff_p90: number | null;
+    spectral_flatness_std: number | null;
+    spectral_flatness_iqr: number | null;
+    spectral_flatness_p10: number | null;
+    spectral_flatness_p90: number | null;
+    spectral_skewness_mean: number | null;
+    spectral_kurtosis_excess_mean: number | null;
+    spectral_slope_db_per_octave_mean: number | null;
+    spectral_decrease_mean: number | null;
+    spectral_flux_mean: number | null;
+    spectral_flux_std: number | null;
+    spectral_crest_mean: number | null;
+    spectral_entropy_mean: number | null;
+    spectral_irregularity_mean: number | null;
+    mel_bands_floor_db: number | null;
+    tuning_offset_cents: number | null;
+    tuning_confidence: number | null;
+    hpss_percussive_ratio: number | null;
+    rhythm_level_double_ratio: number | null;
+    rhythm_level_one_and_half_ratio: number | null;
+    rhythm_level_confidence: number | null;
+    rhythmic_regularity: number | null;
+    rhythmic_regularity_label: string | null;
+    rhythmic_regularity_confidence: number | null;
+    time_signature: string | null;
+    time_signature_confidence: number | null;
+    native_sample_rate: number | null;
+    ebur128_integrated_lufs: number | null;
+    ebur128_momentary_max_lufs: number | null;
+    ebur128_short_term_max_lufs: number | null;
+    ebur128_range_lu: number | null;
+    ebur128_true_peak_dbtp: number | null;
+    sample_peak_dbfs: number | null;
+    crest_factor_db: number | null;
+    crest_factor_frame_mean_db: number | null;
+    stereo_side_ratio: number | null;
+    stereo_side_ratio_low: number | null;
+    stereo_correlation_mean: number | null;
+    stereo_correlation_p05: number | null;
     vector_summaries: Array<{ vector_type: string; dim: number }>;
     analyzed_at: string;
 }
@@ -444,7 +496,7 @@ export type DjSetBuildPayload = {
   /** 0..4294967295; null = the server draws one and reports it. */
   seed: number | null;
 };
-export type DjSetFunnelKey = "library" | "sonara" | "bpm_band" | "tempo" | "grid" | "pool" | "direction";
+export type DjSetFunnelKey = "library" | "sonara" | "bpm_band" | "tempo" | "pool" | "direction";
 export type DjSetSlot = {
   slot: number;
   /** The key of the stage the slot belongs to. */

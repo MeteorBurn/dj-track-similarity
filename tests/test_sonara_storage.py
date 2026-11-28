@@ -421,6 +421,7 @@ def test_unit_interval_values_outside_epsilon_are_rejected(
     [
         ("mfcc_mean", np.zeros(12, dtype=np.float32), "mfcc_mean"),
         ("chroma_mean", np.zeros((1, 12), dtype=np.float32), "chroma_mean"),
+        ("mel_bands_mean", np.zeros(127, dtype=np.float32), "mel_bands_mean"),
     ],
 )
 def test_fixed_shape_outputs_reject_wrong_shapes(
@@ -467,6 +468,7 @@ def test_track_and_generation_are_copied_from_candidate_not_analyzer_payload() -
         ("duration_sec", float("nan"), "finite number"),
         ("intro_end_sec", 181.0, "must not exceed duration"),
         ("downbeats", [22, 30], "subset of timeline.beats"),
+        ("stereo_correlation_mean", 1.5, "at most 1.0"),
         # The analysed tempo range must be positive and span at least an octave.
         (
             "provenance",
@@ -570,6 +572,60 @@ def _track(database: LibraryDatabase, tmp_path: Path, seed: int):
             ).lastrowid
         )
     return track_id
+
+
+def test_descriptors_are_stored_and_file_level_ones_stay_null_for_decoded_pcm(
+    tmp_path: Path,
+) -> None:
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    bpm_range = database.claim_sonara_analysis_range((70.0, 180.0))
+    mel_bands = np.linspace(-40.0, 10.0, 128, dtype=np.float32)
+    file_level = {
+        "native_sample_rate": 44_100,
+        "ebur128_integrated_lufs": -13.25,
+        "stereo_correlation_p05": -0.25,
+    }
+    from_file = {
+        **_analysis(),
+        **file_level,
+        "rms_std": 0.125,
+        "spectral_flatness_p90": np.float32(1.0005),
+        "mel_bands_mean": mel_bands,
+        # An abstaining measure reports its confidence without a value.
+        "tuning_offset_cents": None,
+        "tuning_confidence": 0.5,
+        "time_signature": "N/A",
+    }
+    # SONARA never reports the file-level groups for FFmpeg-decoded PCM.
+    from_pcm = {key: value for key, value in from_file.items() if key not in file_level}
+
+    rows = []
+    for seed, analysis in ((21, from_file), (22, from_pcm)):
+        track_id = _track(database, tmp_path, seed)
+        candidate = AnalysisCandidate(
+            target=AnalysisTarget(database.catalog_uuid, track_id, str(uuid.UUID(int=seed))),
+            file_path=(tmp_path / f"track-{seed}.wav").as_posix(),
+            file_size_bytes=1,
+            file_modified_ns=1,
+            missing_outputs=(AnalysisOutput("sonara", "core"),),
+        )
+        write = prepare_sonara_write(candidate, analysis, analyzed_at="2026-07-23T12:00:00.000000Z")
+        assert database.save_sonara_results((write,), bpm_range=bpm_range)[0].ok
+        with closing(database.connect()) as connection:
+            rows.append(
+                connection.execute(
+                    "SELECT * FROM sonara_features WHERE track_id = ?", (track_id,)
+                ).fetchone()
+            )
+
+    stored, recovered = rows
+    assert stored["rms_std"] == recovered["rms_std"] == 0.125
+    assert stored["spectral_flatness_p90"] == 1.0
+    assert np.array_equal(np.frombuffer(stored["mel_bands_mean_blob"], dtype="<f4"), mel_bands)
+    assert (stored["tuning_offset_cents"], stored["tuning_confidence"]) == (None, 0.5)
+    assert stored["time_signature"] == "N/A"
+    assert {key: stored[key] for key in file_level} == file_level
+    assert {key: recovered[key] for key in file_level} == dict.fromkeys(file_level)
 
 
 def test_library_claims_one_bpm_range_and_holds_every_later_run_to_it(

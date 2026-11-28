@@ -76,6 +76,7 @@ from .ddl import FLOAT32_LE
 from .sonara_core_validation import (
     SONARA_CORE_COLUMNS,
     SONARA_CORE_VECTOR_DIMS,
+    SONARA_DESCRIPTOR_COLUMNS,
     validate_sonara_core_row,
 )
 
@@ -1141,7 +1142,8 @@ class AnalysisRepository:
                 continue
             values: dict[str, object] = {}
             for column in SONARA_CORE_COLUMNS:
-                if column in _SONARA_IDENTITY_COLUMNS:
+                # No ranking reads the stored descriptors, so search rows skip them.
+                if column in _SONARA_IDENTITY_COLUMNS or column in SONARA_DESCRIPTOR_COLUMNS:
                     continue
                 value = row[column]
                 dim = SONARA_CORE_VECTOR_DIMS.get(column)

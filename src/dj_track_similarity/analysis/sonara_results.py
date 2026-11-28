@@ -18,6 +18,14 @@ from ..analysis_models import (
     sonara_unit_interval,
 )
 from ..db.ddl import FLOAT32_LE, SonaraRow
+from ..db.sonara_core_validation import (
+    SONARA_DESCRIPTOR_BOUNDED_FIELDS,
+    SONARA_DESCRIPTOR_FINITE_FIELDS,
+    SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS,
+    SONARA_DESCRIPTOR_TEXT_FIELDS,
+    SONARA_DESCRIPTOR_UNIT_FIELDS,
+    SONARA_DESCRIPTOR_VECTOR_DIMS,
+)
 
 # Stored timeline key -> analyzer result key.
 _TIMELINE_SOURCE_KEYS = {
@@ -351,7 +359,31 @@ def _sonara_core_row(
         ),
         analysis_schema_version=analysis_schema_version,
         analyzed_at=analyzed_at,
+        **_descriptor_values(analysis),
     )
+
+
+def _descriptor_values(analysis: Mapping[str, object]) -> dict[str, object]:
+    """Descriptors stored under their SONARA key; a missing or None value stays NULL."""
+
+    values: dict[str, object] = {
+        "native_sample_rate": _optional_int(analysis, "native_sample_rate", minimum=1),
+    }
+    for key in SONARA_DESCRIPTOR_UNIT_FIELDS:
+        values[key] = _optional_unit_interval(analysis, key)
+    for key in SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS:
+        values[key] = _optional_float(analysis, key, minimum=0.0)
+    for key in SONARA_DESCRIPTOR_FINITE_FIELDS:
+        values[key] = _optional_float(analysis, key)
+    for key, (minimum, maximum) in SONARA_DESCRIPTOR_BOUNDED_FIELDS.items():
+        values[key] = _optional_float(analysis, key, minimum=minimum, maximum=maximum)
+    for key in SONARA_DESCRIPTOR_TEXT_FIELDS:
+        values[key] = _optional_text(analysis, key)
+    for column, dim in SONARA_DESCRIPTOR_VECTOR_DIMS.items():
+        key = column.removesuffix("_blob")
+        vector = analysis.get(key)
+        values[column] = None if vector is None else _float32_blob(vector, dim, key)
+    return values
 
 
 def _float32_vector(value: object, *, dim: int, field_name: str) -> np.ndarray:

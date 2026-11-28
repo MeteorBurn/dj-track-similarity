@@ -186,6 +186,9 @@ def test_tracks_endpoint_returns_paginated_typed_current_summaries(
         mfcc_mean_blob=bytes(13 * 4),
         chroma_mean_blob=bytes(12 * 4),
         spectral_contrast_mean_blob=bytes(7 * 4),
+        rms_std=0.125,
+        time_signature="N/A",
+        mel_bands_mean_blob=bytes(128 * 4),
         analysis_schema_version=6,
         analyzed_at="2026-09-14T00:00:00Z",
     )
@@ -252,6 +255,11 @@ def test_tracks_endpoint_returns_paginated_typed_current_summaries(
     filtered = client.post("/api/tracks/filtered", json={"query": "Beta"})
     assert filtered.status_code == 200
     assert filtered.json() == [payload["items"][0]]
+    # The metadata tab reads the stored descriptors from the track detail.
+    core = client.get(f"/api/tracks/{beta.track_id}").json()["sonara_core"]
+    assert (core["rms_std"], core["time_signature"], core["tuning_offset_cents"]) == (0.125, "N/A", None)
+    assert {"vector_type": "mel_bands_mean", "dim": 128} in core["vector_summaries"]
+    assert {"vector_type": "mel_bands_std", "dim": 128} not in core["vector_summaries"]
 
     with closing(database.connect()) as connection, connection:
         connection.execute(

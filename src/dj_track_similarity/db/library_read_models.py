@@ -34,6 +34,8 @@ from ..maest_analysis_validation import (
 )
 from .sonara_core_validation import (
     SONARA_CORE_COLUMNS,
+    SONARA_DESCRIPTOR_COLUMNS,
+    SONARA_DESCRIPTOR_VECTOR_DIMS,
     validate_sonara_core_row,
 )
 from .sheetsage2 import ready_sheetsage2_target_keys
@@ -713,8 +715,21 @@ def _sonara_core(
         aggression_harshness=_optional_float(row["aggression_harshness"]),
         aggression_tension=_optional_float(row["aggression_tension"]),
         aggression_rhythm=_optional_float(row["aggression_rhythm"]),
-        vector_summaries=_SONARA_VECTOR_SUMMARIES,
+        vector_summaries=(
+            *_SONARA_VECTOR_SUMMARIES,
+            *(
+                VectorSummary(column.removesuffix("_blob"), dim)
+                for column, dim in SONARA_DESCRIPTOR_VECTOR_DIMS.items()
+                if row[column] is not None
+            ),
+        ),
         analyzed_at=str(row["analyzed_at"]),
+        # Validated above; stored under the field's own name.
+        **{
+            column: row[column]
+            for column in SONARA_DESCRIPTOR_COLUMNS
+            if column not in SONARA_DESCRIPTOR_VECTOR_DIMS
+        },
     )
 
 

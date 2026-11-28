@@ -75,6 +75,87 @@ _OPTIONAL_TEXT_FIELDS = (
     "detected_key_camelot",
     "predominant_chord",
 )
+# Descriptors stored under their SONARA result key. Every one is nullable: the
+# file-level groups are absent when SONARA analysed decoded PCM, and an
+# abstaining measure reports a confidence without a value.
+SONARA_DESCRIPTOR_UNIT_FIELDS = (
+    "spectral_flatness_p10",
+    "spectral_flatness_p90",
+    "spectral_flux_mean",
+    "spectral_entropy_mean",
+    "tuning_confidence",
+    "hpss_percussive_ratio",
+    "rhythm_level_confidence",
+    "rhythmic_regularity",
+    "rhythmic_regularity_confidence",
+    "time_signature_confidence",
+    "stereo_side_ratio",
+    "stereo_side_ratio_low",
+)
+SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS = (
+    "rms_std",
+    "rms_delta_mean",
+    "rms_iqr",
+    "rms_p10",
+    "rms_p90",
+    "zero_crossing_rate_std",
+    "spectral_centroid_std",
+    "spectral_centroid_delta_mean",
+    "spectral_centroid_iqr",
+    "spectral_bandwidth_std",
+    "spectral_bandwidth_delta_mean",
+    "spectral_rolloff_std",
+    "spectral_rolloff_p10",
+    "spectral_rolloff_p90",
+    "spectral_flatness_std",
+    "spectral_flatness_iqr",
+    "spectral_flux_std",
+    "spectral_crest_mean",
+    "spectral_irregularity_mean",
+    "rhythm_level_double_ratio",
+    "rhythm_level_one_and_half_ratio",
+    "ebur128_range_lu",
+)
+SONARA_DESCRIPTOR_FINITE_FIELDS = (
+    "spectral_skewness_mean",
+    "spectral_kurtosis_excess_mean",
+    "spectral_slope_db_per_octave_mean",
+    "spectral_decrease_mean",
+    "mel_bands_floor_db",
+    "ebur128_integrated_lufs",
+    "ebur128_momentary_max_lufs",
+    "ebur128_short_term_max_lufs",
+    "ebur128_true_peak_dbtp",
+    "sample_peak_dbfs",
+    "crest_factor_db",
+    "crest_factor_frame_mean_db",
+)
+SONARA_DESCRIPTOR_BOUNDED_FIELDS: Mapping[str, tuple[float, float]] = {
+    "tuning_offset_cents": (-50.0, 50.0),
+    "stereo_correlation_mean": (-1.0, 1.0),
+    "stereo_correlation_p05": (-1.0, 1.0),
+}
+SONARA_DESCRIPTOR_TEXT_FIELDS = ("rhythmic_regularity_label", "time_signature")
+SONARA_DESCRIPTOR_VECTOR_DIMS: Mapping[str, int] = {
+    "mfcc_std_blob": 13,
+    "mfcc_delta_mean_blob": 13,
+    "chroma_std_blob": 12,
+    "chroma_delta_mean_blob": 12,
+    "spectral_contrast_std_blob": 7,
+    "mel_bands_mean_blob": 128,
+    "mel_bands_std_blob": 128,
+}
+SONARA_DESCRIPTOR_COLUMNS = frozenset(
+    (
+        *SONARA_DESCRIPTOR_UNIT_FIELDS,
+        *SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS,
+        *SONARA_DESCRIPTOR_FINITE_FIELDS,
+        *SONARA_DESCRIPTOR_BOUNDED_FIELDS,
+        *SONARA_DESCRIPTOR_TEXT_FIELDS,
+        *SONARA_DESCRIPTOR_VECTOR_DIMS,
+        "native_sample_rate",
+    )
+)
 _ENERGY_CURVE_FIELDS = (
     "energy_curve_hop_seconds",
     "energy_curve_sample_count",
@@ -158,24 +239,27 @@ def _validate_scalars(
         minimum=0.0,
         strict_minimum=True,
     )
-    for field_name in _UNIT_INTERVAL_FIELDS:
+    for field_name in (*_UNIT_INTERVAL_FIELDS, *SONARA_DESCRIPTOR_UNIT_FIELDS):
         _optional_number(
             values[field_name],
             field_name,
             minimum=0.0,
             maximum=1.0,
         )
-    for field_name in _NON_NEGATIVE_FIELDS:
+    for field_name in (*_NON_NEGATIVE_FIELDS, *SONARA_DESCRIPTOR_NON_NEGATIVE_FIELDS):
         _optional_number(
             values[field_name],
             field_name,
             minimum=0.0,
         )
-    for field_name in _UNBOUNDED_FINITE_FIELDS:
+    for field_name in (*_UNBOUNDED_FINITE_FIELDS, *SONARA_DESCRIPTOR_FINITE_FIELDS):
         _optional_number(values[field_name], field_name)
+    for field_name, (minimum, maximum) in SONARA_DESCRIPTOR_BOUNDED_FIELDS.items():
+        _optional_number(values[field_name], field_name, minimum=minimum, maximum=maximum)
     _optional_int(values["beat_count"], "beat_count", minimum=0)
     _optional_int(values["energy_level"], "energy_level", minimum=1, maximum=10)
-    for field_name in _OPTIONAL_TEXT_FIELDS:
+    _optional_int(values["native_sample_rate"], "native_sample_rate", minimum=1)
+    for field_name in (*_OPTIONAL_TEXT_FIELDS, *SONARA_DESCRIPTOR_TEXT_FIELDS):
         _optional_text(values[field_name], field_name)
     _validate_structure(values)
     _validate_energy_curve(values)
@@ -351,8 +435,10 @@ def _validate_key_candidates(
 
 
 def _validate_vectors(values: Mapping[str, object]) -> None:
-    for field_name, dim in SONARA_CORE_VECTOR_DIMS.items():
+    for field_name, dim in (*SONARA_CORE_VECTOR_DIMS.items(), *SONARA_DESCRIPTOR_VECTOR_DIMS.items()):
         value = values[field_name]
+        if value is None and field_name in SONARA_DESCRIPTOR_VECTOR_DIMS:
+            continue
         if not isinstance(value, (bytes, bytearray, memoryview)):
             raise ValueError(f"{field_name} must be a float32-le BLOB")
         payload = bytes(value)

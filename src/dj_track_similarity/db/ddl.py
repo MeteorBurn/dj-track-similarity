@@ -202,6 +202,75 @@ CREATE TABLE sonara_features (
     mfcc_mean_blob                 BLOB    NOT NULL CHECK(length(mfcc_mean_blob) = 13*4),
     chroma_mean_blob               BLOB    NOT NULL CHECK(length(chroma_mean_blob) = 12*4),
     spectral_contrast_mean_blob    BLOB    NOT NULL CHECK(length(spectral_contrast_mean_blob) = 7*4),
+    -- Descriptors below keep their SONARA result key (vectors add _blob).
+    -- Frame statistics: spread, frame-to-frame change and quantiles of the per-frame values
+    rms_std                        REAL    CHECK(rms_std IS NULL OR rms_std >= 0),
+    rms_delta_mean                 REAL    CHECK(rms_delta_mean IS NULL OR rms_delta_mean >= 0),
+    rms_iqr                        REAL    CHECK(rms_iqr IS NULL OR rms_iqr >= 0),
+    rms_p10                        REAL    CHECK(rms_p10 IS NULL OR rms_p10 >= 0),
+    rms_p90                        REAL    CHECK(rms_p90 IS NULL OR rms_p90 >= 0),
+    zero_crossing_rate_std         REAL    CHECK(zero_crossing_rate_std IS NULL OR zero_crossing_rate_std >= 0),
+    spectral_centroid_std          REAL    CHECK(spectral_centroid_std IS NULL OR spectral_centroid_std >= 0),
+    spectral_centroid_delta_mean   REAL    CHECK(spectral_centroid_delta_mean IS NULL OR spectral_centroid_delta_mean >= 0),
+    spectral_centroid_iqr          REAL    CHECK(spectral_centroid_iqr IS NULL OR spectral_centroid_iqr >= 0),
+    spectral_bandwidth_std         REAL    CHECK(spectral_bandwidth_std IS NULL OR spectral_bandwidth_std >= 0),
+    spectral_bandwidth_delta_mean  REAL    CHECK(spectral_bandwidth_delta_mean IS NULL OR spectral_bandwidth_delta_mean >= 0),
+    spectral_rolloff_std           REAL    CHECK(spectral_rolloff_std IS NULL OR spectral_rolloff_std >= 0),
+    spectral_rolloff_p10           REAL    CHECK(spectral_rolloff_p10 IS NULL OR spectral_rolloff_p10 >= 0),
+    spectral_rolloff_p90           REAL    CHECK(spectral_rolloff_p90 IS NULL OR spectral_rolloff_p90 >= 0),
+    spectral_flatness_std          REAL    CHECK(spectral_flatness_std IS NULL OR spectral_flatness_std >= 0),
+    spectral_flatness_iqr          REAL    CHECK(spectral_flatness_iqr IS NULL OR spectral_flatness_iqr >= 0),
+    spectral_flatness_p10          REAL    CHECK(spectral_flatness_p10 IS NULL OR (spectral_flatness_p10 BETWEEN 0 AND 1)),
+    spectral_flatness_p90          REAL    CHECK(spectral_flatness_p90 IS NULL OR (spectral_flatness_p90 BETWEEN 0 AND 1)),
+    mfcc_std_blob                  BLOB    CHECK(mfcc_std_blob IS NULL OR length(mfcc_std_blob) = 13*4),
+    mfcc_delta_mean_blob           BLOB    CHECK(mfcc_delta_mean_blob IS NULL OR length(mfcc_delta_mean_blob) = 13*4),
+    chroma_std_blob                BLOB    CHECK(chroma_std_blob IS NULL OR length(chroma_std_blob) = 12*4),
+    chroma_delta_mean_blob         BLOB    CHECK(chroma_delta_mean_blob IS NULL OR length(chroma_delta_mean_blob) = 12*4),
+    spectral_contrast_std_blob     BLOB    CHECK(spectral_contrast_std_blob IS NULL OR length(spectral_contrast_std_blob) = 7*4),
+    -- Spectral shape
+    spectral_skewness_mean             REAL,
+    spectral_kurtosis_excess_mean      REAL,
+    spectral_slope_db_per_octave_mean  REAL,
+    spectral_decrease_mean             REAL,
+    -- Spectral texture
+    spectral_flux_mean             REAL    CHECK(spectral_flux_mean IS NULL OR (spectral_flux_mean BETWEEN 0 AND 1)),
+    spectral_flux_std              REAL    CHECK(spectral_flux_std IS NULL OR spectral_flux_std >= 0),
+    spectral_crest_mean            REAL    CHECK(spectral_crest_mean IS NULL OR spectral_crest_mean >= 0),
+    spectral_entropy_mean          REAL    CHECK(spectral_entropy_mean IS NULL OR (spectral_entropy_mean BETWEEN 0 AND 1)),
+    spectral_irregularity_mean     REAL    CHECK(spectral_irregularity_mean IS NULL OR spectral_irregularity_mean >= 0),
+    -- Mel bands (dB, 128 bands, low band first)
+    mel_bands_mean_blob            BLOB    CHECK(mel_bands_mean_blob IS NULL OR length(mel_bands_mean_blob) = 128*4),
+    mel_bands_std_blob             BLOB    CHECK(mel_bands_std_blob IS NULL OR length(mel_bands_std_blob) = 128*4),
+    mel_bands_floor_db             REAL,
+    -- Tuning and harmonic/percussive balance
+    tuning_offset_cents            REAL    CHECK(tuning_offset_cents IS NULL OR (tuning_offset_cents BETWEEN -50 AND 50)),
+    tuning_confidence              REAL    CHECK(tuning_confidence IS NULL OR (tuning_confidence BETWEEN 0 AND 1)),
+    hpss_percussive_ratio          REAL    CHECK(hpss_percussive_ratio IS NULL OR (hpss_percussive_ratio BETWEEN 0 AND 1)),
+    -- Rhythm. A NULL score beside a stored confidence is SONARA abstaining.
+    rhythm_level_double_ratio          REAL    CHECK(rhythm_level_double_ratio IS NULL OR rhythm_level_double_ratio >= 0),
+    rhythm_level_one_and_half_ratio    REAL    CHECK(rhythm_level_one_and_half_ratio IS NULL OR rhythm_level_one_and_half_ratio >= 0),
+    rhythm_level_confidence            REAL    CHECK(rhythm_level_confidence IS NULL OR (rhythm_level_confidence BETWEEN 0 AND 1)),
+    rhythmic_regularity                REAL    CHECK(rhythmic_regularity IS NULL OR (rhythmic_regularity BETWEEN 0 AND 1)),
+    rhythmic_regularity_label          TEXT,
+    rhythmic_regularity_confidence     REAL    CHECK(rhythmic_regularity_confidence IS NULL OR (rhythmic_regularity_confidence BETWEEN 0 AND 1)),
+    time_signature                     TEXT,
+    time_signature_confidence          REAL    CHECK(time_signature_confidence IS NULL OR (time_signature_confidence BETWEEN 0 AND 1)),
+    -- File-level measurements on the source channels at the file's own rate.
+    -- native_sample_rate marks a measured file: with it set, a NULL value is
+    -- undefined for that file; without it SONARA analysed decoded PCM.
+    native_sample_rate             INTEGER CHECK(native_sample_rate IS NULL OR native_sample_rate > 0),
+    ebur128_integrated_lufs        REAL,
+    ebur128_momentary_max_lufs     REAL,
+    ebur128_short_term_max_lufs    REAL,
+    ebur128_range_lu               REAL    CHECK(ebur128_range_lu IS NULL OR ebur128_range_lu >= 0),
+    ebur128_true_peak_dbtp         REAL,
+    sample_peak_dbfs               REAL,
+    crest_factor_db                REAL,
+    crest_factor_frame_mean_db     REAL,
+    stereo_side_ratio              REAL    CHECK(stereo_side_ratio IS NULL OR (stereo_side_ratio BETWEEN 0 AND 1)),
+    stereo_side_ratio_low          REAL    CHECK(stereo_side_ratio_low IS NULL OR (stereo_side_ratio_low BETWEEN 0 AND 1)),
+    stereo_correlation_mean        REAL    CHECK(stereo_correlation_mean IS NULL OR (stereo_correlation_mean BETWEEN -1 AND 1)),
+    stereo_correlation_p05         REAL    CHECK(stereo_correlation_p05 IS NULL OR (stereo_correlation_p05 BETWEEN -1 AND 1)),
     -- Provenance
     analysis_schema_version        INTEGER NOT NULL CHECK(analysis_schema_version > 0),
     analyzed_at                    TEXT    NOT NULL,
@@ -729,6 +798,66 @@ class SonaraRow:
     mfcc_mean_blob: bytes  # 13 * 4 = 52 bytes
     chroma_mean_blob: bytes  # 12 * 4 = 48 bytes
     spectral_contrast_mean_blob: bytes  # 7 * 4 = 28 bytes
+    # Descriptors named by their SONARA result key (vectors add _blob); all nullable
+    rms_std: Optional[float]
+    rms_delta_mean: Optional[float]
+    rms_iqr: Optional[float]
+    rms_p10: Optional[float]
+    rms_p90: Optional[float]
+    zero_crossing_rate_std: Optional[float]
+    spectral_centroid_std: Optional[float]
+    spectral_centroid_delta_mean: Optional[float]
+    spectral_centroid_iqr: Optional[float]
+    spectral_bandwidth_std: Optional[float]
+    spectral_bandwidth_delta_mean: Optional[float]
+    spectral_rolloff_std: Optional[float]
+    spectral_rolloff_p10: Optional[float]
+    spectral_rolloff_p90: Optional[float]
+    spectral_flatness_std: Optional[float]
+    spectral_flatness_iqr: Optional[float]
+    spectral_flatness_p10: Optional[float]
+    spectral_flatness_p90: Optional[float]
+    mfcc_std_blob: Optional[bytes]  # 13 float32-le
+    mfcc_delta_mean_blob: Optional[bytes]  # 13
+    chroma_std_blob: Optional[bytes]  # 12
+    chroma_delta_mean_blob: Optional[bytes]  # 12
+    spectral_contrast_std_blob: Optional[bytes]  # 7
+    spectral_skewness_mean: Optional[float]
+    spectral_kurtosis_excess_mean: Optional[float]
+    spectral_slope_db_per_octave_mean: Optional[float]
+    spectral_decrease_mean: Optional[float]
+    spectral_flux_mean: Optional[float]
+    spectral_flux_std: Optional[float]
+    spectral_crest_mean: Optional[float]
+    spectral_entropy_mean: Optional[float]
+    spectral_irregularity_mean: Optional[float]
+    mel_bands_mean_blob: Optional[bytes]  # 128
+    mel_bands_std_blob: Optional[bytes]  # 128
+    mel_bands_floor_db: Optional[float]
+    tuning_offset_cents: Optional[float]
+    tuning_confidence: Optional[float]
+    hpss_percussive_ratio: Optional[float]
+    rhythm_level_double_ratio: Optional[float]
+    rhythm_level_one_and_half_ratio: Optional[float]
+    rhythm_level_confidence: Optional[float]
+    rhythmic_regularity: Optional[float]
+    rhythmic_regularity_label: Optional[str]
+    rhythmic_regularity_confidence: Optional[float]
+    time_signature: Optional[str]
+    time_signature_confidence: Optional[float]
+    native_sample_rate: Optional[int]
+    ebur128_integrated_lufs: Optional[float]
+    ebur128_momentary_max_lufs: Optional[float]
+    ebur128_short_term_max_lufs: Optional[float]
+    ebur128_range_lu: Optional[float]
+    ebur128_true_peak_dbtp: Optional[float]
+    sample_peak_dbfs: Optional[float]
+    crest_factor_db: Optional[float]
+    crest_factor_frame_mean_db: Optional[float]
+    stereo_side_ratio: Optional[float]
+    stereo_side_ratio_low: Optional[float]
+    stereo_correlation_mean: Optional[float]
+    stereo_correlation_p05: Optional[float]
     # Provenance
     analysis_schema_version: int
     analyzed_at: str

@@ -6,6 +6,7 @@ from dataclasses import fields
 from types import MappingProxyType
 
 from ..db.ddl import SonaraRow
+from ..db.sonara_core_validation import SONARA_DESCRIPTOR_COLUMNS
 
 
 SONARA_CLASSIFIER_VECTOR_DIMS = MappingProxyType(
@@ -67,9 +68,12 @@ _NON_NUMERIC_SONARA_FIELDS = frozenset(
         *SONARA_CLASSIFIER_VECTOR_DIMS,
     }
 )
-_STORED_SONARA_SCALAR_FIELDS = frozenset(
-    field.name for field in fields(SonaraRow)
-) - _NON_NUMERIC_SONARA_FIELDS
+# The stored descriptors are not classifier inputs: several are nullable by design.
+_STORED_SONARA_SCALAR_FIELDS = (
+    frozenset(field.name for field in fields(SonaraRow))
+    - _NON_NUMERIC_SONARA_FIELDS
+    - SONARA_DESCRIPTOR_COLUMNS
+)
 
 
 def resolve_sonara_classifier_feature(

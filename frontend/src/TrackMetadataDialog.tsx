@@ -44,6 +44,47 @@ const sonaraFeatureDescriptionExcludedKeys = new Set<string>([
   ...sonaraCandidateListKeys,
 ]);
 
+const hertz = (value: number) => `${formatInteger(value)} Hz`;
+const lufs = (value: number) => `${value.toFixed(1)} LUFS`;
+const decibels = (value: number) => `${value.toFixed(1)} dB`;
+const fourDecimals = (value: number) => value.toFixed(4);
+
+// Units of the SONARA descriptors; one without an entry shows three decimals.
+const sonaraDescriptorFormats: Partial<Record<CoreFeatureKey, (value: number) => string>> = {
+  rms_std: fourDecimals,
+  rms_delta_mean: fourDecimals,
+  rms_iqr: fourDecimals,
+  rms_p10: fourDecimals,
+  rms_p90: fourDecimals,
+  zero_crossing_rate_std: fourDecimals,
+  spectral_centroid_std: hertz,
+  spectral_centroid_delta_mean: hertz,
+  spectral_centroid_iqr: hertz,
+  spectral_bandwidth_std: hertz,
+  spectral_bandwidth_delta_mean: hertz,
+  spectral_rolloff_std: hertz,
+  spectral_rolloff_p10: hertz,
+  spectral_rolloff_p90: hertz,
+  spectral_flatness_std: fourDecimals,
+  spectral_flatness_iqr: fourDecimals,
+  spectral_flatness_p10: fourDecimals,
+  spectral_flatness_p90: fourDecimals,
+  spectral_slope_db_per_octave_mean: (value) => `${value.toFixed(2)} dB/oct`,
+  spectral_flux_mean: fourDecimals,
+  spectral_flux_std: fourDecimals,
+  mel_bands_floor_db: decibels,
+  tuning_offset_cents: (value) => `${formatSignedNumber(value, 1)} cents`,
+  native_sample_rate: hertz,
+  ebur128_integrated_lufs: lufs,
+  ebur128_momentary_max_lufs: lufs,
+  ebur128_short_term_max_lufs: lufs,
+  ebur128_range_lu: (value) => `${value.toFixed(1)} LU`,
+  ebur128_true_peak_dbtp: (value) => `${formatSignedNumber(value, 2)} dBTP`,
+  sample_peak_dbfs: (value) => `${formatSignedNumber(value, 2)} dBFS`,
+  crest_factor_db: decibels,
+  crest_factor_frame_mean_db: decibels,
+};
+
 export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
   {
     title: "Tempo",
@@ -57,6 +98,19 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("beat_grid_offset_seconds", "Beat-grid offset", "Time in seconds of the first tracked beat, which anchors the beat grid to the audio-file start."),
       feature("beat_grid_stability", "Beat-grid stability", "Stability of the detected beat grid."),
       feature("analyzed_duration_seconds", "Duration", "Duration represented by the current Core analysis."),
+      feature("time_signature", "Time signature", "Whether the beats group in twos (4/4) or in threes (3/4); N/A when the grouping is no clearer than noise."),
+      feature("time_signature_confidence", "Time-signature confidence", "Gap between the duple and the triple reading; near 0 means undecided."),
+    ],
+  },
+  {
+    title: "Rhythm",
+    features: [
+      feature("rhythmic_regularity", "Regularity", "How straight the percussive pattern sits in the metric grid: 1 is a regular pulse, 0 a syncopated or broken one."),
+      feature("rhythmic_regularity_label", "Regularity label", "Regular when the regularity is at least 0.5, otherwise irregular."),
+      feature("rhythmic_regularity_confidence", "Regularity evidence", "Quality of the rhythmic evidence behind the regularity, not a class probability."),
+      feature("rhythm_level_double_ratio", "Eighth-note level", "Strength of the eighth-note level against the beat; 0 means nothing regular lies between the beats."),
+      feature("rhythm_level_one_and_half_ratio", "Triplet level", "Strength of the one-and-a-half level (triplets, shuffle, three against two) against the beat."),
+      feature("rhythm_level_confidence", "Level evidence", "How well the onset curve repeats at the beat period."),
     ],
   },
   {
@@ -69,6 +123,8 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("predominant_chord", "Predominant chord", "The most frequent harmonic structure detected across the track, representing its dominant chord."),
       feature("chord_changes_per_second", "Chord changes", "Detected chord changes per second."),
       feature("dissonance_score", "Dissonance", "Estimated sensory dissonance from the track's spectral content."),
+      feature("tuning_offset_cents", "Tuning offset", "Deviation of the recording's tuning from A4 = 440 Hz; absent when the measure could not tell."),
+      feature("tuning_confidence", "Tuning confidence", "Agreement of the spectral peaks on one tuning grid."),
     ],
   },
   {
@@ -82,6 +138,29 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("rms_mean", "RMS", "Average RMS energy across the track. It is a simple signal-strength measure and should be read alongside integrated loudness."),
       feature("rms_max", "RMS max", "Highest RMS energy observed during analysis. It indicates the densest sustained section of the track."),
       feature("replay_gain_db", "ReplayGain", "Suggested gain adjustment in dB for consistent playback level. Negative values reduce a louder track; positive values raise a quieter one."),
+    ],
+  },
+  {
+    title: "File loudness",
+    features: [
+      feature("native_sample_rate", "Measured at", "Sample rate of the file, at which its own channels were measured; absent when the track was analysed from decoded audio."),
+      feature("ebur128_integrated_lufs", "Integrated (EBU R128)", "Gated programme loudness of the file's channels, ITU-R BS.1770."),
+      feature("ebur128_momentary_max_lufs", "Momentary max (EBU R128)", "Highest 400 ms loudness."),
+      feature("ebur128_short_term_max_lufs", "Short-term max (EBU R128)", "Highest 3 s loudness."),
+      feature("ebur128_range_lu", "Loudness range (EBU R128)", "Loudness range (LRA), EBU Tech 3342."),
+      feature("ebur128_true_peak_dbtp", "True peak (EBU R128)", "4x oversampled true peak over the file's channels."),
+      feature("sample_peak_dbfs", "Sample peak", "Highest sample value over the file's channels."),
+      feature("crest_factor_db", "Crest factor", "Track peak over the RMS of all samples."),
+      feature("crest_factor_frame_mean_db", "Frame crest factor", "Mean per-frame crest factor over the sounding frames."),
+    ],
+  },
+  {
+    title: "Stereo",
+    features: [
+      feature("stereo_side_ratio", "Side share", "Share of the Side signal in the file's energy: 0 identical channels, 0.5 uncorrelated, 1 antiphase."),
+      feature("stereo_side_ratio_low", "Side share below 150 Hz", "The same share after a 150 Hz low-pass."),
+      feature("stereo_correlation_mean", "L/R correlation", "Mean per-frame correlation of the left and right channels."),
+      feature("stereo_correlation_p05", "L/R correlation p05", "5th percentile of the per-frame correlation."),
     ],
   },
   {
@@ -107,12 +186,56 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("spectral_rolloff_hz", "Spectral rolloff", "Rolloff frequency in hertz."),
       feature("spectral_flatness", "Spectral flatness", "Frequency-domain measure of tone versus noise: near 0 indicates distinct tonal peaks, while near 1 indicates flatter, noise-like energy."),
       feature("zero_crossing_rate", "Zero-crossing rate", "Rate of waveform sign changes."),
+      feature("hpss_percussive_ratio", "Percussive share", "Share of the energy in transient, percussive structure: about 0 on sustained tones, 1 on isolated clicks."),
+    ],
+  },
+  {
+    title: "Spectral shape",
+    features: [
+      feature("spectral_skewness_mean", "Skewness", "Asymmetry of the spectrum about its centroid."),
+      feature("spectral_kurtosis_excess_mean", "Kurtosis", "Excess kurtosis of the spectrum about its centroid."),
+      feature("spectral_slope_db_per_octave_mean", "Slope", "Slope of the octave-band level: about -3 dB/oct on pink noise, 0 on white."),
+      feature("spectral_decrease_mean", "Decrease", "Low-frequency emphasis of the magnitude spectrum."),
+    ],
+  },
+  {
+    title: "Spectral texture",
+    features: [
+      feature("spectral_flux_mean", "Flux", "Mean frame-to-frame change of the normalized spectrum."),
+      feature("spectral_flux_std", "Flux std", "Spread of the spectral flux."),
+      feature("spectral_crest_mean", "Crest", "Peak over mean magnitude of the spectrum."),
+      feature("spectral_entropy_mean", "Entropy", "Normalized entropy of the spectrum: 0 a single peak, 1 flat."),
+      feature("spectral_irregularity_mean", "Irregularity", "Jensen irregularity over the spectral peaks."),
+    ],
+  },
+  {
+    title: "Frame statistics",
+    features: [
+      feature("rms_std", "RMS std", "Spread of the per-frame RMS."),
+      feature("rms_delta_mean", "RMS delta", "Mean frame-to-frame change of the RMS."),
+      feature("rms_iqr", "RMS IQR", "Interquartile range of the per-frame RMS."),
+      feature("rms_p10", "RMS p10", "10th percentile of the per-frame RMS."),
+      feature("rms_p90", "RMS p90", "90th percentile of the per-frame RMS."),
+      feature("zero_crossing_rate_std", "Zero-crossing std", "Spread of the per-frame zero-crossing rate."),
+      feature("spectral_centroid_std", "Centroid std", "Spread of the per-frame spectral centroid."),
+      feature("spectral_centroid_delta_mean", "Centroid delta", "Mean frame-to-frame change of the centroid."),
+      feature("spectral_centroid_iqr", "Centroid IQR", "Interquartile range of the per-frame centroid."),
+      feature("spectral_bandwidth_std", "Bandwidth std", "Spread of the per-frame spectral bandwidth."),
+      feature("spectral_bandwidth_delta_mean", "Bandwidth delta", "Mean frame-to-frame change of the bandwidth."),
+      feature("spectral_rolloff_std", "Rolloff std", "Spread of the per-frame rolloff frequency."),
+      feature("spectral_rolloff_p10", "Rolloff p10", "10th percentile of the per-frame rolloff."),
+      feature("spectral_rolloff_p90", "Rolloff p90", "90th percentile of the per-frame rolloff."),
+      feature("spectral_flatness_std", "Flatness std", "Spread of the flatness over the sounding frames."),
+      feature("spectral_flatness_iqr", "Flatness IQR", "Interquartile range of the flatness."),
+      feature("spectral_flatness_p10", "Flatness p10", "10th percentile of the flatness."),
+      feature("spectral_flatness_p90", "Flatness p90", "90th percentile of the flatness."),
     ],
   },
   {
     title: "Timbral",
     features: [
       feature("vector_summaries", "Timbral vectors", "Stored short timbral feature vectors."),
+      feature("mel_bands_floor_db", "Mel-band floor", "Lowest level a mel band can take for this track: its loudest cell minus 80 dB."),
     ],
   },
   {
@@ -629,6 +752,8 @@ export function formatSonaraCoreValue(key: keyof SonaraCore, value: SonaraCore[k
   if (key === "key_candidates" && Array.isArray(value)) return formatKeyCandidates(value);
   if (Array.isArray(value)) return formatRecordList(value);
   if (typeof value === "number") {
+    const formatDescriptor = sonaraDescriptorFormats[key];
+    if (formatDescriptor) return formatDescriptor(value);
     if (key === "detected_bpm") return value.toFixed(2);
     if (key === "beat_count" || key === "energy_curve_sample_count") {
       return formatInteger(value);
@@ -712,6 +837,13 @@ function readableTimbralVectors(value: Record<string, unknown>[]): Array<CoreFea
     mfcc_mean: "MFCC",
     chroma_mean: "Chroma",
     spectral_contrast_mean: "Spectral Contrast",
+    mfcc_std: "MFCC std",
+    mfcc_delta_mean: "MFCC delta",
+    chroma_std: "Chroma std",
+    chroma_delta_mean: "Chroma delta",
+    spectral_contrast_std: "Spectral Contrast std",
+    mel_bands_mean: "Mel bands",
+    mel_bands_std: "Mel bands std",
   };
   return value.flatMap((summary) => {
     const vectorType = typeof summary.vector_type === "string"

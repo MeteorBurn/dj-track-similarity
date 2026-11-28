@@ -101,9 +101,6 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
   {
     title: "Rhythm",
     features: [
-      feature("rhythmic_regularity", "Regularity", "How straight the percussive pattern sits in the metric grid: 1 is a regular pulse, 0 a syncopated or broken one."),
-      feature("rhythmic_regularity_label", "Regularity label", "Regular when the regularity is at least 0.5, otherwise irregular."),
-      feature("rhythmic_regularity_confidence", "Regularity evidence", "Quality of the rhythmic evidence behind the regularity, not a class probability."),
       feature("rhythm_level_double_ratio", "Eighth-note level", "Strength of the eighth-note level against the beat; 0 means nothing regular lies between the beats."),
       feature("rhythm_level_one_and_half_ratio", "Triplet level", "Strength of the one-and-a-half level (triplets, shuffle, three against two) against the beat."),
       feature("rhythm_level_confidence", "Level evidence", "How well the onset curve repeats at the beat period."),

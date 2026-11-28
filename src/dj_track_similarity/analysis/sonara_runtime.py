@@ -62,7 +62,6 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "tuning",
     "hpss",
     "rhythm_levels",
-    "rhythmic_regularity",
     "time_signature",
     # Measured on the source channels at the source rate, for a file and for
     # FFmpeg-decoded PCM alike.

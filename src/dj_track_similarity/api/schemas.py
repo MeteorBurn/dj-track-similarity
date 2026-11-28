@@ -954,9 +954,6 @@ class SonaraCoreResponse(_ResponseModel):
     rhythm_level_double_ratio: float | None
     rhythm_level_one_and_half_ratio: float | None
     rhythm_level_confidence: float | None
-    rhythmic_regularity: float | None
-    rhythmic_regularity_label: str | None
-    rhythmic_regularity_confidence: float | None
     time_signature: str | None
     time_signature_confidence: float | None
     native_sample_rate: int | None

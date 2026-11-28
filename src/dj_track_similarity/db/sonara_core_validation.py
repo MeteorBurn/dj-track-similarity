@@ -86,8 +86,6 @@ SONARA_DESCRIPTOR_UNIT_FIELDS = (
     "tuning_confidence",
     "hpss_percussive_ratio",
     "rhythm_level_confidence",
-    "rhythmic_regularity",
-    "rhythmic_regularity_confidence",
     "time_signature_confidence",
     "stereo_side_ratio",
     "stereo_side_ratio_low",
@@ -131,7 +129,7 @@ SONARA_DESCRIPTOR_BOUNDED_FIELDS: Mapping[str, tuple[float, float]] = {
     "stereo_correlation_mean": (-1.0, 1.0),
     "stereo_correlation_p05": (-1.0, 1.0),
 }
-SONARA_DESCRIPTOR_TEXT_FIELDS = ("rhythmic_regularity_label", "time_signature")
+SONARA_DESCRIPTOR_TEXT_FIELDS = ("time_signature",)
 SONARA_DESCRIPTOR_VECTOR_DIMS: Mapping[str, int] = {
     "mfcc_std_blob": 13,
     "mfcc_delta_mean_blob": 13,

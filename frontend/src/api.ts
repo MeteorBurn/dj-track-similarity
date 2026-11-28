@@ -211,9 +211,6 @@ export interface SonaraCore {
     rhythm_level_double_ratio: number | null;
     rhythm_level_one_and_half_ratio: number | null;
     rhythm_level_confidence: number | null;
-    rhythmic_regularity: number | null;
-    rhythmic_regularity_label: string | null;
-    rhythmic_regularity_confidence: number | null;
     time_signature: string | null;
     time_signature_confidence: number | null;
     native_sample_rate: number | null;

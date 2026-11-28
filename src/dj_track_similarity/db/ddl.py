@@ -250,9 +250,6 @@ CREATE TABLE sonara_features (
     rhythm_level_double_ratio          REAL    CHECK(rhythm_level_double_ratio IS NULL OR rhythm_level_double_ratio >= 0),
     rhythm_level_one_and_half_ratio    REAL    CHECK(rhythm_level_one_and_half_ratio IS NULL OR rhythm_level_one_and_half_ratio >= 0),
     rhythm_level_confidence            REAL    CHECK(rhythm_level_confidence IS NULL OR (rhythm_level_confidence BETWEEN 0 AND 1)),
-    rhythmic_regularity                REAL    CHECK(rhythmic_regularity IS NULL OR (rhythmic_regularity BETWEEN 0 AND 1)),
-    rhythmic_regularity_label          TEXT,
-    rhythmic_regularity_confidence     REAL    CHECK(rhythmic_regularity_confidence IS NULL OR (rhythmic_regularity_confidence BETWEEN 0 AND 1)),
     time_signature                     TEXT,
     time_signature_confidence          REAL    CHECK(time_signature_confidence IS NULL OR (time_signature_confidence BETWEEN 0 AND 1)),
     -- Measurements on the source channels at the source rate, which
@@ -835,9 +832,6 @@ class SonaraRow:
     rhythm_level_double_ratio: Optional[float]
     rhythm_level_one_and_half_ratio: Optional[float]
     rhythm_level_confidence: Optional[float]
-    rhythmic_regularity: Optional[float]
-    rhythmic_regularity_label: Optional[str]
-    rhythmic_regularity_confidence: Optional[float]
     time_signature: Optional[str]
     time_signature_confidence: Optional[float]
     native_sample_rate: Optional[int]

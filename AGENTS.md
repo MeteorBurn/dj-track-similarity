@@ -119,7 +119,7 @@ the blocker.
 - `dev` is the primary working branch until the user decides otherwise.
   For Git delivery authorized under the global rules, use `dev`: fetch before
   committing, compare ancestry with `origin/dev`, and account for parallel
-  worktrees. New branches start from `origin/dev` (default prefix `codex/`).
+  worktrees. New branches start from `origin/dev`.
   Update `main` only on a separate explicit user request, using fast-forward
   after ancestry and worktree checks. Keep `dev` as the working branch.
 - Do not stage local databases, audio, logs, reports, model artifacts or generated output.

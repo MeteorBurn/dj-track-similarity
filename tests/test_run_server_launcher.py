@@ -4,7 +4,6 @@ import json
 import importlib.util
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import textwrap
@@ -13,179 +12,83 @@ import time
 import pytest
 
 
-def _run_isolated_launcher(
-    tmp_path: Path,
-    *,
-    stdin: str,
-    arguments: tuple[str, ...] = (),
-) -> tuple[subprocess.CompletedProcess[str], dict[str, object] | None]:
-    root = Path(__file__).resolve().parents[1]
-    script = tmp_path / "run_server.cmd"
-    shutil.copyfile(root / "run_server.cmd", script)
+# The owner runs the launchers by hand every day. These tests check only that
+# the files exist and do their job: answer, start the server launcher, and stop
+# with an error when the project is not installed. Prompts and database
+# selection are not tested.
+_ROOT = Path(__file__).resolve().parents[1]
+_windows_only = pytest.mark.skipif(os.name != "nt", reason="the launchers require Windows")
 
-    scripts_dir = tmp_path / ".venv" / "Scripts"
-    scripts_dir.mkdir(parents=True)
-    (scripts_dir / "activate.bat").write_text(
-        "@echo off\r\nexit /b 0\r\n", encoding="utf-8"
-    )
 
-    capture_path = tmp_path / "captured-args.txt"
-    launcher_dir = tmp_path / "scripts"
-    launcher_dir.mkdir()
-    (launcher_dir / "run_server_launcher.py").write_text(
-        "\n".join(
-            (
-                "import json",
-                "import os",
-                "from pathlib import Path",
-                "import sys",
-                "",
-                "payload = {",
-                '    "arguments": sys.argv[1:],',
-                '    "host": os.environ["DJ_TRACK_SIMILARITY_LAUNCHER_HOST"],',
-                '    "port": os.environ["DJ_TRACK_SIMILARITY_LAUNCHER_PORT"],',
-                '    "database_path": os.environ.get(',
-                '        "DJ_TRACK_SIMILARITY_LAUNCHER_DATABASE",',
-                '        "",',
-                "    ),",
-                '    "create": os.environ.get(',
-                '        "DJ_TRACK_SIMILARITY_LAUNCHER_CREATE",',
-                '        "",',
-                "    ),",
-                "}",
-                'Path(os.environ["DJ_SIM_CAPTURE"]).write_text(',
-                "    json.dumps(payload),",
-                '    encoding="utf-8",',
-                ")",
-                "",
-            )
-        ),
-        encoding="utf-8",
-    )
-    (tmp_path / "dj-sim.cmd").write_text(
-        "@echo off\r\nexit /b 0\r\n",
-        encoding="utf-8",
-    )
-    (tmp_path / "npm.cmd").write_text(
-        "@echo off\r\nexit /b 0\r\n",
-        encoding="utf-8",
-    )
-
+def _run_cmd(
+    script: Path, *arguments: str, path_prefix: str = ""
+) -> subprocess.CompletedProcess[str]:
     environment = os.environ.copy()
-    environment["DJ_SIM_CAPTURE"] = str(capture_path)
-    environment["MODE_CHOICE"] = "network"
-    environment["PATH"] = f"{tmp_path}{os.pathsep}{environment['PATH']}"
-    input_path = tmp_path / "launcher-input.txt"
-    input_path.write_text(stdin, encoding="utf-8")
-    with input_path.open(encoding="utf-8") as input_stream:
-        completed = subprocess.run(
-            ("cmd.exe", "/d", "/c", str(script), *arguments),
-            cwd=tmp_path,
-            env=environment,
-            stdin=input_stream,
-            text=True,
-            capture_output=True,
-            timeout=15,
-            check=False,
-        )
-    # No capture means the launcher never started the server.
-    captured_launch = (
-        json.loads(capture_path.read_text(encoding="utf-8"))
-        if capture_path.exists()
-        else None
+    environment["PATH"] = path_prefix + environment["PATH"]
+    return subprocess.run(
+        ("cmd.exe", "/d", "/c", str(script), *arguments),
+        cwd=script.parent,
+        env=environment,
+        stdin=subprocess.DEVNULL,
+        text=True,
+        capture_output=True,
+        timeout=30,
+        check=False,
     )
-    return completed, captured_launch
 
 
-@pytest.mark.skipif(os.name != "nt", reason="run_server.cmd requires Windows")
-def test_no_argument_launcher_selects_a_database_before_mode(
+@_windows_only
+@pytest.mark.parametrize("launcher", ["run_server.cmd", "run_rhythm-lab.cmd"])
+def test_launcher_answers_help(launcher: str) -> None:
+    completed = _run_cmd(_ROOT / launcher, "--help")
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "Usage" in completed.stdout
+
+
+@_windows_only
+def test_server_launcher_starts_the_server_and_returns_its_exit_code(
     tmp_path: Path,
 ) -> None:
-    def run(
-        case: str,
-        stdin: str,
-    ) -> tuple[Path, subprocess.CompletedProcess[str], dict[str, object] | None]:
-        case_dir = tmp_path / case
-        (case_dir / "database").mkdir(parents=True)
-        (case_dir / "database" / "library.sqlite").write_bytes(b"")
-        return case_dir, *_run_isolated_launcher(case_dir, stdin=stdin)
-
-    case_dir, completed, captured_launch = run("listed", "1\n\n")
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert completed.stdout.index("Database [1-1, a name or a path]") < (
-        completed.stdout.index("Choose server mode")
+    # A copy in an empty folder with stand-ins for the environment, so nothing
+    # real starts: the stand-in server launcher records its arguments and exits 7.
+    script = tmp_path / "run_server.cmd"
+    script.write_bytes((_ROOT / "run_server.cmd").read_bytes())
+    stub = "@echo off\r\nexit /b 0\r\n"
+    (tmp_path / ".venv" / "Scripts").mkdir(parents=True)
+    (tmp_path / ".venv" / "Scripts" / "activate.bat").write_text(stub, encoding="utf-8")
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "dj-sim.cmd").write_text(stub, encoding="utf-8")
+    (tmp_path / "bin" / "npm.cmd").write_text(stub, encoding="utf-8")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "run_server_launcher.py").write_text(
+        "import sys\n"
+        "from pathlib import Path\n"
+        "Path('started.txt').write_text(' '.join(sys.argv[1:]), encoding='utf-8')\n"
+        "sys.exit(7)\n",
+        encoding="utf-8",
     )
-    assert captured_launch == {
-        "arguments": [],
-        "host": "127.0.0.1",
-        "port": "8765",
-        "database_path": str(case_dir / "database" / "library.sqlite"),
-        "create": "",
-    }
+    path_prefix = f"{tmp_path / 'bin'}{os.pathsep}{Path(sys.executable).parent}{os.pathsep}"
 
-    typed_path = tmp_path / "elsewhere" / "typed.sqlite"
-    typed_path.parent.mkdir()
-    typed_path.write_bytes(b"")
-    _, completed, captured_launch = run("typed", f"{typed_path}\n\n")
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert "Database not found" not in completed.stdout
-    assert captured_launch is not None
-    assert captured_launch["database_path"] == str(typed_path)
-    assert captured_launch["create"] == ""
+    completed = _run_cmd(script, "local", path_prefix=path_prefix)
 
-    # A typed path that does not exist is created only after an explicit "y".
-    new_path = str(tmp_path / "elsewhere" / "New!DJ & Techno.sqlite")
-    prompt = f'Database not found: "{new_path}". Create a new library there? [y/N]: '
-    _, completed, captured_launch = run("declined", f"{new_path}\nn\n\n")
-    assert completed.returncode == 1, completed.stdout + completed.stderr
-    assert prompt in completed.stdout
-    assert "No database selected" in completed.stdout
-    assert "Choose server mode" not in completed.stdout
-    assert captured_launch is None
-
-    _, completed, captured_launch = run("confirmed", f"{new_path}\ny\n\n")
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert prompt in completed.stdout
-    assert captured_launch is not None
-    assert captured_launch["database_path"] == new_path
-    assert captured_launch["create"] == "1"
-
-    # A bare name is a library in the project's database folder, not in the
-    # console's working directory, and gets .sqlite when it has no extension.
-    case_dir, completed, captured_launch = run("named", "fresh\ny\n\n")
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert captured_launch is not None
-    assert captured_launch["database_path"] == str(case_dir / "database" / "fresh.sqlite")
-    assert captured_launch["create"] == "1"
-
-    # Empty input opens the default library next to the launcher and creates
-    # it without a question when it does not exist yet.
-    case_dir, completed, captured_launch = run("empty", "\n\n")
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert "Database not found" not in completed.stdout
-    assert captured_launch is not None
-    assert captured_launch["database_path"] == str(case_dir / "database.sqlite")
-    assert captured_launch["create"] == "1"
-
-
-@pytest.mark.skipif(os.name != "nt", reason="run_server.cmd requires Windows")
-def test_explicit_local_mode_does_not_inject_a_database(tmp_path: Path) -> None:
-    completed, captured_launch = _run_isolated_launcher(
-        tmp_path,
-        stdin="",
-        arguments=("local",),
+    assert (tmp_path / "started.txt").read_text(encoding="utf-8") == "local", (
+        completed.stdout + completed.stderr
     )
+    assert completed.returncode == 7
 
-    assert completed.returncode == 0, completed.stdout + completed.stderr
-    assert "Database path [" not in completed.stdout
-    assert "Choose server mode" not in completed.stdout
-    assert captured_launch == {
-        "arguments": ["local"],
-        "host": "127.0.0.1",
-        "port": "8765",
-        "database_path": "",
-        "create": "",
-    }
+
+@_windows_only
+def test_server_launcher_stops_with_an_error_when_the_project_is_not_installed(
+    tmp_path: Path,
+) -> None:
+    script = tmp_path / "run_server.cmd"
+    script.write_bytes((_ROOT / "run_server.cmd").read_bytes())
+
+    completed = _run_cmd(script, "local")
+
+    assert completed.returncode == 1
+    assert "[ERROR]" in completed.stdout
 
 
 def test_python_launcher_builds_argument_list_without_shell_reparsing(

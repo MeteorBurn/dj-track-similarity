@@ -21,7 +21,6 @@ from dj_track_similarity.analysis.sonara_runtime import (
     SONARA_ANALYSIS_MODE,
     SONARA_CORE_REQUESTED_FEATURES,
     SONARA_SAMPLE_RATE,
-    SONARA_VOCALNESS_MODEL_SELECTOR,
     sonara_requested_features,
 )
 from dj_track_similarity.analysis.sonara_features import (
@@ -32,7 +31,6 @@ from dj_track_similarity.analysis.sonara_features import (
 
 
 _BUILD_ID = "sha256:" + "1" * 64
-_VOCAL_BUILD_ID = "sha256:" + "2" * 64
 
 
 class TrackAnalysis(dict):
@@ -45,8 +43,6 @@ class FakeSonara:
     __version__ = "arbitrary-future-release"
     SIMILARITY_VERSION = 2
     __sonara_build_id__ = _BUILD_ID
-    __sonara_vocalness_model_id__ = "sonara-vocalness-v2"
-    __sonara_vocalness_model_build_id__ = _VOCAL_BUILD_ID
     calls: list[dict[str, object]] = []
 
     @classmethod
@@ -139,7 +135,6 @@ def _raw_analysis(path: str, *, features: tuple[str, ...]) -> TrackAnalysis:
             "hop_length": 512,
             "mode": "playlist",
             "requested_features": list(features),
-            "vocalness_model_id": "sonara-vocalness-v2",
         },
     )
     if any(
@@ -214,7 +209,6 @@ def test_default_batch_requests_registers_and_writes_core_with_embedding() -> No
     assert call["sr"] == SONARA_SAMPLE_RATE
     assert call["mode"] == SONARA_ANALYSIS_MODE
     assert (call["bpm_min"], call["bpm_max"]) == (DEFAULT_SONARA_BPM_MIN, DEFAULT_SONARA_BPM_MAX)
-    assert call["vocalness_model"] == SONARA_VOCALNESS_MODEL_SELECTOR
     assert tuple(call["features"]) == (
         *SONARA_CORE_REQUESTED_FEATURES,
         "embedding",

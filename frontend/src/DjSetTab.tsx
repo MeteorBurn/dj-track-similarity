@@ -42,7 +42,6 @@ const axisChoices: { key: DjSetDirectionAxis; label: string }[] = [
   { key: "rhythm_density", label: "плотность ритма" },
   { key: "dynamic_range", label: "динамический диапазон" },
   { key: "loudness", label: "громкость" },
-  { key: "aggression", label: "агрессия" },
 ];
 
 const relationChoices: { key: DjSetDirectionRelation; label: string }[] = [

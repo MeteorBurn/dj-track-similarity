@@ -190,8 +190,6 @@ CREATE TABLE sonara_features (
     mood_relaxed_score             REAL    CHECK(mood_relaxed_score IS NULL OR (mood_relaxed_score BETWEEN 0 AND 1)),
     mood_sad_score                 REAL    CHECK(mood_sad_score IS NULL OR (mood_sad_score BETWEEN 0 AND 1)),
     -- Aggression
-    aggression_score               REAL    CHECK(aggression_score        IS NULL OR (aggression_score BETWEEN 0 AND 1)),
-    aggression_confidence          REAL    CHECK(aggression_confidence   IS NULL OR (aggression_confidence BETWEEN 0 AND 1)),
     aggression_forcefulness        REAL    CHECK(aggression_forcefulness IS NULL OR (aggression_forcefulness BETWEEN 0 AND 1)),
     aggression_harshness           REAL    CHECK(aggression_harshness    IS NULL OR (aggression_harshness BETWEEN 0 AND 1)),
     aggression_tension             REAL    CHECK(aggression_tension      IS NULL OR (aggression_tension BETWEEN 0 AND 1)),
@@ -778,8 +776,6 @@ class SonaraRow:
     mood_relaxed_score: Optional[float]
     mood_sad_score: Optional[float]
     # Aggression
-    aggression_score: Optional[float]
-    aggression_confidence: Optional[float]
     aggression_forcefulness: Optional[float]
     aggression_harshness: Optional[float]
     aggression_tension: Optional[float]

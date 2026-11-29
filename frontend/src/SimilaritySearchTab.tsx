@@ -76,8 +76,6 @@ export function SimilaritySearchTab({
   const modifierControls: Array<{ key: keyof SonaraModifiers; label: string; title: string }> = [
     { key: "energy", label: "Energy", title: helpText.sonaraModifierEnergy },
     { key: "valence", label: "Valence", title: helpText.sonaraModifierValence },
-    { key: "aggression", label: "Aggression", title: helpText.sonaraModifierAggression },
-    { key: "vocalness", label: "Vocal", title: helpText.sonaraModifierVocalness },
     { key: "acousticness", label: "Acoustic", title: helpText.sonaraModifierAcousticness },
     { key: "brightness", label: "Bright", title: helpText.sonaraModifierBrightness },
     { key: "rhythm_density", label: "Density", title: helpText.sonaraModifierRhythmDensity },
@@ -97,7 +95,7 @@ export function SimilaritySearchTab({
     setFilters((current) => ({
       ...current,
       sonaraMixer: { timbre: 1, rhythm: 1, dynamics: 0.8, harmonic: 0.8, tempo: 0.35 },
-      sonaraModifiers: { energy: 0, valence: 0, acousticness: 0, brightness: 0, rhythm_density: 0, dynamic_range: 0, loudness: 0, vocalness: 0, aggression: 0 }
+      sonaraModifiers: { energy: 0, valence: 0, acousticness: 0, brightness: 0, rhythm_density: 0, dynamic_range: 0, loudness: 0 }
     }));
   }
 

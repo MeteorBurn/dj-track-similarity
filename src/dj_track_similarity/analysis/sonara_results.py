@@ -328,12 +328,6 @@ def _sonara_core_row(
         mood_sad_score=_optional_unit_interval(
             analysis,
             "mood_sad",        ),
-        aggression_score=_optional_unit_interval(
-            analysis,
-            "aggression_score",        ),
-        aggression_confidence=_optional_unit_interval(
-            analysis,
-            "aggression_confidence",        ),
         aggression_forcefulness=_optional_unit_interval(
             analysis,
             "aggression_forcefulness",        ),

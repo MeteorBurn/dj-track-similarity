@@ -171,8 +171,6 @@ export interface SonaraCore {
     mood_aggressive_score: number | null;
     mood_relaxed_score: number | null;
     mood_sad_score: number | null;
-    aggression_score: number | null;
-    aggression_confidence: number | null;
     aggression_forcefulness: number | null;
     aggression_harshness: number | null;
     aggression_tension: number | null;
@@ -448,7 +446,7 @@ export type EmbeddingRandomTrackPayload = {
 /** DJ SET builder, `POST /api/djset/build`. The server rejects unknown fields. */
 export type DjSetDirectionAxis =
   | "energy" | "valence" | "acousticness" | "brightness"
-  | "rhythm_density" | "dynamic_range" | "loudness" | "aggression";
+  | "rhythm_density" | "dynamic_range" | "loudness";
 export type DjSetDirectionRelation = "lower" | "similar" | "higher";
 /** One stretch of the set: the targets at its first and last slot. */
 export type DjSetStage = {
@@ -567,8 +565,6 @@ export type SonaraModifiers = {
   rhythm_density: number;
   dynamic_range: number;
   loudness: number;
-  vocalness: number;
-  aggression: number;
 };
 
 export type ScanStats = {

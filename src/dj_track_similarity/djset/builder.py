@@ -45,10 +45,9 @@ CLIMAX_INTENSITY = 0.85
 DROP_ENTRY_STEP = 0.035
 # Each "push" signal is counted once; percentiles are taken inside the candidate pool.
 INTENSITY_WEIGHTS = {
-    "integrated_loudness_lufs": 0.40,
-    "energy_curve_mean": 0.25,
-    "onset_density_per_second": 0.20,
-    "aggression_score": 0.15,
+    "integrated_loudness_lufs": 0.47,
+    "energy_curve_mean": 0.29,
+    "onset_density_per_second": 0.24,
 }
 REQUIRED_FIELDS = (
     "detected_bpm",
@@ -57,7 +56,6 @@ REQUIRED_FIELDS = (
     "energy_curve_mean",
     "energy_curve_stddev",
     "onset_density_per_second",
-    "aggression_score",
     "danceability_score",
     "mood_relaxed_score",
     "spectral_centroid_hz",
@@ -67,10 +65,7 @@ REQUIRED_FIELDS = (
     "mfcc_mean_blob",
     "spectral_contrast_mean_blob",
 )
-# The owner hears no usable difference on the vocal axis, so it is not offered.
-DIRECTION_AXES: Mapping[str, str] = {
-    axis: column for axis, column in MODIFIER_FIELDS.items() if axis != "vocalness"
-}
+DIRECTION_AXES: Mapping[str, str] = MODIFIER_FIELDS
 MIN_BPM_CONFIDENCE = 0.6
 MAX_FOLDED_BPM_DELTA = 1.0
 INTENSITY_TOLERANCE = 0.12

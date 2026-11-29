@@ -289,7 +289,7 @@ test("detail, preview metadata and generic search clients forward AbortSignal un
     seed_track_ids: [7],
     limit: 10,
     mixer_weights: { timbre: 2, rhythm: 1, dynamics: 0.8, harmonic: 0.6, tempo: 0.25 },
-    modifiers: { energy: 0.2, valence: 0, aggression: 0, vocalness: -0.1, acousticness: 0, brightness: 0, rhythm_density: 0.3, dynamic_range: 0, loudness: 0 },
+    modifiers: { energy: 0.2, valence: 0, acousticness: -0.1, brightness: 0, rhythm_density: 0.3, dynamic_range: 0, loudness: 0 },
     min_similarity: 0,
   };
   await api.sonaraSearch(sonaraPayload, { signal: controller.signal });

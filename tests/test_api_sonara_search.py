@@ -241,7 +241,7 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
     model_direction = add("different-model-direction.wav", {2: 0.1, 50: 0.01}, matching)
     heuristics_only = add("excluded-heuristics.wav", {1: 0.1, 51: 0.01}, {
         **matching, "energy_score": 0.0, "danceability_score": 1.0, "mood_sad_score": 1.0,
-        "aggression_score": 1.0, "vocal_probability": 1.0,
+        "aggression_harshness": 1.0, "vocal_probability": 1.0,
     })
     anomaly = add("brighter.wav", {1: 0.1, 52: 0.01}, shifted(matching))
     sonara_output = db.active_analysis_output("sonara", "core")
@@ -401,7 +401,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
                 "harmonic": 0.0,
                 "tempo": 0.0,
             },
-            "modifiers": {"valence": 1.0, "aggression": 0.0},
+            "modifiers": {"valence": 1.0, "energy": 0.0},
         },
     )
 

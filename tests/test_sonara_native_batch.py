@@ -18,7 +18,6 @@ from dj_track_similarity.analysis.sonara_features import (
 
 
 _BUILD_ID = "sha256:" + "1" * 64
-_VOCAL_BUILD_ID = "sha256:" + "2" * 64
 
 
 class FakeTrackAnalysis(dict):
@@ -31,8 +30,6 @@ class FakeSonara:
     __version__ = "current-test-build"
     SIMILARITY_VERSION = 2
     __sonara_build_id__ = _BUILD_ID
-    __sonara_vocalness_model_id__ = "sonara-vocalness-v2"
-    __sonara_vocalness_model_build_id__ = _VOCAL_BUILD_ID
     calls: list[dict[str, object]] = []
 
     @classmethod
@@ -157,7 +154,6 @@ def _core_result(path: str, features: tuple[str, ...]) -> FakeTrackAnalysis:
             "hop_length": 512,
             "mode": "playlist",
             "requested_features": list(features),
-            "vocalness_model_id": "sonara-vocalness-v2",
         },
     )
 

@@ -154,10 +154,6 @@ def _core_row(
                 _feature_value(features, "mood_relaxed")
             ),
             "mood_sad_score": _float_or_none(_feature_value(features, "mood_sad")),
-            "aggression_score": _float_or_none(_feature_value(features, "aggression")),
-            "aggression_confidence": _float_or_none(
-                _feature_value(features, "aggression_confidence")
-            ),
             "mfcc_mean_blob": _vector_blob(
                 _feature_value(features, "mfcc_mean"), dim=13
             ),
@@ -586,75 +582,6 @@ def test_modifier_on_group_shared_field_still_biases_direction(
         "dynamics": 1.0,
         "modifier_energy": 0.75,
     }
-
-
-def test_aggression_modifier_uses_evidence_confidence(tmp_path: Path) -> None:
-    db = _library(tmp_path)
-    seed = _add_sonara_track(
-        db,
-        "seed.wav",
-        {
-            "mfcc_mean": [0.2, 0.4],
-            "aggression": 0.5,
-            "aggression_confidence": 1.0,
-        },
-    )
-    high_confidence = _add_sonara_track(
-        db,
-        "high-confidence.wav",
-        {
-            "mfcc_mean": [0.21, 0.41],
-            "aggression": 0.9,
-            "aggression_confidence": 1.0,
-        },
-    )
-    low_confidence = _add_sonara_track(
-        db,
-        "low-confidence.wav",
-        {
-            "mfcc_mean": [0.21, 0.41],
-            "aggression": 0.9,
-            "aggression_confidence": 0.1,
-        },
-    )
-    low_aggression = _add_sonara_track(
-        db,
-        "low-aggression.wav",
-        {
-            "mfcc_mean": [0.21, 0.41],
-            "aggression": 0.1,
-            "aggression_confidence": 1.0,
-        },
-    )
-
-    results = SonaraSimilaritySearch(db).search(
-        (seed,),
-        mixer_weights={
-            "timbre": 1.0,
-            "rhythm": 0.0,
-            "dynamics": 0.0,
-            "harmonic": 0.0,
-            "tempo": 0.0,
-        },
-        modifiers={"aggression": 1.0},
-        limit=5,
-    )
-
-    assert [result.target.track_id for result in results] == _target_ids(
-        high_confidence,
-        low_confidence,
-        low_aggression,
-    )
-    assert results[0].score_breakdown is not None
-    assert results[0].score_breakdown["modifier_aggression_confidence"] == 1.0
-    assert results[1].score_breakdown is not None
-    assert results[1].score_breakdown["modifier_aggression_confidence"] == 0.1
-    assert results[2].score_breakdown is not None
-    assert (
-        results[0].score_breakdown["modifier_aggression"]
-        > results[1].score_breakdown["modifier_aggression"]
-        > results[2].score_breakdown["modifier_aggression"]
-    )
 
 
 def test_harmonic_knob_is_not_a_hard_exact_key_gate(tmp_path: Path) -> None:

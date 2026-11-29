@@ -55,8 +55,6 @@ export type SearchHelpText = {
   sonaraModifierRhythmDensity: string;
   sonaraModifierDynamicRange: string;
   sonaraModifierLoudness: string;
-  sonaraModifierVocalness: string;
-  sonaraModifierAggression: string;
 };
 
 const primaryTabPresentation: Record<PrimarySearchTab, { label: string; title: string }> = {

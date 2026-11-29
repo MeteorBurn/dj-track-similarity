@@ -236,7 +236,7 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     title: "Mood",
     features: [
       feature("mood_happy_score", "Happy", "Heuristic happy-mood affinity, intended as a relative ranking signal."),
-      feature("mood_aggressive_score", "Aggressive", "Heuristic aggressive-mood affinity, distinct from the dedicated Aggression model."),
+      feature("mood_aggressive_score", "Aggressive", "Heuristic aggressive-mood affinity, intended as a relative ranking signal."),
       feature("mood_relaxed_score", "Relaxed", "Heuristic relaxed-mood affinity, intended as a relative ranking signal."),
       feature("mood_sad_score", "Sad", "Heuristic sad-mood affinity, intended as a relative ranking signal."),
     ],
@@ -244,18 +244,16 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
   {
     title: "Aggression",
     features: [
-      feature("aggression_score", "Score", "Dedicated perceptual aggression rank, not the aggressive-mood heuristic."),
-      feature("aggression_confidence", "Evidence support", "Supported musical evidence for the aggression analysis, not rank certainty."),
-      feature("aggression_forcefulness", "Forcefulness", "Forcefulness component of the dedicated aggression analysis."),
-      feature("aggression_harshness", "Harshness", "Harshness component of the dedicated aggression analysis."),
-      feature("aggression_tension", "Tension", "Tension component of the dedicated aggression analysis."),
-      feature("aggression_rhythm", "Rhythm", "Rhythmic component of the dedicated aggression analysis."),
+      feature("aggression_forcefulness", "Forcefulness", "Forcefulness measured from the signal; there is no combined aggression score."),
+      feature("aggression_harshness", "Harshness", "Harshness measured from the signal."),
+      feature("aggression_tension", "Tension", "Tension measured from the signal."),
+      feature("aggression_rhythm", "Rhythm", "Rhythmic drive measured from the signal."),
     ],
   },
   {
     title: "Vocalness",
     features: [
-      feature("vocal_probability", "Vocal probability", "Probability returned by the bundled vocal model."),
+      feature("vocal_probability", "Vocalness (heuristic)", "Unverified signal heuristic, not a vocal model; search does not use it."),
     ],
   },
 ];

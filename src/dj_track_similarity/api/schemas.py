@@ -383,8 +383,6 @@ class SonaraModifiers(BaseModel):
     rhythm_density: float = Field(default=0.0, ge=-1.0, le=1.0)
     dynamic_range: float = Field(default=0.0, ge=-1.0, le=1.0)
     loudness: float = Field(default=0.0, ge=-1.0, le=1.0)
-    vocalness: float = Field(default=0.0, ge=-1.0, le=1.0)
-    aggression: float = Field(default=0.0, ge=-1.0, le=1.0)
 
 
 class SonaraSearchRequest(BaseModel):
@@ -423,7 +421,6 @@ class DjSetDirectionRequest(BaseModel):
         "rhythm_density",
         "dynamic_range",
         "loudness",
-        "aggression",
     ]
     relation: Literal["lower", "similar", "higher"]
     # Library percentile points.
@@ -914,8 +911,6 @@ class SonaraCoreResponse(_ResponseModel):
     mood_aggressive_score: float | None
     mood_relaxed_score: float | None
     mood_sad_score: float | None
-    aggression_score: float | None
-    aggression_confidence: float | None
     aggression_forcefulness: float | None
     aggression_harshness: float | None
     aggression_tension: float | None

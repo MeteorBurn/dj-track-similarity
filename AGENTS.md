@@ -97,12 +97,17 @@ the blocker.
   environment guide for `run_server.cmd` and managed/standalone Rhythm Lab;
   never start direct `dj-sim`, Uvicorn, Vite or `rhythm_lab_cli.py serve` servers.
 
-## Strict Simplicity & Anti-Bloat Guidelines
+## SIMPLICITY
 
-- **Zero Overengineering**: Implement the simplest working solution that meets the requirements. Do not introduce speculative abstractions, design patterns (factories, strategies, adapters), or generic wrappers unless explicitly requested or reused across 3+ distinct call sites.
+- Implement the simplest working solution that meets the requirements. Add an
+  abstraction, design pattern (factory, strategy, adapter) or generic wrapper
+  only on explicit request or when three or more distinct call sites reuse it.
 - Do not add code, hooks or configuration toggles for hypothetical future features.
-- **No Dependency Bloat**: Prefer the standard library and existing dependencies. Do not add external packages or tools without explicit prior confirmation.
-- **Dead Code Cleanup**: Remove helpers and branches made unreachable or obsolete by the requested change, after checking callers and persisted or external contracts. Do not expand the task into adjacent cleanup.
+- Prefer the standard library and existing dependencies. Adding an external
+  package or tool needs the user's prior confirmation.
+- Remove helpers and branches the requested change made unreachable or
+  obsolete, after checking callers and persisted or external contracts. Do not
+  expand the task into adjacent cleanup.
 
 ## OPERATING MODEL
 

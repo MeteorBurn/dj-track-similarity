@@ -52,9 +52,9 @@ the blocker.
   The environment guide owns installation via `.\install.ps1`, the locked
   SONARA/CUDA sources and inspection without environment changes. Audio uses
   shared FFmpeg libraries only, never `ffmpeg.exe` or `ffprobe.exe`.
-- SONARA source: the fork checkout at `H:\sonara` (`MeteorBurn/sonara`, a fork
+- SONARA source: the fork checkout at `S:\sonara` (`MeteorBurn/sonara`, a fork
   of `kkollsga/sonara`). Read it for descriptor definitions on the branch
-  checked out there (`git -C H:\sonara branch --show-current`), not `main`.
+  checked out there (`git -C S:\sonara branch --show-current`), not `main`.
   The wheel in `libs/wheels/` is what runs, and the checkout may differ from
   it or hold others' uncommitted edits.
 - Follow `.gitattributes`: source text uses LF, `.cmd`/`.bat` use CRLF;
@@ -172,8 +172,8 @@ the blocker.
 - Automated model/audio/database tests use temporary SQLite/WAV fixtures and
   stubs, never real project databases, music files, or downloaded model runs.
   Manual measurements and probes read audio only from the datasets in
-  `H:\datasets` or generated signals in a temp directory. The user's tracks
-  in `H:\mik12-100-tracks`, which feed the DJTS library, serve final checks
+  `S:\datasets` or generated signals in a temp directory. The user's tracks
+  in `S:\mik12-100-tracks`, which feed the DJTS library, serve final checks
   only (read-only, located through the database). Never browse or open other
   folders, such as parts of the music drive that are not in the database.
   Agents never load models on the GPU while an owner's analysis job runs;

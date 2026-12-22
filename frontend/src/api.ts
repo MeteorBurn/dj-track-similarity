@@ -87,6 +87,12 @@ export type SheetSage2TimelineResponse = TrackIdentity & {
   warnings: string[];
 };
 
+export type SonaraStructureResponse = TrackIdentity & {
+  intro_end_s: number | null;
+  outro_start_s: number | null;
+  segments: { start_s: number; end_s: number; strength: number | null }[];
+};
+
 export type PreviewInfo = {
   duration_seconds: number | null;
 };

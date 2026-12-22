@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 
+import json
+
 import sqlite3
 
 import threading
@@ -27,6 +29,8 @@ from ..library_models import (
     GenreTagCandidate,
     LibrarySummary,
     SonaraCore,
+    SonaraSegment,
+    SonaraStructure,
     SheetSage2Timeline,
     TrackDetail,
     TrackPage,
@@ -40,6 +44,7 @@ from ..maest_analysis_validation import (
 from ..track_models import TrackIdentity
 
 
+from .analysis_candidates import require_sonara_timeline
 from .library_read_models import (
     _EMBEDDING_TABLES,
     _ReadContext,
@@ -376,6 +381,45 @@ class LibraryQueryRepository:
             if expected.catalog_uuid != context.catalog_uuid:
                 raise RuntimeError("Selected library changed; reopen the track")
             return read_sheetsage2_timeline(connection, expected)
+
+    def get_sonara_structure(self, expected: TrackIdentity) -> SonaraStructure:
+        with self._open_library() as (connection, context):
+            if expected.catalog_uuid != context.catalog_uuid:
+                raise RuntimeError("Selected library changed; reopen the track")
+            require_sonara_timeline(connection)
+            row = connection.execute(
+                """
+                SELECT t.track_uuid, s.intro_end_seconds, s.outro_start_seconds,
+                       json_extract(l.timeline_json, '$.segments') AS segments
+                FROM tracks AS t
+                LEFT JOIN sonara_features AS s ON s.track_id = t.track_id
+                LEFT JOIN sonara_timeline AS l
+                  ON l.track_id = t.track_id AND l.track_uuid = t.track_uuid
+                WHERE t.track_id = ? AND t.missing_since IS NULL
+                """,
+                (expected.track_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"Unknown current track id: {expected.track_id}")
+        if str(row["track_uuid"]) != expected.track_uuid:
+            raise RuntimeError("Track identity changed; reopen the track")
+        if row["segments"] is None:
+            raise KeyError("No current SONARA analysis for this track")
+        return SonaraStructure(
+            catalog_uuid=expected.catalog_uuid,
+            track_id=expected.track_id,
+            track_uuid=expected.track_uuid,
+            intro_end_s=_optional_float(row["intro_end_seconds"]),
+            outro_start_s=_optional_float(row["outro_start_seconds"]),
+            segments=tuple(
+                SonaraSegment(
+                    start_s=segment["start_sec"],
+                    end_s=segment["end_sec"],
+                    strength=segment.get("strength"),
+                )
+                for segment in json.loads(row["segments"])
+            ),
+        )
 
     def get_media_path(
         self,

@@ -96,4 +96,4 @@ export function usePreviewTimeline(
   return { slider, dragging: drag !== null, timeLabel: `${time(displayTime)} / ${duration > 0 ? time(duration) : "—"}` };
 }
 
-const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+export const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

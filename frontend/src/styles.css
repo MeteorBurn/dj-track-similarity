@@ -5599,6 +5599,15 @@ button.dedup-play-button {
 .player-play:hover:not(:disabled) { background: var(--accent-deep-hover); color: var(--inverse-text); }
 .player-timeline { flex: 1; display: flex; gap: 18px; align-items: center; min-width: 100px; }
 .player-timeline input { width: 100%; accent-color: var(--accent); }
+.player-seek { flex: 1; min-width: 0; display: grid; }
+.player-seek input { height: 30px; min-height: 0; margin: 0; }
+/* The slider's thumb centre travels between its half-widths, so the parts are inset by the same 8px. */
+.player-parts { display: flex; height: 14px; margin: 0 8px; }
+.player-parts > div { position: relative; min-width: 0; background: color-mix(in srgb, var(--accent) 38%, var(--surface)); cursor: pointer; }
+.player-parts > div[data-edge] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.player-parts > div:hover { background: color-mix(in srgb, var(--accent) 65%, var(--surface)); }
+.player-parts > div[data-boundary]::before { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 5px; background: var(--text-muted); }
+.player-parts > div[data-boundary="strong"]::before { height: 100%; background: var(--text-strong); }
 .player-timeline span { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Bare heart, like the library rows: the frame would compete with the BPM/KEY boxes. */
 .player-dock > button.icon-button.track-liked-button { width: 40px; min-height: 40px; background: transparent; border-color: transparent; }

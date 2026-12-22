@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Track } from "./api";
 import { readPreviewPosition, usePreviewTimeline } from "./previewPosition";
 import { displayTrack, formatTrackFileInfo } from "./trackDisplay";
+import { TrackPartsBar } from "./TrackPartsBar";
 import type { PlaybackState } from "./useAudioPreview";
 import type { PreviewTarget } from "./useSearchPlaylist";
 
@@ -98,7 +99,10 @@ export function PlayerDock({
         <SkipForward size={20} fill="currentColor" />
       </button>
       <div className="player-timeline">
-        <input {...slider} name="player-position" aria-label="Позиция воспроизведения" />
+        <div className="player-seek">
+          <input {...slider} name="player-position" aria-label="Позиция воспроизведения" />
+          <TrackPartsBar track={track} active={playing || pending} onSeek={(seconds) => preview && onSeek(preview, seconds)} />
+        </div>
         <span>{timeLabel}</span>
       </div>
       <button

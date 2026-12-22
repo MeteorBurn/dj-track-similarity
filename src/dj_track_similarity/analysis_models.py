@@ -53,7 +53,7 @@ CLAP_MODEL_NAME = "lukewys/laion_clap/music_audioset_epoch_15_esc_90.14.pt"
 CLAP_TEXT_MODEL_NAME = "roberta-base"
 
 MAEST_MODEL_VERSION = "v0.0.0-beta"
-MERT_V2_MODEL_REVISION = "d8ba1c745e733b3908ce6ad16ebeb17ac7600a42"
+MERT_V2_MODEL_REVISION = "2c4d36a053fa7c7c3f94a681c829b33f1994eb2e"
 SHEETSAGE2_MODEL_REVISION = "b83c3d79a6d98bcffaf8f9ed112c90aa887887bc"
 MUQ_MODEL_REVISION = "0562a57814f6f8bbd9fdea0a25921a2fce1a841a"
 MULAN_MODEL_REVISION = "57b8af8e903a6fa28b6ba1d7a1578b4d68fcc918"
@@ -91,7 +91,7 @@ MERT_V2_SNAPSHOT_SHA256 = (
     ),
     (
         "modeling_mert2.py",
-        "b1a3174e5649c4b26b0c90d8626f0adacfbbba111a58ed3bb72ad651945a2f5c",
+        "c657af4d621152969d1d0345a348cc9fc9922f74ca7100781db69e9e289746c9",
     ),
     (
         "preprocessor_config.json",

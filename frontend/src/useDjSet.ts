@@ -14,6 +14,7 @@ import { djSetPresetName, djSetSlotPlan, djSetStageLabel, type DjSetStageField }
 import { errorText, isAbortError } from "./errors";
 import { seedEmbeddingFamilies, type SeedEmbeddingFamily } from "./searchSurfaceState";
 import { displayTrack, sameTrackIdentity } from "./trackDisplay";
+import type { CatalogRemoval } from "./useSearchPlaylist";
 
 /** What a seed track does for the set: "reference" sets the breed and is never
  * placed, "pinned" is placed where the engine chooses, "slot" in a given slot. */
@@ -63,8 +64,9 @@ const defaultSettings: DjSetSettings = {
  * build settings, one build request at a time and the last set it returned.
  * The set belongs to the library it was built from and outlives a change of
  * settings. */
-export function useDjSet({ databaseIdentity, seedTracks, embeddingCounts }: {
+export function useDjSet({ databaseIdentity, catalogRemoval, seedTracks, embeddingCounts }: {
   databaseIdentity: string | null;
+  catalogRemoval: CatalogRemoval | null;
   seedTracks: Track[];
   embeddingCounts: Record<EmbeddingSource, number>;
 }) {
@@ -105,12 +107,20 @@ export function useDjSet({ databaseIdentity, seedTracks, embeddingCounts }: {
   const result = built !== null && built.databaseIdentity === databaseIdentity ? built.response : null;
 
   useEffect(() => {
-    controllerRef.current?.abort();
-    controllerRef.current = null;
-    setPendingSince(null);
+    cancel();
     setError("");
     setBuilt(null);
   }, [databaseIdentity]);
+
+  useEffect(() => {
+    if (!catalogRemoval) return;
+    // A pending build may still contain deleted tracks. A completed set is indivisible.
+    cancel();
+    setBuilt(current => {
+      if (!current || "all" in catalogRemoval) return null;
+      return current.response.slots.some(slot => catalogRemoval.matches(slot.track)) ? null : current;
+    });
+  }, [catalogRemoval]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 

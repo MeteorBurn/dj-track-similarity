@@ -32,6 +32,7 @@ export function TrackPanel({
   onToggleLibrarySortDirection,
   loadError,
   playingTrackId,
+  pendingTrackId,
   previewTrackId,
   tracks,
   total,
@@ -71,6 +72,7 @@ export function TrackPanel({
   onToggleLibrarySortDirection: () => void;
   loadError: string | null;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   previewTrackId: number | null;
   tracks: Track[];
   total: number;
@@ -309,6 +311,7 @@ export function TrackPanel({
           seedSet={seedSet}
           playlistSet={playlistSet}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           previewTrackId={previewTrackId}
           onSeed={onSeed}
           onToggleLiked={onToggleLiked}

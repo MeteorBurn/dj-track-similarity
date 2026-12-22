@@ -1,10 +1,11 @@
-import { CircleAlert, Pause, Play, RotateCcw, X } from "lucide-react";
+import { CircleAlert, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api, type ClusterMapBands, type ClusterMapPoint, type ClusterMapResponse, type Track } from "./api";
 import { pluralRu } from "./audioDedupView";
 import { ClusterMapPlot, DIFFUSE_FOCUS, percent } from "./ClusterMapPlot";
 import { isAbortError } from "./errors";
-import { previewPositionForTrack, usePreviewPosition } from "./previewPosition";
+import { usePreviewTimeline } from "./previewPosition";
+import { TrackPreviewButton } from "./TrackRows";
 import { seedSearchModelPresentation, tabAfterKey } from "./searchSurfaceState";
 import { displayTrack } from "./trackDisplay";
 import type { ClusterMapEntry } from "./useClusterMap";
@@ -24,12 +25,16 @@ const DIFFERS = 50;
 const FOCUSABLE = "button:not([disabled]):not([tabindex='-1']), summary, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 /** One in-memory model ranking, explained by SONARA alone around its references. */
-export function ClusterMapDialog({ entry, open, layerState, playingTrackId, preview, onSeek, onPreview, onClose, onRetry }: {
+export function ClusterMapDialog({
+  entry, open, layerState, playingTrackId, pendingTrackId, preview, sourceKey, onSeek, onPreview, onClose, onRetry
+}: {
   entry: ClusterMapEntry;
   open: boolean;
   layerState: EmbeddingLayerState;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   preview: PreviewTarget | null;
+  sourceKey: number | undefined;
   onSeek: (track: PreviewTarget, seconds: number) => void;
   onPreview: (track: PreviewTarget) => void;
   onClose: () => void;
@@ -112,7 +117,7 @@ export function ClusterMapDialog({ entry, open, layerState, playingTrackId, prev
         pressedOnBackdrop.current = false;
         if (fromBackdrop) requestClose();
       }}>
-      <section ref={sectionRef} className="cluster-map-dialog" role="dialog" aria-modal="true" aria-labelledby="cluster-map-title"
+      <section ref={sectionRef} className="cluster-map-dialog" role="dialog" aria-modal={open} aria-labelledby="cluster-map-title"
         aria-describedby="cluster-map-summary" aria-busy={entry.status === "loading" || undefined} tabIndex={-1} onKeyDown={keepFocusInside}>
         <header className="cluster-map-header">
           <div className="cluster-map-heading">
@@ -167,9 +172,12 @@ export function ClusterMapDialog({ entry, open, layerState, playingTrackId, prev
                   {tab === "candidate"
                     ? selected
                       ? selected.seed
-                        ? <header className="cluster-map-card-head"><PlayButton track={selected.track} playingTrackId={playingTrackId} onPreview={onPreview} />
+                        ? <header className="cluster-map-card-head">
+                            <TrackPreviewButton className="cluster-map-play-button" size={13} track={selected.track}
+                              playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
                           <h3>★ Референс · {displayTrack(selected.track)}</h3></header>
-                        : <CandidatePanel key={selected.track.track_id} response={response} point={selected} seeds={seeds} playingTrackId={playingTrackId} onPreview={onPreview} />
+                        : <CandidatePanel key={selected.track.track_id} response={response} point={selected} seeds={seeds}
+                            playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
                       : <EmptyCandidate candidates={candidates} onSelect={selectTrack} />
                     : tab === "output"
                       ? <OutputPanel response={response} seeds={seeds} candidates={candidates} onSelect={selectTrack} />
@@ -179,34 +187,33 @@ export function ClusterMapDialog({ entry, open, layerState, playingTrackId, prev
             </div>
           </div>
         ) : null}
-        <MapPlayer preview={preview} playing={preview != null && playingTrackId === preview.track_id} onToggle={onPreview} onSeek={onSeek} />
+        {open && (
+          <MapPlayer preview={preview} sourceKey={sourceKey} playingTrackId={playingTrackId}
+            pendingTrackId={pendingTrackId} onToggle={onPreview} onSeek={onSeek} />
+        )}
         <footer className="cluster-map-footer">Карта считается только по измерениям SONARA; модель задаёт лишь состав и порядок выдачи. Музыкальный смысл закономерностей подтверждает слух.</footer>
       </section>
     </div>
   );
 }
 
-function MapPlayer({ preview, playing, onToggle, onSeek }: {
+function MapPlayer({ preview, sourceKey, playingTrackId, pendingTrackId, onToggle, onSeek }: {
   preview: PreviewTarget | null;
-  playing: boolean;
+  sourceKey: number | undefined;
+  playingTrackId: number | null;
+  pendingTrackId: number | null;
   onToggle: (track: PreviewTarget) => void;
   onSeek: (track: PreviewTarget, seconds: number) => void;
 }) {
-  const position = usePreviewPosition();
-  const { currentTime, duration } = previewPositionForTrack(position, preview?.track_id ?? -1);
+  const { slider, timeLabel } = usePreviewTimeline(preview, sourceKey, onSeek);
   const title = preview && "file_path" in preview ? displayTrack(preview as Track) : preview ? `Трек ${preview.track_id}` : "Выберите трек для прослушивания";
-  const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
   return (
     <div className="cluster-map-player" role="group" aria-label="Плеер карты">
-      <button type="button" className="icon-button" disabled={!preview} onClick={() => preview && onToggle(preview)}
-        title={playing ? "Приостановить" : "Воспроизвести"} aria-label={playing ? "Приостановить" : "Воспроизвести"}>
-        {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
-      </button>
+      <TrackPreviewButton className="cluster-map-transport" size={18} track={preview}
+        playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onToggle} />
       <strong className="cluster-map-player-title" title={title}>{title}</strong>
-      <input name="cluster-map-position" type="range" min={0} max={duration || 1} step={0.1}
-        value={duration > 0 ? currentTime : 0} disabled={!preview || !duration}
-        onChange={(event) => preview && onSeek(preview, Number(event.target.value))} aria-label="Позиция воспроизведения на карте" />
-      <span className="cluster-map-player-time">{time(currentTime)} / {duration > 0 ? time(duration) : "—"}</span>
+      <input {...slider} name="cluster-map-position" aria-label="Позиция воспроизведения на карте" />
+      <span className="cluster-map-player-time">{timeLabel}</span>
     </div>
   );
 }
@@ -254,12 +261,6 @@ function formatValue(unit: string, value: number | null | undefined) {
 function minutes(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
-
-function PlayButton({ track, playingTrackId, onPreview }: { track: Track; playingTrackId: number | null; onPreview: (track: Track) => void }) {
-  const playing = playingTrackId === track.track_id;
-  const action = playing ? "Пауза" : "Прослушать";
-  return <button className="icon-button cluster-map-play-button" data-playing={playing || undefined} title={action} aria-label={`${action}: ${displayTrack(track)}`} type="button" onClick={() => onPreview(track)}>{playing ? <Pause size={13} /> : <Play size={13} />}</button>;
 }
 
 /** The two channels, then a key of the marks the plot actually draws. */
@@ -411,8 +412,9 @@ function EmptyCandidate({ candidates, onSelect }: { candidates: ClusterMapPoint[
   </div>;
 }
 
-function CandidatePanel({ response, point, seeds, playingTrackId, onPreview }: {
-  response: ClusterMapResponse; point: ClusterMapPoint; seeds: ClusterMapPoint[]; playingTrackId: number | null; onPreview: (track: Track) => void;
+function CandidatePanel({ response, point, seeds, playingTrackId, pendingTrackId, onPreview }: {
+  response: ClusterMapResponse; point: ClusterMapPoint; seeds: ClusterMapPoint[];
+  playingTrackId: number | null; pendingTrackId: number | null; onPreview: (track: Track) => void;
 }) {
   const { evidence } = point;
   const nearest = seeds.find((seed) => seed.track.track_id === evidence.nearest_reference_id);
@@ -426,7 +428,9 @@ function CandidatePanel({ response, point, seeds, playingTrackId, onPreview }: {
       <FacetDot index={index} />{response.facets[index].label} · {percent(evidence.facet_percentile[index])} · пул {percent(evidence.pool_facet_percentile[index])}</span>)
     : <span className="cluster-map-note">—</span>;
   return <div className="cluster-map-candidate-panel">
-    <header className="cluster-map-card-head"><PlayButton track={point.track} playingTrackId={playingTrackId} onPreview={onPreview} />
+    <header className="cluster-map-card-head">
+      <TrackPreviewButton className="cluster-map-play-button" size={13} track={point.track}
+        playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
       <h3>#{point.rank} · {displayTrack(point.track)}</h3></header>
     <dl className="cluster-map-kpis">
       <div className="cluster-map-kpi"><dt>Библиотеки ближе</dt><dd className="cluster-map-kpi-value">{percent(evidence.percentile, 1)}</dd><dd className="cluster-map-kpi-note">к референсам, чем этот трек; из пула модели — {percent(evidence.pool_percentile, 1)}</dd></div>

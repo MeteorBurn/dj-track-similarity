@@ -1,4 +1,5 @@
-import { AlertTriangle, Check, Copy, Crown, FolderOpen, Pause, Play, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Crown, FolderOpen, Trash2 } from "lucide-react";
+import { TrackPreviewButton } from "./TrackRows";
 import { useState } from "react";
 import type { AudioDedupFile, AudioDedupGroup } from "./api";
 import { api } from "./apiClient";
@@ -39,7 +40,8 @@ function FileCard({
   differingSpecs,
   bestCutoffHz,
   selected,
-  playing,
+  playingTrackId,
+  pendingTrackId,
   onToggle,
   onPreview
 }: {
@@ -48,9 +50,10 @@ function FileCard({
   differingSpecs: Set<string>;
   bestCutoffHz: number | null;
   selected: boolean;
-  playing: boolean;
+  playingTrackId: number | null;
+  pendingTrackId: number | null;
   onToggle: () => void;
-  onPreview: () => void;
+  onPreview: (file: AudioDedupFile) => void;
 }) {
   const [fileNameCopied, setFileNameCopied] = useState(false);
   const [filePathCopied, setFilePathCopied] = useState(false);
@@ -94,16 +97,9 @@ function FileCard({
   return (
     <article className={className}>
       <header className="dedup-copy-head">
-        <button
-          className="icon-button dedup-play-button"
-          type="button"
-          title={file.playable ? "Прослушать копию" : "Файл недоступен для прослушивания"}
-          aria-label={playing ? "Пауза" : "Прослушать копию"}
-          disabled={!file.playable}
-          onClick={onPreview}
-        >
-          {playing ? <Pause size={15} /> : <Play size={15} />}
-        </button>
+        <TrackPreviewButton className="dedup-play-button" track={file}
+          disabledReason={file.playable ? undefined : "Файл недоступен для прослушивания"}
+          playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
         <div className="dedup-copy-identity">
           <div className="dedup-copy-file-row">
             <span className="dedup-copy-name" title={file.file_name}>
@@ -221,6 +217,7 @@ export function AudioDedupGroupCard({
   group,
   selectedTrackIds,
   playingTrackId,
+  pendingTrackId,
   onToggleFile,
   onSetGroup,
   onPreview
@@ -228,6 +225,7 @@ export function AudioDedupGroupCard({
   group: AudioDedupGroup;
   selectedTrackIds: number[];
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   onToggleFile: (groupId: number, trackId: number) => void;
   onSetGroup: (groupId: number, trackIds: number[]) => void;
   onPreview: (file: AudioDedupFile) => void;
@@ -317,9 +315,10 @@ export function AudioDedupGroupCard({
             differingSpecs={differingSpecs}
             bestCutoffHz={bestCutoffHz}
             selected={selectedTrackIds.includes(file.track_id)}
-            playing={playingTrackId === file.track_id}
+            playingTrackId={playingTrackId}
+            pendingTrackId={pendingTrackId}
             onToggle={() => onToggleFile(group.group_id, file.track_id)}
-            onPreview={() => onPreview(file)}
+            onPreview={onPreview}
           />
         ))}
       </div>

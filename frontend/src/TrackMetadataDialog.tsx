@@ -1,4 +1,4 @@
-import { AudioWaveform, Check, Copy, FolderOpen, Maximize2, Minimize2, Pause, Play, Trash2, X } from "lucide-react";
+import { AudioWaveform, Check, Copy, FolderOpen, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { SonaraCore, TrackDetail } from "./api";
 import { api } from "./apiClient";
@@ -6,6 +6,7 @@ import { copyTextToClipboard } from "./clipboard";
 import { matchingSonaraBpmPreset, type SonaraBpmRange } from "./sonaraAnalysisSettings";
 import { formatMaestGenreLabel, hasMaestSyncopatedRhythm, SYNCOPATED_RHYTHM_LABEL } from "./syncopatedRhythm";
 import { displayTrack } from "./trackDisplay";
+import { TrackPreviewButton } from "./TrackRows";
 import { SheetSage2Features } from "./SheetSage2Features";
 import { SheetSage2Timeline } from "./SheetSage2Timeline";
 
@@ -121,7 +122,7 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     ],
   },
   {
-    title: "Loudness",
+    title: "Loudness (EBU R128 / ITU-R BS.1770-5)",
     features: [
       feature("integrated_loudness_lufs", "Integrated loudness", "Overall programme loudness across the track in LUFS. Use it to compare perceived level between tracks; less-negative values are louder."),
       feature("loudness_range_lu", "Loudness range", "Variation of loudness across the track in LU. Higher values usually mean a less even, more dynamic loudness profile."),
@@ -290,6 +291,7 @@ export function TrackMetadataDialog({
   onDelete,
   onPreview,
   playingTrackId,
+  pendingTrackId,
   onSeek,
 }: {
   track: TrackDetail;
@@ -300,6 +302,7 @@ export function TrackMetadataDialog({
   onDelete: (track: TrackDetail) => void;
   onPreview: (track: TrackDetail) => void;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   onSeek: (seconds: number) => void;
 }) {
   const [filePathCopied, setFilePathCopied] = useState(false);
@@ -309,7 +312,6 @@ export function TrackMetadataDialog({
   const [featuresExpanded, setFeaturesExpanded] = useState(false);
   const view = metadataDialogModel(track, sonaraBpmRange);
   const sonaraFeatureCount = view.coreGroups.reduce((total, group) => total + group.features.length, 0);
-  const previewActive = playingTrackId === track.track_id;
 
   async function copyFilePath() {
     const copied = await copyTextToClipboard(track.file_path);
@@ -346,15 +348,8 @@ export function TrackMetadataDialog({
         <div className="metadata-dialog-title">
           <h2 className="metadata-track-title">
             <span>{displayTrack(track)}</span>
-            <button
-              className="icon-button metadata-preview-button"
-              title={previewActive ? "Pause preview" : "Preview"}
-              aria-label={`${previewActive ? "Pause" : "Preview"} ${displayTrack(track)}`}
-              onClick={() => onPreview(track)}
-              type="button"
-            >
-              {previewActive ? <Pause size={16} /> : <Play size={16} />}
-            </button>
+            <TrackPreviewButton className="metadata-preview-button" size={16} track={track}
+              playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
             <button
               className="icon-button intent-remove metadata-delete-button"
               title="Удалить из базы"

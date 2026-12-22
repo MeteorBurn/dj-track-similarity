@@ -2854,8 +2854,43 @@ h2 {
   line-height: 1.25;
 }
 
-.sonara-modifier-header {
-  margin-top: 6px;
+.sonara-control-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  gap: 6px;
+}
+
+.sonara-control-bar button {
+  padding: 4px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+}
+
+.sonara-control-bar span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.sonara-control-bar button[aria-expanded="true"] {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.sonara-control-bar [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+@container search-workflow (max-width: 310px) {
+  .sonara-control-bar button { padding-inline: 3px; gap: 3px; }
+  .sonara-control-bar span { display: none; }
+}
+
+.sonara-search-settings [hidden],
+.embedding-search-requirement[hidden] {
+  display: none;
 }
 
 .range-grid {
@@ -2864,11 +2899,16 @@ h2 {
 }
 
 .mixer-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
 }
 
 .modifier-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+}
+
+.mixer-grid:not([hidden]) + .modifier-grid {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
 }
 
 .range-control {
@@ -2888,9 +2928,8 @@ h2 {
 }
 
 .range-control strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .range-control em {
@@ -2904,8 +2943,8 @@ h2 {
   padding: 0;
 }
 
-.sonara-search-settings .range-control.is-off {
-  opacity: 0.6;
+.sonara-search-settings .range-control.is-off input {
+  opacity: 0.65;
 }
 
 .sonara-search-settings .range-control.is-off .sonara-control-off {
@@ -2939,15 +2978,13 @@ h2 {
   color: var(--modifier-accent);
 }
 
-.sonara-modifier-grid .range-control span {
-  display: grid;
-  gap: 6px;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+.sonara-modifier-grid .range-control {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
-.sonara-modifier-grid .range-control label {
-  min-width: 0;
-  overflow: hidden;
+.sonara-modifier-grid .range-control span {
+  grid-column: 1 / -1;
 }
 
 .sonara-modifier-score {
@@ -5554,22 +5591,28 @@ button.dedup-play-button {
 .player-track-info { display: flex; flex-direction: column; gap: 6px; width: clamp(320px, 17vw, 400px); min-width: 0; }
 .player-track-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .player-track-info span { color: var(--text-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.player-play { display: grid; place-items: center; width: 49px; height: 49px; min-width: 49px; border-radius: 50%; color: var(--accent-active-text); border: 1px solid var(--accent); background: var(--accent-deep-bg); box-shadow: 0 0 15px var(--accent-soft-bg); }
+.player-detail { display: flex; align-items: center; gap: 8px; }
+.player-track-info .player-state { flex: none; font-weight: 600; color: var(--text); }
+.player-detail:has(.player-state:empty) { display: none; }
+.player-state:is([data-state="loading"], [data-state="buffering"], [data-state="playing"]) { color: var(--accent); }
+.player-state[data-state="error"] { color: var(--danger-text); }
+.player-track-info strong:focus-visible { outline: 1px solid var(--focus-ring); }
+@media (prefers-reduced-motion: no-preference) {
+  .player-play[aria-busy="true"] svg, button.icon-button[aria-busy="true"] .lucide-loader-circle { animation: spin 1s linear infinite; }
+}
+.player-play { display: grid; place-items: center; width: 49px; height: 49px; min-width: 49px; border-radius: 50%; color: var(--inverse-text); border: 1px solid var(--accent); background: var(--accent-deep-bg); box-shadow: 0 0 15px var(--accent-soft-bg); }
+.player-play:hover:not(:disabled) { background: var(--accent-deep-hover); color: var(--inverse-text); }
 .player-timeline { flex: 1; display: flex; gap: 18px; align-items: center; min-width: 100px; }
 .player-timeline input { width: 100%; accent-color: var(--accent); }
 .player-timeline span { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Bare heart, like the library rows: the frame would compete with the BPM/KEY boxes. */
 .player-dock > button.icon-button.track-liked-button { width: 40px; min-height: 40px; background: transparent; border-color: transparent; }
-/* Skip buttons: bare like repeat, huddled with the play button as one transport group. */
-.player-dock > button.icon-button.player-skip-button { width: 40px; min-height: 40px; margin-right: -12px; color: var(--text-muted); background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.player-skip-button { width: 40px; min-height: 40px; color: var(--text-muted); background: transparent; border-color: transparent; }
 .player-dock > button.icon-button.player-skip-button:hover:not(:disabled) { color: var(--text); border-color: transparent; }
-/* "Next" sits right of play, so it huddles from the other side. */
-.player-dock > .player-play + button.icon-button.player-skip-button { margin-right: 0; margin-left: -12px; }
 /* Same bare tag button as the library rows, sized like its dock neighbours. */
 .player-dock > button.icon-button.track-metadata-button,
-.player-dock > button.icon-button.track-seed-button { width: 40px; min-height: 40px; margin-left: -16px; background: transparent; border-color: transparent; }
-/* Sits tight against the heart: the dock gap would read as a separate group. */
-.player-dock > button.icon-button.player-repeat-button { width: 40px; min-height: 40px; margin-right: -16px; color: var(--text-muted); background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.track-seed-button { width: 40px; min-height: 40px; background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.player-repeat-button { width: 40px; min-height: 40px; color: var(--text-muted); background: transparent; border-color: transparent; }
 .player-dock > button.icon-button.player-repeat-button:hover { color: var(--text); border-color: transparent; }
 .player-dock > button.icon-button.player-repeat-button.active { color: var(--accent); }
 .player-bpm, .player-key { display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 40px; min-width: 62px; text-align: center; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; }
@@ -5577,6 +5620,13 @@ button.dedup-play-button {
 .player-key strong { color: var(--preset-texture-text); }
 .player-volume { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
 .player-volume input { width: 95px; accent-color: var(--accent); }
+/* Group the transport and actions only where the desktop gap leaves room. */
+@media (min-width: 1051px) {
+  .player-dock > .player-skip-button { margin-right: -12px; }
+  .player-dock > .player-play + .player-skip-button { margin-right: 0; margin-left: -12px; }
+  .player-dock > .track-metadata-button, .player-dock > .track-seed-button { margin-left: -16px; }
+  .player-dock > .player-repeat-button { margin-right: -16px; }
+}
 @media (max-width: 1450px) {
   .topbar { gap: 14px; }
   .topbar h1 { font-size: 20px; }
@@ -5585,6 +5635,10 @@ button.dedup-play-button {
   .workspace { grid-template-columns: minmax(270px, 28fr) minmax(360px, 41fr) minmax(310px, 31fr); }
   .player-track-info { width: 300px; }
 }
+@media (min-width: 1181px) and (max-width: 1300px) {
+  .player-track-info { width: 220px; }
+  .player-dock { gap: 16px; }
+}
 /* The transport and tag buttons would squeeze the seek bar to nothing here;
    BPM and key stay visible in the library rows. */
 @media (max-width: 1180px) {
@@ -5592,21 +5646,75 @@ button.dedup-play-button {
   .player-track-info { width: 220px; }
 }
 @media (max-width: 1050px) {
-  .topbar { height: auto; min-height: 64px; flex-wrap: wrap; padding: 10px 0; }
+  .app-shell:has(> .player-dock) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(240px, 1fr) auto;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .topbar { height: auto; min-height: 64px; min-width: 0; max-width: 100%; flex-wrap: wrap; padding: 10px 0; }
   .workbench-nav { order: 3; width: 100%; height: 34px; }
-  .workspace, .workspace:is(.setup-collapsed, .library-collapsed, .search-collapsed) { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .panel { max-height: 700px; min-height: 160px; }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    overflow: auto;
+  }
+  .panel { flex: none; max-height: min(700px, 100%); min-height: 160px; }
   .panel.collapsed { min-height: 48px; }
   .panel-rail-label { writing-mode: horizontal-tb; transform: none; }
-  .player-dock { position: sticky; bottom: 8px; z-index: 20; gap: 10px; }
+  .player-dock { gap: 6px; min-width: 0; }
   .player-bpm, .player-key, .player-volume { display: none; }
-  .player-track-info { width: 220px; }
+  .player-track-info { width: clamp(126px, 20vw, 220px); }
+}
+@media (max-width: 800px) {
+  .player-artwork { display: none; }
+}
+@media (max-width: 720px) {
+  .player-dock {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    height: auto;
+    padding: 8px;
+    gap: 4px 0;
+    justify-items: center;
+  }
+  .player-track-info, .player-timeline { grid-column: 1 / -1; width: 100%; gap: 8px; }
+  .player-track-info { flex-direction: row; align-items: center; justify-content: space-between; }
+  .player-detail { flex: none; }
+  .player-file { display: none; }
+  .player-timeline { grid-row: 3; }
+  .player-dock > button.icon-button:is(.player-skip-button, .player-repeat-button, .track-liked-button, .track-metadata-button, .track-seed-button) {
+    width: min(100%, 42px);
+    min-height: 38px;
+  }
+  .player-play { width: min(100%, 44px); height: 42px; min-width: 0; padding: 0; }
 }
 @media (max-width: 600px) {
   .topbar-actions { flex-wrap: wrap; }
-  .player-artwork { display: none; }
-  .player-track-info { width: 100px; }
-  .player-timeline { flex-direction: column; gap: 2px; }
+}
+
+/* On short screens the workspace scrolls between the header and the entire dock. */
+@media (max-width: 1050px) and (max-height: 575px) {
+  .app-shell:has(> .player-dock) { grid-template-rows: max-content minmax(0, 1fr) auto; }
+  .topbar { flex-direction: row; gap: 4px 8px; padding-block: 4px; }
+  .topbar-actions { flex-wrap: nowrap; }
+  .panel { max-height: max(240px, 100%); }
+  .player-dock { margin-top: 4px; }
+}
+@media (min-width: 460px) and (max-width: 720px) and (max-height: 480px) {
+  .topbar-actions { width: auto; }
+  .topbar h1 { font-size: 16px; gap: 6px; }
+  .player-dock { grid-template-columns: minmax(0, 1fr) repeat(7, 42px); padding-block: 4px; }
+  .player-track-info { grid-column: 1; flex-direction: column; align-items: start; gap: 2px; }
+  .player-track-info strong { max-width: 100%; }
+  .player-detail { max-width: 100%; }
+  .player-detail .player-state { flex-shrink: 1; }
+  .player-timeline { grid-row: 2; }
+  .player-timeline input { min-height: 26px; }
 }
 
 .workbench-nav button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }

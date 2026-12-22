@@ -96,6 +96,7 @@ export function AudioDedupDialog({
   jobRunning,
   onJobChange,
   playingTrackId,
+  pendingTrackId,
   onPreview,
   onClose,
   onDeleted
@@ -106,6 +107,7 @@ export function AudioDedupDialog({
   jobRunning: boolean;
   onJobChange: (job: AudioDedupJobStatus) => void;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   onPreview: (file: AudioDedupFile) => void;
   onClose: () => void;
   onDeleted: (message: string, deletedTrackIds: number[]) => void;
@@ -621,6 +623,7 @@ export function AudioDedupDialog({
                   group={group}
                   selectedTrackIds={dedup.selection[group.group_id] ?? []}
                   playingTrackId={playingTrackId}
+                  pendingTrackId={pendingTrackId}
                   onToggleFile={dedup.toggleFile}
                   onSetGroup={dedup.setGroup}
                   onPreview={onPreview}

@@ -10,17 +10,23 @@ type ActivityAppender = (level: ActivityEvent["level"], message: string, detail?
  * track id alone, so any row that names a library track can be previewed.
  */
 export type PreviewTarget = { track_id: number };
+export type CatalogRemoval = { matches: (track: TrackSummary) => boolean } | { all: true };
 
 /** Seed search averages its seeds, so more than a handful only blurs the query. */
 export const MAX_SEED_TRACKS = 5;
 
-export function useSearchPlaylist({ onActivity, onSeedLimit }: { onActivity?: ActivityAppender; onSeedLimit?: () => void } = {}) {
+export function useSearchPlaylist({ onActivity, onSeedLimit, onPlaylistRemoval }: {
+  onActivity?: ActivityAppender;
+  onSeedLimit?: () => void;
+  onPlaylistRemoval?: (track: Track, index: number) => void;
+} = {}) {
   const [outputDir, setOutputDir] = useState("");
   const [seedTracks, setSeedTracks] = useState<Track[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [playlist, setPlaylist] = useState<Track[]>([]);
   const [playlistName, setPlaylistName] = useState("djts-playlist-title");
   const [metadataTrack, setMetadataTrack] = useState<TrackDetail | null>(null);
+  const [catalogRemoval, setCatalogRemoval] = useState<CatalogRemoval | null>(null);
 
   const seeds = useMemo(() => seedTracks.map((track) => track.track_id), [seedTracks]);
   const seedSet = useMemo(() => new Set(seeds), [seeds]);
@@ -48,8 +54,10 @@ export function useSearchPlaylist({ onActivity, onSeedLimit }: { onActivity?: Ac
   }
 
   function removeFromPlaylist(trackId: number) {
-    const removed = playlist.find((track) => track.track_id === trackId);
+    const index = playlist.findIndex((track) => track.track_id === trackId);
+    const removed = playlist[index];
     if (removed) {
+      onPlaylistRemoval?.(removed, index);
       onActivity?.("warn", "Убран из сета", displayTrack(removed));
     }
     setPlaylist((current) => current.filter((track) => track.track_id !== trackId));
@@ -84,12 +92,14 @@ export function useSearchPlaylist({ onActivity, onSeedLimit }: { onActivity?: Ac
 
   function dropTracks(isDeleted: (track: TrackSummary) => boolean) {
     const kept = (track: TrackSummary) => !isDeleted(track);
+    setCatalogRemoval({ matches: isDeleted });
     setSeedTracks((current) => current.filter(kept));
     setResults((current) => current.filter((result) => kept(result.track)));
     setPlaylist((current) => current.filter(kept));
   }
 
   function resetSearchPlaylistState() {
+    setCatalogRemoval({ all: true });
     setSeedTracks([]);
     setResults([]);
     setPlaylist([]);
@@ -97,6 +107,7 @@ export function useSearchPlaylist({ onActivity, onSeedLimit }: { onActivity?: Ac
   }
 
   return {
+    catalogRemoval,
     outputDir,
     setOutputDir,
     seeds,

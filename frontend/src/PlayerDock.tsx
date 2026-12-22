@@ -1,16 +1,23 @@
-import { AudioLines, Heart, Pause, Play, Repeat1, Search, SkipBack, SkipForward, Tags, Volume2 } from "lucide-react";
+import { AudioLines, Heart, LoaderCircle, Pause, Play, Repeat1, Search, SkipBack, SkipForward, Tags, Volume2 } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useState } from "react";
 import type { Track } from "./api";
-import { previewPositionForTrack, usePreviewPosition } from "./previewPosition";
+import { readPreviewPosition, usePreviewTimeline } from "./previewPosition";
 import { displayTrack, formatTrackFileInfo } from "./trackDisplay";
+import type { PlaybackState } from "./useAudioPreview";
 import type { PreviewTarget } from "./useSearchPlaylist";
 
-const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+const stateLabel: Record<PlaybackState, string> = {
+  idle: "", loading: "Загрузка…", buffering: "Буферизация…", playing: "Играет",
+  paused: "Пауза", ended: "Завершено", error: "Ошибка воспроизведения",
+};
 
-export function PlayerDock({ preview, playing, audioRef, sourceKey, onToggle, onSeek, repeat, onToggleRepeat, onToggleLiked, onDetails, onSeed, isSeed, onPrevious, onNext }: {
+export function PlayerDock({
+  preview, playbackState, audioRef, sourceKey, onToggle, onSeek, repeat, onToggleRepeat,
+  onToggleLiked, onAddToPlaylist, onDetails, onSeed, isSeed, onPrevious, onNext
+}: {
   preview: PreviewTarget | null;
-  playing: boolean;
+  playbackState: PlaybackState;
   audioRef: RefObject<HTMLAudioElement | null>;
   sourceKey?: number;
   onToggle: (track: PreviewTarget) => void;
@@ -18,40 +25,81 @@ export function PlayerDock({ preview, playing, audioRef, sourceKey, onToggle, on
   repeat: boolean;
   onToggleRepeat: () => void;
   onToggleLiked: (track: Track) => void;
+  onAddToPlaylist: (track: Track) => void;
   onDetails: (track: Track) => void;
   onSeed: (track: Track) => void;
   isSeed: boolean;
-  /** Null when the visible library list has no track on that side. */
+  /** Null when the playback queue has no track on that side. */
   onPrevious: (() => void) | null;
   onNext: (() => void) | null;
 }) {
-  const position = usePreviewPosition();
+  const { slider, dragging, timeLabel } = usePreviewTimeline(preview, sourceKey, onSeek);
   const [volume, setVolume] = useState(1);
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [audioRef, sourceKey, volume]);
-  const { currentTime, duration } = previewPositionForTrack(position, preview?.track_id ?? -1);
   const track = preview && "file_path" in preview ? preview as Track : null;
   const fileInfo = formatTrackFileInfo(track);
+  const name = track ? displayTrack(track) : preview ? `Трек ${preview.track_id}` : "Выберите трек";
+  const pending = playbackState === "loading" || playbackState === "buffering";
+  const playing = playbackState === "playing";
+  const playLabel = playing || pending ? "Приостановить" : "Воспроизвести";
+
+  useEffect(() => {
+    if (!preview || dragging) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
+        || (event.shiftKey && event.key !== "+")) return;
+      const target = event.target as Element | null;
+      if (target?.closest?.('input, textarea, select, [contenteditable], [role="textbox"], [role="slider"], [role="tab"]')
+        || document.querySelector('[aria-modal="true"]')) return;
+
+      if (event.key === " ") {
+        if (target?.closest?.('button, a, summary, [role="button"]')) return;
+        event.preventDefault();
+        if (!event.repeat) onToggle(preview);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        if (event.repeat) return;
+        const current = readPreviewPosition();
+        if (current.trackId === preview.track_id) {
+          onSeek(preview, current.currentTime + (event.key === "ArrowRight" ? 5 : -5));
+        }
+      } else if (track && (event.code === "KeyL" || event.key === "+")) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (event.key === "+") onAddToPlaylist(track);
+        else onToggleLiked(track);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [preview, track, dragging, onToggle, onSeek, onAddToPlaylist, onToggleLiked]);
+
   return (
     <footer className="player-dock" aria-label="Плеер">
       <div className="player-artwork" aria-hidden="true"><AudioLines size={30} /></div>
       <div className="player-track-info">
-        <strong>{track ? displayTrack(track) : preview ? `Трек ${preview.track_id}` : "Выберите трек"}</strong>
-        <span title={fileInfo.title}>{fileInfo.text}</span>
+        <strong title={track ? name : undefined} tabIndex={track ? 0 : undefined}>{name}</strong>
+        <div className="player-detail">
+          <span className="player-state" data-state={playbackState} role="status">{stateLabel[playbackState]}</span>
+          {track && <span className="player-file" title={fileInfo.title}>{fileInfo.text}</span>}
+        </div>
       </div>
       <button type="button" className="icon-button player-skip-button" disabled={!onPrevious} onClick={() => onPrevious?.()} title="Предыдущий трек" aria-label="Предыдущий трек">
         <SkipBack size={20} fill="currentColor" />
       </button>
-      <button type="button" className="player-play" disabled={!preview} onClick={() => preview && onToggle(preview)} aria-label={playing ? "Приостановить" : "Воспроизвести"}>
-        {playing ? <Pause size={25} fill="currentColor" /> : <Play size={25} fill="currentColor" />}
+      <button type="button" className="player-play" disabled={!preview} onClick={() => preview && onToggle(preview)}
+        aria-label={playLabel} aria-busy={pending || undefined} aria-keyshortcuts="Space"
+        title="Пробел — воспроизведение или пауза · ← и → — 5 с · L — лайк · + — в сет">
+        {pending ? <LoaderCircle size={25} /> : playing ? <Pause size={25} fill="currentColor" /> : <Play size={25} fill="currentColor" />}
       </button>
       <button type="button" className="icon-button player-skip-button" disabled={!onNext} onClick={() => onNext?.()} title="Следующий трек" aria-label="Следующий трек">
         <SkipForward size={20} fill="currentColor" />
       </button>
       <div className="player-timeline">
-        <input name="player-position" type="range" min={0} max={duration || 1} step={0.1} value={duration > 0 ? currentTime : 0} disabled={!preview || !duration} onChange={(event) => preview && onSeek(preview, Number(event.target.value))} aria-label="Позиция воспроизведения" />
-        <span>{time(currentTime)} / {duration > 0 ? time(duration) : "—"}</span>
+        <input {...slider} name="player-position" aria-label="Позиция воспроизведения" />
+        <span>{timeLabel}</span>
       </div>
       <button
         type="button"
@@ -67,7 +115,8 @@ export function PlayerDock({ preview, playing, audioRef, sourceKey, onToggle, on
         type="button"
         className={`icon-button track-liked-button ${track?.liked ? "active" : ""}`}
         disabled={!track}
-        title={track?.liked ? "Убрать лайк" : "Лайкнуть"}
+        title={track?.liked ? "Убрать лайк (L)" : "Лайкнуть (L)"}
+        aria-keyshortcuts="L"
         aria-label={track?.liked ? "Убрать лайк с текущего трека" : "Лайкнуть текущий трек"}
         aria-pressed={Boolean(track?.liked)}
         onClick={() => track && onToggleLiked(track)}

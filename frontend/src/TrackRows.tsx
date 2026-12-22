@@ -1,10 +1,12 @@
-import { Heart, Minus, Pause, Play, Plus, Search, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
-import type { Track } from "./api";
+import { Heart, LoaderCircle, Minus, Pause, Play, Plus, Search, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
+import type { AudioDedupFile, Track } from "./api";
 import { libraryTrackIdentityKey } from "./libraryLoading";
 import { displayTrack, formatTrackFileInfo } from "./trackDisplay";
+import type { PreviewTarget } from "./useSearchPlaylist";
 
 type TrackActions = {
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   onSeed: (track: Track) => void;
   onToggleLiked?: (track: Track) => void;
   onTogglePlaylist: (track: Track) => void;
@@ -12,12 +14,38 @@ type TrackActions = {
   onDetails: (track: Track) => void;
 };
 
+export function TrackPreviewButton<T extends Track | AudioDedupFile | PreviewTarget>({
+  track, playingTrackId, pendingTrackId, onPreview, className, size = 15, disabledReason
+}: Pick<TrackActions, "playingTrackId" | "pendingTrackId"> & {
+  track: T | null;
+  onPreview: (track: T) => void;
+  className: string;
+  size?: number;
+  disabledReason?: string;
+}) {
+  const playing = playingTrackId === track?.track_id;
+  const pending = pendingTrackId === track?.track_id;
+  const Icon = pending ? LoaderCircle : playing ? Pause : Play;
+  const action = playing || pending ? "Приостановить" : "Прослушать";
+  const name = track && "file_path" in track ? displayTrack(track)
+    : track && "file_name" in track ? track.file_name : null;
+  const label = disabledReason || (name ? `${action} · ${name}` : action);
+  return (
+    <button className={`icon-button ${className}`} type="button" title={label} aria-label={label}
+      disabled={!track || Boolean(disabledReason)} data-playing={playing || undefined}
+      aria-busy={pending || undefined} onClick={(event) => { event.stopPropagation(); if (track) onPreview(track); }}>
+      <Icon size={size} />
+    </button>
+  );
+}
+
 export function TrackList({
   tracks,
   startIndex = 0,
   seedSet,
   playlistSet,
   playingTrackId,
+  pendingTrackId,
   previewTrackId,
   onSeed,
   onToggleLiked,
@@ -44,11 +72,10 @@ export function TrackList({
             key={libraryTrackIdentityKey(track)}
           >
             <span className="row-index">{startIndex + index + 1}</span>
-            <button className="icon-button track-preview-button" title={trackPreviewActive ? "Pause preview" : "Preview"} aria-label={`${trackPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={() => onPreview(track)} type="button">
-              {trackPreviewActive ? <Pause size={15} /> : <Play size={15} />}
-            </button>
+            <TrackPreviewButton className="track-preview-button" track={track} playingTrackId={playingTrackId}
+              pendingTrackId={pendingTrackId} onPreview={onPreview} />
             <div className="track-title-cell">
-              <strong>{displayTrack(track)}</strong>
+              <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
               <span className="library-track-meta" title={fileInfo.title}>{fileInfo.text}</span>
             </div>
             <span className="library-track-duration">{track.audio_duration_seconds != null ? formatPlaybackTime(track.audio_duration_seconds) : "—"}</span>
@@ -57,7 +84,7 @@ export function TrackList({
             {onToggleLiked && (
               <button
                 className={`icon-button track-liked-button ${track.liked ? "active intent-liked" : ""}`}
-                title={track.liked ? "Убрать лайк" : "Лайкнуть"}
+              title={track.liked ? "Убрать лайк" : "Лайкнуть"}
                 aria-label={track.liked ? `Убрать лайк с ${displayTrack(track)}` : `Лайкнуть ${displayTrack(track)}`}
                 aria-pressed={track.liked}
                 onClick={() => onToggleLiked(track)}
@@ -100,6 +127,7 @@ export function ResultRow({
   classifierScores,
   transition,
   playingTrackId,
+  pendingTrackId,
   isSeed,
   inPlaylist,
   onSeed,
@@ -138,7 +166,6 @@ export function ResultRow({
 }) {
   const breakdownTitle = scoreBreakdownTitle(scoreBreakdown, sonaraGroups, classifierScores, transition);
   const contrast = contrastParts(scoreBreakdown);
-  const trackPreviewActive = playingTrackId === track.track_id;
   const selectableClass = onSelect ? "selectable" : "";
   const selectedClass = selected ? "selected" : "";
   return (
@@ -156,11 +183,10 @@ export function ResultRow({
       } : undefined}
     >
       {rowIndex != null ? <span className="row-index">{rowIndex}</span> : null}
-      <button className="icon-button result-preview-button" title={trackPreviewActive ? "Pause preview" : "Preview"} aria-label={`${trackPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onPreview(track); }} type="button">
-        {trackPreviewActive ? <Pause size={15} /> : <Play size={15} />}
-      </button>
+      <TrackPreviewButton className="result-preview-button" track={track} playingTrackId={playingTrackId}
+        pendingTrackId={pendingTrackId} onPreview={onPreview} />
       <div className="track-title-cell">
-        <strong>{displayTrack(track)}</strong>
+        <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
         {reason ? (
           <span className="result-reason-chip" title={breakdownTitle}>{reason.replaceAll("_", " ")}</span>
         ) : null}

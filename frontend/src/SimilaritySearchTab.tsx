@@ -1,5 +1,5 @@
-import { ChartScatter, LoaderCircle, Search, Shuffle } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
+import { ChartScatter, ChevronDown, LoaderCircle, Search, Shuffle } from "lucide-react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { SonaraMixerWeights, SonaraModifiers } from "./api";
 import type { SearchFiltersState, SearchHelpText } from "./SearchPlaylistPanel";
 import { EmbeddingLayerSelect } from "./EmbeddingLayerSelect";
@@ -14,6 +14,7 @@ import {
 export function SimilaritySearchTab({
   layerState,
   model,
+  hasSonaraResults,
   onModelChange,
   currentAnalysisCount,
   busy,
@@ -29,6 +30,7 @@ export function SimilaritySearchTab({
 }: {
   layerState: EmbeddingLayerState;
   model: SeedSearchModel;
+  hasSonaraResults: boolean;
   onModelChange: (value: SeedSearchModel) => void;
   currentAnalysisCount: number;
   busy: boolean;
@@ -44,6 +46,16 @@ export function SimilaritySearchTab({
 }) {
   const { label, title, description } = seedSearchModelPresentation[model];
   const showSonara = model === "sonara";
+  const [mixerOpen, setMixerOpen] = useState(!hasSonaraResults);
+  const [modifiersOpen, setModifiersOpen] = useState(false);
+
+  useEffect(() => {
+    if (hasSonaraResults) {
+      setMixerOpen(false);
+      setModifiersOpen(false);
+    }
+  }, [hasSonaraResults]);
+
   const missingReason = layerState.layered && layerState.loading
     ? `Loading ${label} layer coverage…`
     : layerState.layered && layerState.error
@@ -76,10 +88,10 @@ export function SimilaritySearchTab({
   const modifierControls: Array<{ key: keyof SonaraModifiers; label: string; title: string }> = [
     { key: "energy", label: "Energy", title: helpText.sonaraModifierEnergy },
     { key: "valence", label: "Valence", title: helpText.sonaraModifierValence },
-    { key: "acousticness", label: "Acoustic", title: helpText.sonaraModifierAcousticness },
-    { key: "brightness", label: "Bright", title: helpText.sonaraModifierBrightness },
-    { key: "rhythm_density", label: "Density", title: helpText.sonaraModifierRhythmDensity },
-    { key: "dynamic_range", label: "Range", title: helpText.sonaraModifierDynamicRange },
+    { key: "acousticness", label: "Acousticness", title: helpText.sonaraModifierAcousticness },
+    { key: "brightness", label: "Brightness", title: helpText.sonaraModifierBrightness },
+    { key: "rhythm_density", label: "Rhythm density", title: helpText.sonaraModifierRhythmDensity },
+    { key: "dynamic_range", label: "Dynamic range", title: helpText.sonaraModifierDynamicRange },
     { key: "loudness", label: "LUFS", title: helpText.sonaraModifierLoudness }
   ];
 
@@ -148,17 +160,24 @@ export function SimilaritySearchTab({
         </label>
       </div>
       {layerState.layered ? <EmbeddingLayerSelect state={layerState} modelLabel={label} /> : null}
-      <small id="seed-search-model-description" className="embedding-search-requirement">{description}</small>
+      <small id="seed-search-model-description" className="embedding-search-requirement"
+        hidden={hasSonaraResults && !mixerOpen && !modifiersOpen}>{description}</small>
       {showSonara ? (
         <div className="sonara-search-settings">
-          <div className="custom-control-header">
-            <div className="custom-control-copy">
-              <span>Mixer</span>
-              <small>— приоритизирует виды сходства.</small>
-            </div>
+          <div className="sonara-control-bar">
+            <button type="button" aria-expanded={mixerOpen} aria-controls="sonara-mixer"
+              title="Настроить вес каждого вида сходства" onClick={() => setMixerOpen(!mixerOpen)}>
+              Mixer <span>{mixerControls.filter(({ key }) => filters.sonaraMixer[key] > 0).length}/{mixerControls.length}</span>
+              <ChevronDown size={14} />
+            </button>
+            <button type="button" aria-expanded={modifiersOpen} aria-controls="sonara-modifiers"
+              title="Настроить, чем кандидаты должны отличаться от референсов" onClick={() => setModifiersOpen(!modifiersOpen)}>
+              Modifiers <span>{modifierControls.filter(({ key }) => filters.sonaraModifiers[key] !== 0).length}/{modifierControls.length}</span>
+              <ChevronDown size={14} />
+            </button>
             <button className="sonara-mixer-reset-button" title="Сбросить SONARA mixer и modifiers" type="button" onClick={resetSonaraControls}>Reset</button>
           </div>
-          <div className="range-grid mixer-grid">
+          <div className="range-grid mixer-grid" id="sonara-mixer" hidden={!mixerOpen}>
             {mixerControls.map((control) => {
               const value = filters.sonaraMixer[control.key];
               const isOff = value === 0;
@@ -166,11 +185,11 @@ export function SimilaritySearchTab({
                 <label className={isOff ? "range-control is-off" : "range-control"} key={control.key} title={control.title}>
                   <span>
                     <strong>{control.label}</strong>
-                    <em>{value.toFixed(2)}</em>
-                    {isOff ? <small className="sonara-control-off">Off</small> : null}
+                    {isOff ? <small className="sonara-control-off">Off</small> : <em>{value.toFixed(2)}</em>}
                   </span>
                   <input
                     name={`sonara-mixer-${control.key}`}
+                    aria-label={control.label}
                     type="range"
                     min={0}
                     max={5}
@@ -183,13 +202,7 @@ export function SimilaritySearchTab({
               );
             })}
           </div>
-          <div className="custom-control-header sonara-modifier-header">
-            <div className="custom-control-copy">
-              <span>Modifiers</span>
-              <small>— направляют характер выдачи.</small>
-            </div>
-          </div>
-          <div className="range-grid modifier-grid sonara-modifier-grid">
+          <div className="range-grid modifier-grid sonara-modifier-grid" id="sonara-modifiers" hidden={!modifiersOpen}>
             {modifierControls.map((control) => {
               const value = filters.sonaraModifiers[control.key];
               const isOff = value === 0;
@@ -199,16 +212,6 @@ export function SimilaritySearchTab({
                   <span>
                     <label htmlFor={inputId} title={control.title}><strong>{control.label}</strong></label>
                     <em className="sonara-modifier-score">{formatSigned(value)}</em>
-                    <button
-                      aria-label={`Reset ${control.label} modifier to zero`}
-                      className="sonara-control-off sonara-modifier-reset-button"
-                      disabled={isOff}
-                      title={`Reset ${control.label} modifier to zero`}
-                      type="button"
-                      onClick={() => setSonaraModifierValue(control.key, 0)}
-                    >
-                      Off
-                    </button>
                   </span>
                   <input
                     className="sonara-modifier-range"
@@ -221,6 +224,16 @@ export function SimilaritySearchTab({
                     title={control.title}
                     onChange={(event) => setSonaraModifierValue(control.key, Number(event.target.value))}
                   />
+                  <button
+                    aria-label={`Сбросить ${control.label}`}
+                    className="sonara-control-off sonara-modifier-reset-button"
+                    disabled={isOff}
+                    title={`Сбросить ${control.label}`}
+                    type="button"
+                    onClick={() => setSonaraModifierValue(control.key, 0)}
+                  >
+                    Off
+                  </button>
                 </div>
               );
             })}

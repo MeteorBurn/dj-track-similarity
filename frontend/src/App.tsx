@@ -92,6 +92,7 @@ import { useWorkspacePanels } from "./useWorkspacePanels";
 type Notice = { kind: "ok" | "error" | "warn" | "idle"; text: string };
 type DeviceMode = "auto" | "cpu" | "cuda";
 type ResetAdapter = AnalysisModel;
+type PlaybackSource = "playlist" | Track[];
 
 const defaultNotice: Notice = { kind: "ok", text: "Готово к работе" };
 const analysisModelOrder = analysisSelectionOrder;
@@ -113,6 +114,11 @@ export function App() {
   const databaseCatalogUuidRef = useRef(databaseCatalogUuid);
   databaseCatalogUuidRef.current = databaseCatalogUuid;
   const databaseGenerationRef = useRef(0);
+  const selectedGeneration = databaseGenerationRef.current;
+
+  function isCurrentCatalog(catalogUuid: string) {
+    return selectedGeneration === databaseGenerationRef.current && catalogUuid === databaseCatalogUuidRef.current;
+  }
   const suppressNextLibraryRefresh = useRef(false);
   const startupInitializationStarted = useRef(false);
   const { activityLog, appendActivity } = useActivityLog();
@@ -150,6 +156,7 @@ export function App() {
     databaseKey: databaseCatalogUuid
   });
   const {
+    catalogRemoval,
     outputDir,
     setOutputDir,
     seeds,
@@ -174,6 +181,7 @@ export function App() {
     resetSearchPlaylistState
   } = useSearchPlaylist({
     onActivity: appendActivity,
+    onPlaylistRemoval: handlePlaylistRemoval,
     onSeedLimit: () => setNotice({ kind: "warn", text: `Не больше ${MAX_SEED_TRACKS} seed-треков: уберите один, чтобы добавить другой` })
   });
   const [seedSearchModel, setSeedSearchModel] = useState<SeedSearchModel>("sonara");
@@ -331,17 +339,30 @@ export function App() {
   });
 
   const {
-    preview, playingTrackId, previewAudioRef, sourceKey, sourceUrl,
+    preview, playingTrackId, pendingTrackId, playbackState, previewAudioRef, sourceKey, sourceUrl,
     togglePreview: toggleAudioPreview, seekPreview, stopPreview, updatePreviewTrack,
   } = useAudioPreview({
     databaseKey: databaseCatalogUuid,
     onEnded: handlePreviewEnded,
     onError: (text) => setNotice({ kind: "error", text }),
   });
-  const [candidatePlayback, setCandidatePlayback] = useState<{ databaseKey: string | null; tracks: Track[] } | null>(null);
-  const candidateTracks = candidatePlayback?.databaseKey === databaseCatalogUuid ? candidatePlayback.tracks : null;
-  const playbackTracks = candidateTracks ?? orderedTracks;
-  const playbackShuffle = candidateTracks === null && libraryPlaybackShuffle;
+  const [playbackQueue, setPlaybackQueue] = useState<{
+    databaseKey: string | null;
+    source: PlaybackSource;
+    removed?: { track: Track; before: number[] };
+  } | null>(null);
+  const playbackSource = playbackQueue?.databaseKey === databaseCatalogUuid ? playbackQueue.source : null;
+  const playbackTracks = useMemo(() => {
+    if (playbackSource !== "playlist") return playbackSource ?? orderedTracks;
+    const removed = playbackQueue?.removed;
+    if (!removed || removed.track.track_id !== preview?.track_id || playlistSet.has(preview.track_id)) return playlist;
+    // Only surviving predecessors count, including after a batch of catalog deletions.
+    const index = removed.before.filter(id => playlistSet.has(id)).length;
+    const tracks = playlist.slice();
+    tracks.splice(index, 0, removed.track);
+    return tracks;
+  }, [playbackSource, playbackQueue, playlist, playlistSet, orderedTracks, preview?.track_id]);
+  const playbackShuffle = playbackSource === null && libraryPlaybackShuffle;
   const trackDetailRequestGuard = useRef(createRequestTokenGuard());
   const trackDetailAbortController = useRef<AbortController | null>(null);
 
@@ -520,14 +541,19 @@ export function App() {
     });
   }
 
-  function resetDatabaseScopedState() {
-    databaseGenerationRef.current += 1;
-    databaseCatalogUuidRef.current = null;
-    stopPreview();
+  function cancelCatalogRequests() {
     cancelGenericSearchRequest();
     cancelRandomTrackRequest();
     cancelTextSearch();
     cancelTrackDetailRequest();
+  }
+
+  function resetDatabaseScopedState() {
+    databaseGenerationRef.current += 1;
+    databaseCatalogUuidRef.current = null;
+    stopPreview();
+    setPlaybackQueue(null);
+    cancelCatalogRequests();
     resetLibraryState();
     setDatabaseCatalogUuid(null);
     resetSearchPlaylistState();
@@ -579,16 +605,31 @@ export function App() {
     setMetadataTrack(null);
   }
 
-  function togglePreview(track: PreviewTarget, candidates?: Track[] | null) {
-    if (candidates !== undefined || preview?.track_id !== track.track_id) {
-      setCandidatePlayback(candidates ? { databaseKey: databaseCatalogUuid, tracks: candidates } : null);
+  function togglePreview(track: PreviewTarget, source?: PlaybackSource | null) {
+    if (source !== undefined || preview?.track_id !== track.track_id) {
+      setPlaybackQueue(source ? { databaseKey: databaseCatalogUuid, source } : null);
     }
     toggleAudioPreview(track);
   }
 
-  // The candidate queue is a snapshot of search results: likes and deletions must reach it too.
+  // Only search results are snapshots. The set follows the current playlist across pages.
   function updateCandidateTracks(update: (tracks: Track[]) => Track[]) {
-    setCandidatePlayback((current) => current && { ...current, tracks: update(current.tracks) });
+    setPlaybackQueue((current) => current && current.source !== "playlist"
+      ? { ...current, source: update(current.source) }
+      : current);
+  }
+
+  function handlePlaylistRemoval(track: Track, index: number) {
+    if (playbackSource !== "playlist" || !playbackQueue) return;
+    const removed = playbackQueue.removed;
+    if (track.track_id === preview?.track_id) {
+      const before = playlist.slice(0, index).map(item => item.track_id);
+      setPlaybackQueue({ ...playbackQueue, removed: { track, before } });
+    } else if (removed && removed.before.includes(track.track_id)) {
+      // A track added back later goes to the end of the set.
+      const before = removed.before.filter(id => id !== track.track_id);
+      setPlaybackQueue({ ...playbackQueue, removed: { ...removed, before } });
+    }
   }
 
   function handlePreviewEnded(track: PreviewTarget) {
@@ -1115,6 +1156,10 @@ export function App() {
     await run(
       () => api.clearDatabase(catalogUuid),
       (value) => {
+        if (!isCurrentCatalog(catalogUuid)) return;
+        cancelCatalogRequests();
+        stopPreview();
+        setPlaybackQueue(null);
         resetLibraryState();
         resetSearchPlaylistState();
         setScanJob(null);
@@ -1130,7 +1175,11 @@ export function App() {
     await run(
       async () => {
         const result = await api.deleteTrack(track);
-        cancelTrackDetailRequest();
+        if (!isCurrentCatalog(track.catalog_uuid)) return result;
+        stopPreview((current) => "track_uuid" in current
+          ? sameTrackIdentity(current as Track, track)
+          : current.track_id === track.track_id);
+        cancelCatalogRequests();
         forgetTrack(track);
         updateCandidateTracks((tracks) => tracks.filter((item) => !sameTrackIdentity(item, track)));
         appendActivity("ok", "Трек удалён из базы", displayTrack(track));
@@ -1538,6 +1587,7 @@ export function App() {
           onToggleLibrarySortDirection={toggleLibrarySortDirection}
           loadError={libraryError}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           previewTrackId={preview?.track_id ?? null}
           tracks={orderedTracks}
           total={libraryTotal}
@@ -1585,6 +1635,7 @@ export function App() {
           promptNegativeWeight={promptNegativeWeight}
           textExecution={textFeedbackContext}
           databaseIdentity={databasePath && databaseCatalogUuid ? JSON.stringify([databasePath, databaseCatalogUuid]) : null}
+          catalogRemoval={catalogRemoval}
           busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
           filters={filters}
           setFilters={setFilters}
@@ -1655,7 +1706,9 @@ export function App() {
           togglePlaylist={togglePlaylist}
           onAddSearchCandidates={addSearchCandidatesToPlaylist}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           preview={preview}
+          sourceKey={sourceKey}
           onSeek={seekPreview}
           setPreview={togglePreview}
           setMetadataTrack={(track) => void handleTrackDetails(track)}
@@ -1670,7 +1723,8 @@ export function App() {
             onChooseOutputFolder={() => void handleChooseOutputFolder()}
             busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
             playingTrackId={playingTrackId}
-            setPreview={togglePreview}
+            pendingTrackId={pendingTrackId}
+            setPreview={(track) => togglePreview(track, "playlist")}
             setMetadataTrack={(track) => void handleTrackDetails(track)}
             removeFromPlaylist={removeFromPlaylist}
             handleSaveToCollection={() => void handleSavePlaylistToRhythmLabCollection()}
@@ -1678,7 +1732,31 @@ export function App() {
           />
         ) : null}
       </section>
-      <PlayerDock preview={preview} playing={preview != null && playingTrackId === preview.track_id} audioRef={previewAudioRef} sourceKey={sourceKey} onToggle={togglePreview} onSeek={seekPreview} repeat={repeatTrack} onToggleRepeat={() => setRepeatTrack((value) => !value)} onToggleLiked={(track) => void handleToggleTrackLiked(track)} onDetails={(track) => void handleTrackDetails(track)} onSeed={addSeed} isSeed={preview != null && seedSet.has(preview.track_id)} onPrevious={preview && previousLibraryPlaybackTrack(playbackTracks, preview.track_id) ? () => playLibraryNeighbour("previous") : null} onNext={preview && nextLibraryPlaybackTrack(playbackTracks, preview.track_id, playbackShuffle, () => 0) ? () => playLibraryNeighbour("next") : null} />
+      <PlayerDock
+        preview={preview}
+        playbackState={playbackState}
+        audioRef={previewAudioRef}
+        sourceKey={sourceKey}
+        onToggle={togglePreview}
+        onSeek={seekPreview}
+        repeat={repeatTrack}
+        onToggleRepeat={() => setRepeatTrack((value) => !value)}
+        onToggleLiked={(track) => void handleToggleTrackLiked(track)}
+        onAddToPlaylist={(track) => {
+          if (!isCurrentCatalog(track.catalog_uuid)) return;
+          if (playlistSet.has(track.track_id)) {
+            setNotice({ kind: "idle", text: "Трек уже в сете" });
+            return;
+          }
+          togglePlaylist(track);
+          setNotice({ kind: "ok", text: "Трек добавлен в сет" });
+        }}
+        onDetails={(track) => void handleTrackDetails(track)}
+        onSeed={addSeed}
+        isSeed={preview != null && seedSet.has(preview.track_id)}
+        onPrevious={preview && previousLibraryPlaybackTrack(playbackTracks, preview.track_id) ? () => playLibraryNeighbour("previous") : null}
+        onNext={preview && nextLibraryPlaybackTrack(playbackTracks, preview.track_id, playbackShuffle, () => 0) ? () => playLibraryNeighbour("next") : null}
+      />
       {sourceUrl ? (
         <audio
           key={sourceKey}
@@ -1699,10 +1777,11 @@ export function App() {
           })}
           onPreview={togglePreview}
           onSeek={(seconds) => {
-            if (preview?.track_id !== metadataTrack.track_id) setCandidatePlayback(null);
+            if (preview?.track_id !== metadataTrack.track_id) setPlaybackQueue(null);
             toggleAudioPreview(metadataTrack, seconds);
           }}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
         />
       )}
       {scanImportOpen && (
@@ -1780,14 +1859,17 @@ export function App() {
           setProcessLogKind("audio_dedup");
         }}
         playingTrackId={playingTrackId}
+        pendingTrackId={pendingTrackId}
         onPreview={(file) => togglePreview({ track_id: file.track_id })}
         onClose={() => setAudioDedupOpen(false)}
         onDeleted={(message, deletedTrackIds) => {
-          const catalogUuid = databaseCatalogUuidRef.current;
-          if (catalogUuid) {
-            forgetTrackIds(catalogUuid, deletedTrackIds);
+          if (!databaseCatalogUuid || !isCurrentCatalog(databaseCatalogUuid)) return;
+          if (deletedTrackIds.length) {
+            cancelCatalogRequests();
+            stopPreview((current) => deletedTrackIds.includes(current.track_id));
+            forgetTrackIds(databaseCatalogUuid, deletedTrackIds);
             updateCandidateTracks((tracks) => tracks.filter((item) => (
-              item.catalog_uuid !== catalogUuid || !deletedTrackIds.includes(item.track_id)
+              item.catalog_uuid !== databaseCatalogUuid || !deletedTrackIds.includes(item.track_id)
             )));
           }
           setNotice({ kind: "ok", text: message });

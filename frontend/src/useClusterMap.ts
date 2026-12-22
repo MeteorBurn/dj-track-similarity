@@ -3,6 +3,7 @@ import { api, type ClusterMapResponse, type EmbeddingSearchPayload, type Track }
 import { errorText, isAbortError } from "./errors";
 import { isSeedEmbeddingFamily, type SeedSearchModel } from "./searchSurfaceState";
 import type { EmbeddingLayerState } from "./useEmbeddingLayers";
+import type { CatalogRemoval } from "./useSearchPlaylist";
 
 /** One build of the cluster map; it lives only while its key matches the inputs. */
 export type ClusterMapEntry = {
@@ -18,8 +19,9 @@ export type ClusterMapState = ReturnType<typeof useClusterMap>;
 /** The cluster map of the current REFERENCE search, cached in memory per
  * library, model, layer, seeds and limit. Closing the dialog keeps a finished
  * or running build; changing any input drops it. */
-export function useClusterMap({ databaseIdentity, model, layerState, seedTracks, limit }: {
+export function useClusterMap({ databaseIdentity, catalogRemoval, model, layerState, seedTracks, limit }: {
   databaseIdentity: string | null;
+  catalogRemoval: CatalogRemoval | null;
   model: SeedSearchModel;
   layerState: EmbeddingLayerState;
   seedTracks: Track[];
@@ -68,7 +70,7 @@ export function useClusterMap({ databaseIdentity, model, layerState, seedTracks,
     controllerRef.current = null;
     setEntry(null);
     setOpen(false);
-  }, [key]);
+  }, [key, catalogRemoval]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 

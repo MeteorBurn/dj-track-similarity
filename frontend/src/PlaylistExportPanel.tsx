@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Download, FolderOpen, ListMusic, ListPlus, Pause, Play, Tags, Trash2 } from "lucide-react";
+import { Download, FolderOpen, ListMusic, ListPlus, Tags, Trash2 } from "lucide-react";
 import type { Track } from "./api";
 import { helpText } from "./helpText";
 import { playlistPage } from "./playlistView";
 import { displayTrack } from "./trackDisplay";
+import { TrackPreviewButton } from "./TrackRows";
 
 const playlistPageSize = 20;
 
@@ -16,6 +17,7 @@ export function PlaylistExportPanel({
   onChooseOutputFolder,
   busy,
   playingTrackId,
+  pendingTrackId,
   setPreview,
   setMetadataTrack,
   removeFromPlaylist,
@@ -30,6 +32,7 @@ export function PlaylistExportPanel({
   onChooseOutputFolder: () => void;
   busy: boolean;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   setPreview: (track: Track) => void;
   setMetadataTrack: (track: Track) => void;
   removeFromPlaylist: (trackId: number) => void;
@@ -72,22 +75,18 @@ export function PlaylistExportPanel({
               Сет пуст
             </div>
           ) : (
-            playlistPageState.items.map((track, index) => {
-              const trackPreviewActive = playingTrackId === track.track_id;
-              return (
-                <div className="playlist-row" key={track.track_id}>
-                  <span className="row-index">{playlistPageState.offset + index + 1}</span>
-                  <button className="icon-button playlist-preview-button" title={trackPreviewActive ? "Pause preview" : "Preview"} aria-label={`${trackPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={() => setPreview(track)} type="button">
-                    {trackPreviewActive ? <Pause size={15} /> : <Play size={15} />}
-                  </button>
-                  <div className="track-title-cell">
-                    <strong>{displayTrack(track)}</strong>
-                  </div>
-                  <button className="icon-button playlist-metadata-button" title="Теги и жанры" aria-label={`Теги ${displayTrack(track)}`} onClick={() => setMetadataTrack(track)} type="button"><Tags size={15} /></button>
-                  <button className="icon-button intent-remove playlist-remove-button" title="Убрать из сета" aria-label={`Убрать ${displayTrack(track)} из сета`} onClick={() => removeFromPlaylist(track.track_id)} type="button"><Trash2 size={15} /></button>
+            playlistPageState.items.map((track, index) => (
+              <div className="playlist-row" key={track.track_id}>
+                <span className="row-index">{playlistPageState.offset + index + 1}</span>
+                <TrackPreviewButton className="playlist-preview-button" track={track} playingTrackId={playingTrackId}
+                  pendingTrackId={pendingTrackId} onPreview={setPreview} />
+                <div className="track-title-cell">
+                  <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
                 </div>
-              );
-            })
+                <button className="icon-button playlist-metadata-button" title="Теги и жанры" aria-label={`Теги ${displayTrack(track)}`} onClick={() => setMetadataTrack(track)} type="button"><Tags size={15} /></button>
+                <button className="icon-button intent-remove playlist-remove-button" title="Убрать из сета" aria-label={`Убрать ${displayTrack(track)} из сета`} onClick={() => removeFromPlaylist(track.track_id)} type="button"><Trash2 size={15} /></button>
+              </div>
+            ))
           )}
         </div>
         <div className="path-row output-row">

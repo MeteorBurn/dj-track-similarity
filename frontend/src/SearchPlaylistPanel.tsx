@@ -30,7 +30,7 @@ import {
   type PrimarySearchTab,
   type SeedSearchModel
 } from "./searchSurfaceState";
-import { ResultRow, TrackPreviewButton } from "./TrackRows";
+import { ResultRow, rowIndexStyle, TrackPreviewButton } from "./TrackRows";
 import { displayTrack } from "./trackDisplay";
 import { errorText } from "./errors";
 
@@ -599,7 +599,7 @@ export function SearchPlaylistPanel({
             {djSetResult.failure ? <div className="embedding-search-requirement error" role="alert">{djSetResult.failure}</div> : null}
             {djSetResult.funnel.length ? <DjSetFunnel funnel={djSetResult.funnel} /> : null}
             <div className="djset-summary">{djSetAuditText(djSetResult)}</div>
-            <div className="results-list">
+            <div className="results-list" style={rowIndexStyle(djSetResult.slots.length)}>
               {djSetResult.slots.length ? djSetResult.slots.map((slot) => (
                 <ResultRow
                   key={slot.slot}
@@ -648,7 +648,7 @@ export function SearchPlaylistPanel({
                   {column.execution ? <TextExecutionDetails execution={column.execution} /> : null}
                   {column.status === "pending" ? <div role="status">{column.label}: поиск…</div> : null}
                   {column.status === "error" ? <div role="alert">{column.error}</div> : null}
-                  <div className="results-list">
+                  <div className="results-list" style={rowIndexStyle(column.results.length)}>
                     {column.results.length ? column.results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
                       <ResultRow
                         key={track.track_id}
@@ -696,7 +696,7 @@ export function SearchPlaylistPanel({
                 onAdd={onAddSearchCandidates}
               />
             </div>
-            <div className="results-list">
+            <div className="results-list" style={rowIndexStyle(results.length)}>
               {results.length ? results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
                 <ResultRow
                   key={track.track_id}

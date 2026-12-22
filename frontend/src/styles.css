@@ -2398,23 +2398,18 @@ h2 {
   white-space: nowrap;
 }
 
-/* Indexes run from one digit to six, since library rows carry the absolute
-   position in a list tens of thousands of tracks long. Centred in a fixed
-   track, a short number floated in the middle of it and a long one spilled over
-   the preview button, so the spacing moved with the digit count. The track is
-   sized by the number instead (see the `auto` leading column on the rows), so
-   the cell is exactly as wide as its digits: the number starts at the row
-   padding and the distance to the button is the row gap, at any length. */
+/* A number sits centred in a slot of its own, 26px here and 22px in the library.
+   Indexes run to six digits, since library rows carry the absolute position in
+   a list tens of thousands of tracks long. The slot therefore grows evenly on
+   both sides once the list's longest number (`rowIndexStyle`) no longer fits,
+   and every row of the list keeps the same one, so the buttons stay on a line. */
 .row-index {
+  --row-index-slot: 26px;
   color: var(--text-soft);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  /* The slot is sized by the number, so what frames it comes from the row: its
-     inline padding on the left and the column gap on the right. Those two are
-     not the same length, so the cell is pulled back by the difference and both
-     sides end up the column gap, whatever a given list sets them to. */
-  margin-inline-start: calc(var(--row-column-gap) - var(--row-inline-padding));
-  text-align: left;
+  min-width: max(var(--row-index-slot), calc(var(--row-index-digits, 1) * 1ch + 6px));
+  text-align: center;
 }
 
 /* Wide seed tiles wrap when the panel cannot fit another track. */
@@ -5543,7 +5538,7 @@ button.dedup-play-button {
 .track-list .track-row.has-playback { background: var(--accent-soft-bg); }
 .track-list .track-row.is-playing { background: linear-gradient(90deg, var(--accent-strong-bg), var(--accent-soft-bg)); border-bottom-color: transparent; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--accent-border); }
 .track-list .track-row:focus-within { outline: 1px solid var(--focus-ring); outline-offset: -1px; }
-.track-list .track-row > .row-index { grid-column: 1; grid-row: 1; font-size: 10px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.track-list .track-row > .row-index { --row-index-slot: 22px; grid-column: 1; grid-row: 1; font-size: 10px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .track-list .track-row > .icon-button { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border-radius: 5px; justify-self: center; grid-row: 1; }
 .track-list .track-row > .icon-button svg { width: 16px; height: 16px; flex-shrink: 0; }
 .track-list .track-row > .track-preview-button { grid-column: 2; width: 36px; height: 36px; color: var(--accent); background: var(--accent-muted-bg); border: 1px solid var(--accent-soft-border); }

@@ -1,4 +1,5 @@
 import { Heart, LoaderCircle, Minus, Pause, Play, Plus, Search, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { AudioDedupFile, Track } from "./api";
 import { libraryTrackIdentityKey } from "./libraryLoading";
 import { displayTrack, formatTrackFileInfo } from "./trackDisplay";
@@ -13,6 +14,9 @@ type TrackActions = {
   onPreview: (track: Track) => void;
   onDetails: (track: Track) => void;
 };
+
+/** For the list around numbered rows: its last number sets one width for the whole number column. */
+export const rowIndexStyle = (lastNumber: number) => ({ "--row-index-digits": String(lastNumber).length }) as CSSProperties;
 
 export function TrackPreviewButton<T extends Track | AudioDedupFile | PreviewTarget>({
   track, playingTrackId, pendingTrackId, onPreview, className, size = 15, disabledReason
@@ -60,7 +64,7 @@ export function TrackList({
   previewTrackId: number | null;
 }) {
   return (
-    <div className="track-list">
+    <div className="track-list" style={rowIndexStyle(startIndex + tracks.length)}>
       {tracks.map((track, index) => {
         const trackPreviewActive = playingTrackId === track.track_id;
         const trackPreviewSelected = previewTrackId === track.track_id;

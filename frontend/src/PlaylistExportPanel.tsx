@@ -4,7 +4,7 @@ import type { Track } from "./api";
 import { helpText } from "./helpText";
 import { playlistPage } from "./playlistView";
 import { displayTrack } from "./trackDisplay";
-import { TrackPreviewButton } from "./TrackRows";
+import { rowIndexStyle, TrackPreviewButton } from "./TrackRows";
 
 const playlistPageSize = 20;
 
@@ -69,7 +69,7 @@ export function PlaylistExportPanel({
             <button className="playlist-page-next-button" title="Следующая страница сета" disabled={!playlistPageState.canGoForward} onClick={() => setPlaylistOffset((current) => current + playlistPageSize)} type="button">Next</button>
           </div>
         ) : null}
-        <div className="playlist-list">
+        <div className="playlist-list" style={rowIndexStyle(playlistPageState.offset + playlistPageState.items.length)}>
           {playlist.length === 0 ? (
             <div className="empty-state">
               Сет пуст

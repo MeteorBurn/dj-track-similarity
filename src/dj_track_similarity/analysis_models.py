@@ -693,7 +693,9 @@ def _timeline_spans(
     previous_end = 0.0
     for index, raw in enumerate(_timeline_sequence(value, field_name)):
         name = f"{field_name}[{index}]"
-        if not isinstance(raw, Mapping) or set(raw) != {"start_sec", "end_sec", extra_key}:
+        # Older SONARA wheels do not report the strength of a segment boundary.
+        optional = {"strength"} if extra_key == "energy" else set()
+        if not isinstance(raw, Mapping) or set(raw) - optional != {"start_sec", "end_sec", extra_key}:
             raise ValueError(f"{name} must contain exactly start_sec, end_sec and {extra_key}")
         start = _timeline_number(raw["start_sec"], f"{name}.start_sec")
         end = _timeline_number(raw["end_sec"], f"{name}.end_sec")
@@ -706,7 +708,13 @@ def _timeline_spans(
             if extra_key == "energy"
             else _required_text(raw["label"], f"{name}.label")
         )
-        spans.append({"start_sec": start, "end_sec": end, extra_key: extra})
+        span: dict[str, object] = {"start_sec": start, "end_sec": end, extra_key: extra}
+        if "strength" in raw:
+            strength = raw["strength"]
+            span["strength"] = (
+                None if strength is None else sonara_unit_interval(strength, f"{name}.strength")
+            )
+        spans.append(span)
         previous_end = end
     return spans
 

@@ -65,7 +65,10 @@ def _analysis() -> dict[str, object]:
         "chord_events": [{"label": "Am", "start_sec": 0.0, "end_sec": 8.0}],
         "tempo_curve": np.asarray([128.0, 128.1], dtype=np.float32),
         "downbeats": np.asarray([0, 43], dtype=np.int64),
-        "segments": [{"start_sec": 0.0, "end_sec": 16.0, "energy": 0.4}],
+        "segments": [
+            {"start_sec": 0.0, "end_sec": 8.0, "energy": 0.4, "strength": None},
+            {"start_sec": 8.0, "end_sec": 16.0, "energy": 0.4, "strength": 0.75},
+        ],
         "loudness_curve": np.asarray([-10.0, -9.5], dtype=np.float32),
         "embedding": np.linspace(0.05, 0.95, 48, dtype=np.float32),
         "embedding_version": 99,
@@ -125,7 +128,10 @@ def test_complete_analyzer_result_becomes_one_typed_sonara_write() -> None:
         "energy_curve": [float(np.float32(0.2)), 0.5, float(np.float32(0.8))],
         "energy_curve_hop_seconds": 0.5,
         "loudness_curve": [-10.0, -9.5],
-        "segments": [{"end_sec": 16.0, "energy": 0.4, "start_sec": 0.0}],
+        "segments": [
+            {"end_sec": 8.0, "energy": 0.4, "start_sec": 0.0, "strength": None},
+            {"end_sec": 16.0, "energy": 0.4, "start_sec": 8.0, "strength": 0.75},
+        ],
         "tempo_curve": [128.0, float(np.float32(128.1))],
     }
     assert not hasattr(write, "similarity_embedding")

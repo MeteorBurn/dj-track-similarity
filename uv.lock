@@ -497,7 +497,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2" },
     { name = "scikit-learn", specifier = ">=1.4" },
     { name = "send2trash", specifier = ">=1.8" },
-    { name = "sonara", path = "libs/wheels/sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl" },
+    { name = "sonara", path = "libs/wheels/sonara-0.3.8.dev1-20261222-cp310-abi3-win_amd64.whl" },
     { name = "torch", marker = "python_full_version != '3.12.*' or platform_machine != 'AMD64' or sys_platform != 'win32'", specifier = "==2.11.0" },
     { name = "torch", marker = "python_full_version == '3.12.*' and platform_machine == 'AMD64' and sys_platform == 'win32'", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu130" },
     { name = "torchaudio", marker = "python_full_version != '3.12.*' or platform_machine != 'AMD64' or sys_platform != 'win32'", specifier = "==2.11.0" },
@@ -2110,12 +2110,12 @@ wheels = [
 [[package]]
 name = "sonara"
 version = "0.3.8.dev1"
-source = { path = "libs/wheels/sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl" }
+source = { path = "libs/wheels/sonara-0.3.8.dev1-20261222-cp310-abi3-win_amd64.whl" }
 dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { filename = "sonara-0.3.8.dev1-cp310-abi3-win_amd64.whl", hash = "sha256:8fb5f4639f9d0e5c54c13644954cee219b6e3bdb39f63a2822e5a729590a8528" },
+    { filename = "sonara-0.3.8.dev1-20261222-cp310-abi3-win_amd64.whl", hash = "sha256:5b7254c27c0a3865e81c3fc61ae0bdd193a72f1596c7aa0e4504f85cb36883f1" },
 ]
 
 [package.metadata]

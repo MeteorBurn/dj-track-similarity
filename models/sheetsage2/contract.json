@@ -164,7 +164,7 @@
     },
     "adapter": {
       "model_class": "SheetSage2Runtime in embedding/sheetsage2_runtime.py rebuilds the native module tree on the installed transformers and loads both checkpoints strictly. SheetSage2Model itself is not instantiated.",
-      "native_modules": "tokenization_sheetsage2, generation_sheetsage2, exports_sheetsage2 and the modules they import, plus configuration_mert2 and modeling_mert2 from the MERT-v2 snapshot; all loaded from hash-verified copies.",
+      "native_modules": "tokenization_sheetsage2, generation_sheetsage2, exports_sheetsage2 and the modules they import, plus configuration_mert2 and modeling_mert2 from the MERT-v2 snapshot; all loaded from hash-verified copies. The MERT-v2 snapshot is pinned in analysis_models.py to a later revision than base_model above, with the same checkpoint and fixed rotary position code.",
       "audio": "Shared TorchCodec decode, arithmetic-mean mono and torchaudio Resample to 24 kHz; no ffmpeg executable.",
       "windowing": "The default preset: 300 second windows, overlap 200, lookahead 100.",
       "batching": "Up to inference_batch_size windows of different tracks per step. generate_batch decodes rows with different prefixes by left padding with per-row positions.",

@@ -340,52 +340,27 @@ def test_mert_v2_loader_deserializes_only_verified_local_snapshot(
     assert calls["float"] is True
 
 
-def test_sheetsage2_loader_binds_both_local_snapshots_before_loading(monkeypatch, tmp_path) -> None:
-    import dj_track_similarity.embedding.sheetsage2 as sheetsage
-
+def test_sheetsage2_loader_binds_its_code_and_weights_before_loading(monkeypatch, tmp_path) -> None:
     adapter = SheetSage2Adapter(device="cpu")
-    assets = []
-    manifests = {}
-    for family, files in (("sheetsage2", adapter.snapshot_files), ("mert-v2", MertV2EmbeddingAdapter.snapshot_files)):
-        snapshot = tmp_path / "models" / family
-        snapshot.mkdir()
-        for filename in files:
-            path = snapshot / filename
-            path.write_bytes(filename.encode())
-            assets.append(path)
-        manifests[family] = tuple((name, hashlib.sha256(name.encode()).hexdigest()) for name in files)
-    adapter.snapshot_sha256 = manifests["sheetsage2"]
+    snapshot = tmp_path / "models" / "sheetsage2-refined"
+    assets = [snapshot / name for name in adapter.snapshot_files]
+    for name, path in zip(adapter.snapshot_files, assets):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(name.encode())
+    digest = lambda rows: tuple((name, hashlib.sha256(name.encode()).hexdigest()) for name, _ in rows)  # noqa: E731
+    adapter.snapshot_sha256, adapter.code_sha256 = digest(adapter.snapshot_sha256), digest(adapter.code_sha256)
     adapter.checkpoint_sha256 = dict(adapter.snapshot_sha256)[adapter.checkpoint_filename]
-    monkeypatch.setattr(sheetsage, "MERT_V2_SNAPSHOT_SHA256", manifests["mert-v2"])
-    monkeypatch.setattr(sheetsage, "MERT_V2_CHECKPOINT_ID", "sha256:" + adapter.checkpoint_sha256)
     models, bound_paths = [], []
 
-    class FakeModel:
-        def float(self):
-            return self
-
-        def to(self, device):
-            assert device == "cpu"
-            return self
-
-        def eval(self):
-            return self
-
-        def requires_grad_(self, enabled):
-            assert enabled is False
-            if self is models[0]:
-                raise RuntimeError("SheetSage2 final preparation failed")
-            return self
-
-    def load(sheet_path, base_path):
-        for path, family in ((sheet_path, "sheetsage2"), (base_path, "mert-v2")):
-            assert path != tmp_path / "models" / family
-            for name, _ in manifests[family]:
-                assert (path / name).read_bytes() == name.encode()
-            bound_paths.append(path)
-        model = FakeModel()
-        models.append(model)
-        return model, object(), object()
+    def load(path, device):
+        assert path != snapshot and device == "cpu"
+        for name in adapter.snapshot_files:
+            assert (path / name).read_bytes() == name.encode()
+        bound_paths.append(path)
+        models.append(object())
+        if len(models) == 1:
+            raise RuntimeError("SheetSage2 final preparation failed")
+        return models[-1]
 
     runtime = types.ModuleType("dj_track_similarity.embedding.sheetsage2_runtime")
     runtime.load_local_runtime = load
@@ -396,7 +371,7 @@ def test_sheetsage2_loader_binds_both_local_snapshots_before_loading(monkeypatch
     assert not models
     with pytest.raises(RuntimeError, match="final preparation failed"):
         adapter.preflight()
-    assert adapter._model is None and adapter._generation is None and adapter._exports is None
+    assert adapter._model is None
     assert all(not path.exists() for path in bound_paths)
     _retry_loader_concurrently(adapter, monkeypatch)
     assert len(models) == 2 and adapter._model is models[1]

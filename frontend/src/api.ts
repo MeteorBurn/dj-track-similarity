@@ -75,7 +75,6 @@ export type SheetSage2TimelineEvent = {
   time_s: number;
   rhythm: { eighth_position: number; numerator: number | null; denominator: number | null } | null;
   structure: { label: string; end_s: number } | null;
-  chord: { label: string; end_s: number } | null;
   key: { label: string; end_s: number } | null;
   melody: Array<{ start_s: number; end_s: number; pitch_midi: number; source_track: "vocal" | "instrumental" }>;
 };
@@ -277,12 +276,6 @@ export type SheetSage2Features = {
   dominant_meter: string | null;
   meter_change_count: number | null;
   meter_durations_s: Record<string, number>;
-  chord_segment_count: number | null;
-  chord_unique_count: number | null;
-  chord_change_count: number | null;
-  chord_change_rate_per_minute: number | null;
-  dominant_chord: string | null;
-  chord_durations_s: Record<string, number>;
   dominant_key: string | null;
   key_change_count: number | null;
   major_fraction: number | null;

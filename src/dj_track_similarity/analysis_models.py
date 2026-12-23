@@ -45,7 +45,7 @@ OUTPUT_KINDS_BY_FAMILY: Mapping[str, frozenset[str]] = MappingProxyType(
 
 MAEST_MODEL_NAME = "discogs-maest-30s-pw-129e-519l"
 MERT_V2_MODEL_NAME = "m-a-p/MERT-v2-FullSong"
-SHEETSAGE2_MODEL_NAME = "m-a-p/SheetSage2"
+SHEETSAGE2_MODEL_NAME = "anime-song/SheetSage2-Refined"
 MUQ_MODEL_NAME = "OpenMuQ/MuQ-large-msd-iter"
 MULAN_MODEL_NAME = "OpenMuQ/MuQ-MuLan-large"
 MULAN_TEXT_MODEL_NAME = "xlm-roberta-base"
@@ -54,7 +54,10 @@ CLAP_TEXT_MODEL_NAME = "roberta-base"
 
 MAEST_MODEL_VERSION = "v0.0.0-beta"
 MERT_V2_MODEL_REVISION = "2c4d36a053fa7c7c3f94a681c829b33f1994eb2e"
-SHEETSAGE2_MODEL_REVISION = "b83c3d79a6d98bcffaf8f9ed112c90aa887887bc"
+SHEETSAGE2_MODEL_REVISION = "5e9c494941b8c0bb322d9f17f365a6f886d5e562"
+SHEETSAGE2_CODE_REVISION = "edb9e7562be134aac92d1eadf5bfe868453d9386"
+# The MERT-v2-FullSong revision merged into the encoder, from upstream's sheetsage2/NOTICE.md.
+SHEETSAGE2_BASE_MODEL_REVISION = "d8ba1c745e733b3908ce6ad16ebeb17ac7600a42"
 MUQ_MODEL_REVISION = "0562a57814f6f8bbd9fdea0a25921a2fce1a841a"
 MULAN_MODEL_REVISION = "57b8af8e903a6fa28b6ba1d7a1578b4d68fcc918"
 MULAN_TEXT_MODEL_REVISION = "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"
@@ -68,7 +71,7 @@ MERT_V2_CHECKPOINT_ID = (
     "sha256:e6dd2ab187d6dd62b6521cd7d8f932e237acf0c5757745a7232082e28391350d"
 )
 SHEETSAGE2_CHECKPOINT_ID = (
-    "sha256:b235f68091a5f5b644000f2b5acb57d1e70432aca2b34ab1b9cf27236e1f4274"
+    "sha256:68ea331558421117c5cdffe7f26c80ed1296fca3780508b7262810915e90ff26"
 )
 MUQ_CHECKPOINT_ID = (
     "sha256:273febab2be02872c37d2c37e48a9d6c52c1c9392f3eeeabd498efa281ccb7a6"
@@ -100,20 +103,36 @@ MERT_V2_SNAPSHOT_SHA256 = (
     ("model.safetensors", MERT_V2_CHECKPOINT_ID.removeprefix("sha256:")),
 )
 SHEETSAGE2_SNAPSHOT_SHA256 = (
-    ("config.json", "a986e63f5d831ecb823c11d19cfb371d763f25ae2e614ec9acd714c0b8bb87fd"),
-    ("generation_sheetsage2.py", "b58dbbfaebfba2a441a79b8c36183f0e4956acdd3aaf7c655c559933b4c20afd"),
-    ("tokenization_sheetsage2.py", "2ad9f7734e3d9f750fe575f22fd9ec03a9a4ab52497a6314e76f53ed9024fa75"),
-    ("chord_spelling_sheetsage2.py", "5a673e3c8caa6d0a4cda19227ce5587c611a2bf85343f6bc623e3d66d99ed8b1"),
-    ("durations_sheetsage2.py", "abbc297b70b63a86f8509b1db74d0e85d7b46dcb83867cf33741c43f9d49db83"),
-    ("labels_sheetsage2.py", "4a80870695dd91da6070e7d8d0ce6b50f3bf71c3f629417a86cf12f4ef4f97e0"),
-    ("schema_sheetsage2.py", "3ee069f0d4dcfb8080f730c43676318d471ab6b3cfef86c6c225aa63a9db182f"),
-    ("exports_sheetsage2.py", "11782cff50f96dac1bf1eedefed86b3cd60222e31b8456bee366eeb373b6a7e5"),
-    ("midi_sheetsage2.py", "32f80d13592c669e56683ebb4c415f13bf8278c8ad1fe43afa500347bed35099"),
-    ("notation_sheetsage2.py", "f75f0e8b268cd9e9c622d791d3fd77d2e68ad355a4e67018c7e15aeb2bc05af7"),
-    ("io_sheetsage2.py", "afb5b4d4a52b513b11cfdad40e7b9d2286dd4ff6585b89688dbb31b3d5376da6"),
-    ("model.safetensors", SHEETSAGE2_CHECKPOINT_ID.removeprefix("sha256:")),
-    ("LICENSE", "73593d6cad4ca80f3ab1448a4908f92ab802dfffe029561e3b12fa7d07c8b87c"),
-    ("THIRD_PARTY_NOTICES.md", "ab8b195c2c1475f254a04181a9841db2f2581c579b95858c78ee0040eb495a29"),
+    ("LICENSE", "951fa8b7033ceec8af0352029ef551c61ae5f80d515cb6577fcd84975a1197ec"),
+    ("config.json", "4673b3055583e03d400a62247bddf31d550ebfc6816da548b7269d95cf12a082"),
+    ("heads/beat-v7u.safetensors", "52e60b821924a3100ffd523c12d5851dd445f1f92356da4ed6c969daf5f3ab07"),
+    ("heads/chord-detail-c3.safetensors", "301048eaedcafa65d871cc822dedbaa29efddd9d7fae59c35349b0b91934c60a"),
+    ("heads/key-k10.safetensors", "af7985790665922da185ab20dab719ebd6c449f3793fa4f597fd4dd48f360d15"),
+    ("heads/melody-m4.safetensors", "0e5ddc07e8322a23667db266d35527a86ff28210d553503fe8cbcc71a9fa65ef"),
+    ("heads/section-s3.safetensors", "41d5d2aecc223f84f049ce841805910dad8ea287eeeeb78aacdcad28bcfc6bb4"),
+    ("sheetsage2/LICENSE", "73593d6cad4ca80f3ab1448a4908f92ab802dfffe029561e3b12fa7d07c8b87c"),
+    ("sheetsage2/NOTICE.md", "b951eb5571ee514d94ccab2f1b8e8c6e65e0879348c3ba5d15b9a1871af1d3f2"),
+    ("sheetsage2/model.safetensors", SHEETSAGE2_CHECKPOINT_ID.removeprefix("sha256:")),
+)
+# The model's code, from github.com/anime-song/SheetSage2-Refined at SHEETSAGE2_CODE_REVISION.
+SHEETSAGE2_CODE_SHA256 = (
+    ("LICENSE-CODE", "7445fab664dca9b137be6c972bbd22ec4a1723084eea96192c3b15dacc3aecd7"),
+    ("sheetsage2_refined/__init__.py", "0e1638e0a4620a08a3ee5d47decfbec977885496b36fb76c00622552544ec7d7"),
+    ("sheetsage2_refined/bar_tracker.py", "e766b665e8c387be59d38a7f7e5c88118d47140e9b117d080c49005e5ddd52a8"),
+    ("sheetsage2_refined/beats.py", "80ba725faa33a60b0413c968eb6ddc50ba99281451d1995680a3ffc2bf36fe5e"),
+    ("sheetsage2_refined/decoder.py", "0aa680f32000340a58be3f5954d31ece9990bde6f34822bf2362e4074aa08b8a"),
+    ("sheetsage2_refined/encoder.py", "48b225b5b610b2b9a47236a761610401c02b99e587bae16005bc1f13a87efc41"),
+    ("sheetsage2_refined/engine.py", "78f1ea13a82e2cb5b9c5d99724df59ce70c9bcf556948e99df8fd7c8761ce846"),
+    ("sheetsage2_refined/grammar.py", "81fa0a36353bba31fdd47fca6ec4464545113ddaf71d88ac7024c9ba48c5253a"),
+    ("sheetsage2_refined/heads.py", "58e1fc6b67cc3ecf0893a08087bba1352ac207398d23ec3c9f4f176ac8cc5b9c"),
+    ("sheetsage2_refined/keys.py", "fd13de14d2ed366e4ad120b2f99b5c0b5d469f42185d058e8fcb4fe1d3326f79"),
+    ("sheetsage2_refined/melody.py", "95ca05f80112483f6fa87e40b070e9fce8046479b9df91fc7c274a1e6098f022"),
+    ("sheetsage2_refined/model.py", "e62c9e6caa61c28e8f130f80ae7aa4652b7cfc780f2bcb26179caba20d18f5d3"),
+    ("sheetsage2_refined/pipeline.py", "a23977c3f68c440356345091afed4c35b1682d76e2eef1073e01087216dec912"),
+    ("sheetsage2_refined/sections.py", "3da8a599eb37cb515cd8123f4cd563d346621ab67ddc17651ba92ac3425e84b0"),
+    ("sheetsage2_refined/theory.py", "1bceec204d5fa4bfe515181baf83221f22d8d0109556cb44d881ffd42ffb0999"),
+    ("sheetsage2_refined/transcribe.py", "979261a93d0c6e625bf1c8adecf2a5fe896958d11c157c62d0a196f75427fbc1"),
+    ("sheetsage2_refined/vocab.py", "158d1f3bfb62f6db1afa1b0f7ed5b831ac470bf256c502ee58a6b97501c64151"),
 )
 MUQ_SNAPSHOT_SHA256 = (
     (
@@ -180,7 +199,7 @@ CLAP_TEXT_SNAPSHOT_SHA256 = (
 
 MAEST_PREPROCESSING = "shared-mono/maest-16khz-native-full-track"
 MERT_V2_PREPROCESSING = "shared-mono/mert-v2-24khz-amplitude-preserved-360s-last-layer-frame-weighted"
-SHEETSAGE2_PREPROCESSING = "shared-mono/sheetsage2-24khz-native-300s-accepted-time-layer-pooling"
+SHEETSAGE2_PREPROCESSING = "shared-mono/sheetsage2-24khz-consecutive-300s-windows-frame-mean"
 MUQ_PREPROCESSING = "shared-mono/muq-24khz-float32-consecutive-windows"
 MULAN_PREPROCESSING = "shared-mono/muq-mulan-24khz-float32-full-track"
 CLAP_PREPROCESSING = "shared-mono/clap-48khz-native-full-signal"

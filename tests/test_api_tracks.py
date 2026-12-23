@@ -606,7 +606,6 @@ def test_track_detail_endpoint_returns_full_typed_tags(
             {
                 "time_s": 0.0,
                 "rhythm": {"eighth_position": 0, "numerator": 4, "denominator": 4},
-                "chord": {"label": "C:maj", "end_s": 2.0},
                 "key": {"label": "C:major", "end_s": 2.0},
                 "structure": {"label": "intro", "end_s": 2.0},
                 "melody": [{"start_s": 0.0, "end_s": 0.5, "pitch_midi": 60,
@@ -615,7 +614,7 @@ def test_track_detail_endpoint_returns_full_typed_tags(
             {
                 "time_s": 0.5,
                 "rhythm": {"eighth_position": 2, "numerator": 4, "denominator": 4},
-                "chord": None, "key": None, "structure": None, "melody": [],
+                "key": None, "structure": None, "melody": [],
             },
         ],
     }

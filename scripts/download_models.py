@@ -44,13 +44,19 @@ def model_assets():
     )
     for directory, adapter in (
         ("mert-v2", MertV2EmbeddingAdapter),
-        ("sheetsage2", SheetSage2Adapter),
+        ("sheetsage2-refined", SheetSage2Adapter),
         ("muq", MuqEmbeddingAdapter),
         ("mulan", MuqMulanEmbeddingAdapter),
     ):
         base = f"https://huggingface.co/{adapter.model_name}/resolve/{adapter.model_revision}"
         for filename, digest in adapter.snapshot_sha256:
             yield f"{base}/{filename}", _local_model_path(directory, filename), digest
+    sheetsage2 = SheetSage2Adapter
+    base = f"{sheetsage2.code_repository.replace('github.com', 'raw.githubusercontent.com')}/{sheetsage2.code_revision}"
+    for filename, digest in sheetsage2.code_sha256:
+        # The weights have a LICENSE of their own.
+        source = "LICENSE" if filename == "LICENSE-CODE" else filename
+        yield f"{base}/{source}", _local_model_path("sheetsage2-refined", filename), digest
     clap = ClapEmbeddingAdapter
     yield (
         f"https://huggingface.co/{clap.checkpoint_repo}/resolve/"

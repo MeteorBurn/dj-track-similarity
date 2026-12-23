@@ -1,18 +1,20 @@
-"""Local SheetSage2 analysis, with adapted encoder layers from the same pass."""
+"""Local SheetSage2-Refined analysis, with its encoder layers from the same pass."""
 
 from __future__ import annotations
 
 import threading
+from collections import deque
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 
 from ..analysis.sheetsage2_features import derive_sheetsage2_features, validate_sheetsage2_timeline
 from ..analysis_models import (
-    MERT_V2_CHECKPOINT_ID, MERT_V2_MODEL_NAME, MERT_V2_MODEL_REVISION,
-    MERT_V2_SNAPSHOT_SHA256, SHEETSAGE2_CHECKPOINT_ID, SHEETSAGE2_EMBEDDING_DIM,
-    SHEETSAGE2_MODEL_NAME, SHEETSAGE2_MODEL_REVISION, SHEETSAGE2_PREPROCESSING,
+    SHEETSAGE2_BASE_MODEL_REVISION, SHEETSAGE2_CHECKPOINT_ID, SHEETSAGE2_CODE_REVISION, SHEETSAGE2_CODE_SHA256,
+    SHEETSAGE2_EMBEDDING_DIM, SHEETSAGE2_MODEL_NAME, SHEETSAGE2_MODEL_REVISION, SHEETSAGE2_PREPROCESSING,
     SHEETSAGE2_SNAPSHOT_SHA256,
 )
 from ..audio.loader import DecodedAudio
@@ -20,6 +22,11 @@ from ..runtime import select_torch_device
 from .audio import _resample_to
 from .contracts import EmbeddingCancelledError
 from .loading import _bind_verified_local_snapshot
+
+# A window is 300 s, ten times the other models', and takes about 1 GB of GPU memory, so the shared batch size is capped.
+MAX_WINDOW_BATCH = 8
+# Threads that turn the heads' outputs into beats, sections, keys and notes while the GPU encodes the next tracks.
+FINISH_WORKERS = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,14 +41,17 @@ class SheetSage2Adapter:
     model_name = SHEETSAGE2_MODEL_NAME
     model_revision = SHEETSAGE2_MODEL_REVISION
     model_version = model_revision
-    checkpoint_filename = "model.safetensors"
+    checkpoint_filename = "sheetsage2/model.safetensors"
     checkpoint_id = SHEETSAGE2_CHECKPOINT_ID
     checkpoint_sha256 = checkpoint_id.removeprefix("sha256:")
     preprocessing = SHEETSAGE2_PREPROCESSING
     dim = SHEETSAGE2_EMBEDDING_DIM
     target_rate = input_sample_rate = 24_000
     snapshot_sha256 = SHEETSAGE2_SNAPSHOT_SHA256
-    snapshot_files = tuple(name for name, _ in snapshot_sha256)
+    code_repository = "https://github.com/anime-song/SheetSage2-Refined"
+    code_revision = SHEETSAGE2_CODE_REVISION
+    code_sha256 = SHEETSAGE2_CODE_SHA256
+    snapshot_files = tuple(name for name, _ in snapshot_sha256 + code_sha256)
     normalization = "l2"
     encoding = "float32-le"
 
@@ -51,24 +61,22 @@ class SheetSage2Adapter:
         self.device: str | None = None
         self._load_lock = threading.RLock()
         self._inference_lock = threading.Lock()
-        self._model = self._generation = self._exports = self._torch = self._torchaudio = None
+        self._model: Any = None
+        self._torch: Any = None
+        self._torchaudio: Any = None
 
     def runtime_parameters(self) -> dict[str, object]:
         return {
-            "sample_rate_hz": self.target_rate, "window_seconds": 300.0,
-            "overlap_seconds": 200.0, "lookahead_seconds": 100.0,
-            "preset": "default", "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.17", "inference_batch_size": self.inference_batch_size,
+            "sample_rate_hz": self.target_rate, "window_seconds": 300.0, "channel_downmix": "arithmetic-mean",
+            "decoder": "shared-torchcodec-0.17",
             "processor_normalization": "none-preserve-waveform-amplitude",
-            "chord_spelling": "upstream-local-key-midpoint",
+            "frame_heads": ["beats", "bars", "sections", "melody", "keys-with-modes"],
             "embedding_layers": list(range(1, 25)), "default_layer": 24,
-            "layer_pooling": "accepted-time-overlap-weighted-frame-mean+per-layer-l2",
-            "track_accumulation": "cpu-float64", "dtype": "float32",
-            "device_precision": "cuda-native-bfloat16-forward-autocast-otherwise-float32",
-            "attn_implementation": "sdpa", "model_revision": self.model_revision,
-            "base_model_revision": MERT_V2_MODEL_REVISION,
-            "checkpoint_filename": self.checkpoint_filename,
-            "snapshot_files": self.snapshot_files, "snapshot_sha256": self.snapshot_sha256,
+            "layer_pooling": "frame-mean+per-layer-l2", "track_accumulation": "cpu-float64", "dtype": "float32",
+            "device_precision": "cuda-bfloat16-forward-autocast-otherwise-float32",
+            "model_revision": self.model_revision, "code_revision": self.code_revision,
+            "base_model_revision": SHEETSAGE2_BASE_MODEL_REVISION, "checkpoint_filename": self.checkpoint_filename,
+            "snapshot_files": self.snapshot_files, "snapshot_sha256": self.snapshot_sha256 + self.code_sha256,
         }
 
     def preflight(self) -> None:
@@ -85,255 +93,139 @@ class SheetSage2Adapter:
             from .sheetsage2_runtime import load_local_runtime
 
             device = select_torch_device(torch, self.requested_device)
-            # Both complete manifests are checked before any checkpoint is deserialized.
             with _bind_verified_local_snapshot(
-                model_directory="sheetsage2", repo_id=self.model_name, revision=self.model_revision,
-                required_files=self.snapshot_files, expected_sha256=self.snapshot_sha256,
+                model_directory="sheetsage2-refined", repo_id=self.model_name, revision=self.model_revision,
+                required_files=self.snapshot_files, expected_sha256=self.snapshot_sha256 + self.code_sha256,
                 checkpoint_filename=self.checkpoint_filename, expected_checkpoint_sha256=self.checkpoint_sha256,
-            ) as sheet, _bind_verified_local_snapshot(
-                model_directory="mert-v2", repo_id=MERT_V2_MODEL_NAME, revision=MERT_V2_MODEL_REVISION,
-                required_files=tuple(name for name, _ in MERT_V2_SNAPSHOT_SHA256),
-                expected_sha256=MERT_V2_SNAPSHOT_SHA256, checkpoint_filename="model.safetensors",
-                expected_checkpoint_sha256=MERT_V2_CHECKPOINT_ID.removeprefix("sha256:"),
-            ) as base:
-                model, generation, exports = load_local_runtime(sheet.path, base.path)
-                model = model.float().to(device).eval().requires_grad_(False)
+            ) as snapshot:
+                runtime = load_local_runtime(snapshot.path, device)
             self._torch, self._torchaudio = torch, torchaudio
-            self.device, self._generation, self._exports, self._model = device, generation, exports, model
+            self.device, self._model = device, runtime
 
     def analyze_decoded_batch(
         self, decoded_items: Sequence[DecodedAudio], *, cancelled: Callable[[], bool] | None = None,
         result_callback: Callable[[int, SheetSage2AnalysisResult | Exception], None] | None = None,
     ) -> list[SheetSage2AnalysisResult | Exception]:
-        from .sheetsage2_runtime import sliding_window_plan
-
         _check_cancelled(cancelled)
         self._load_model()
-        torch = self._torch
-        assert torch is not None and self._model is not None and self._generation is not None
-        results = [None] * len(decoded_items)
+        torch, runtime = self._torch, self._model
+        assert torch is not None and runtime is not None
+        results: list[Any] = [None] * len(decoded_items)
 
-        def publish(index, result):
+        def check_cancelled():
+            _check_cancelled(cancelled)
+
+        def finish(windows, duration):
+            return self._finish_track(duration, runtime.finish(windows, duration))
+
+        def deliver(index, result):
             results[index] = result
             if result_callback is not None:
                 result_callback(index, result)
 
+        def deliver_finished(index, future):
+            error = future.exception()
+            deliver(index, future.result() if error is None else error)
+
         with self._inference_lock, torch.inference_mode():
-            pending = []
+            waves, indices = [], []
             for index, decoded in enumerate(decoded_items):
-                _check_cancelled(cancelled)
+                check_cancelled()
                 try:
-                    audio = decoded.audio.to(dtype=torch.float32)
-                    if audio.ndim != 1 or audio.numel() == 0 or not torch.isfinite(audio).all().item():
-                        raise ValueError(f"SheetSage2 requires finite nonempty mono audio: {decoded.path}")
-                    if decoded.sample_rate != self.target_rate:
-                        audio = _resample_to(audio.unsqueeze(0), source_rate=decoded.sample_rate,
-                                             target_rate=self.target_rate, torchaudio=self._torchaudio).squeeze(0)
-                    if audio.numel() < 1025:
-                        raise ValueError("SheetSage2 requires at least 1025 samples at 24000 Hz")
-                    duration = audio.numel() / self.target_rate
-                    pending.append(dict(index=index, audio=audio.cpu(), duration=duration,
-                                        plan=sliding_window_plan(duration), stitched=[], windows=[], warnings=[],
-                                        sums=np.zeros((24, self.dim), dtype=np.float64), weight=0.0))
+                    waves.append(self._prepare_audio(decoded))
+                    indices.append(index)
                 except Exception as error:
-                    publish(index, error)
-            while pending:
-                _check_cancelled(cancelled)
-                batch = pending[:self.inference_batch_size]
-                del pending[:len(batch)]
-                next_windows = self._analyze_windows(batch, cancelled, publish)
-                pending.extend(next_windows)
+                    deliver(index, error)
+            pool = ThreadPoolExecutor(FINISH_WORKERS, thread_name_prefix="sheetsage2-finish")
+            pending: deque[tuple[int, Any]] = deque()
+            try:
+                batch_size = min(self.inference_batch_size, MAX_WINDOW_BATCH)
+                for position, windows in runtime.encode(waves, batch_size, check_cancelled):
+                    if isinstance(windows, Exception):
+                        deliver(indices[position], windows)
+                    else:
+                        duration = waves[position].numel() / self.target_rate
+                        pending.append((indices[position], pool.submit(finish, windows, duration)))
+                    while pending and pending[0][1].done():
+                        deliver_finished(*pending.popleft())
+                while pending:
+                    check_cancelled()
+                    deliver_finished(*pending.popleft())
+            finally:
+                pool.shutdown(cancel_futures=True)
         return results
 
-    def _analyze_windows(self, batch, cancelled, publish):
-        from .sheetsage2_runtime import generate_batch
+    def _prepare_audio(self, decoded: DecodedAudio):
+        torch = self._torch
+        audio = decoded.audio.to(dtype=torch.float32)
+        if audio.ndim != 1 or audio.numel() == 0 or not torch.isfinite(audio).all().item():
+            raise ValueError(f"SheetSage2 requires finite nonempty mono audio: {decoded.path}")
+        if decoded.sample_rate != self.target_rate:
+            audio = _resample_to(audio.unsqueeze(0), source_rate=decoded.sample_rate,
+                                 target_rate=self.target_rate, torchaudio=self._torchaudio).squeeze(0)
+        if audio.numel() < 1025:
+            raise ValueError("SheetSage2 requires at least 1025 samples at 24000 Hz")
+        return audio.cpu()
 
-        torch, model, generation = self._torch, self._model, self._generation
-        prompts = model.tokenizer.normalize_prompts(generation.FULL_TASK_PROMPTS)
-        dtype = (torch.bfloat16 if str(self.device).startswith("cuda")
-                 and torch.cuda.is_bf16_supported(including_emulation=False) else None)
-        prepared, segments, prefixes, bases, stops = [], [], [], [], []
-        for state in batch:
-            _check_cancelled(cancelled)
-            try:
-                index = len(state["windows"])
-                window = state["plan"][index]
-                prefix, base = None, 0
-                if index:
-                    _, prefix, base = generation.build_overlap_prefix_tokens(
-                        state["stitched"], model.tokenizer, prompts, window["start"], window["prefix_end"],
-                    )
-                    if prefix is not None and len(prefix) >= model.max_output_seq_len - 128:
-                        raise ValueError("SheetSage2 overlap prefix fills the decoder context")
-                start_sample = round(window["start"] * self.target_rate)
-                segments.append(state["audio"][start_sample:start_sample + 300 * self.target_rate])
-                prefixes.append(prefix)
-                bases.append(base)
-                stops.append(window["generation_stop"] if window["generation_stop"] is not None
-                             else min(state["duration"] - window["start"], 300.0))
-                prepared.append(state)
-            except Exception as error:
-                publish(state["index"], error)
-        if not prepared:
-            return []
-        windows = [state["plan"][len(state["windows"])] for state in prepared]
-        audio = torch.nn.utils.rnn.pad_sequence(segments, batch_first=True).to(self.device)
-        try:
-            with generation.inference_autocast(audio.device, dtype):
-                memory, sums, weights, valid = model.encode_and_pool_batch(
-                    audio, window_starts=[round(window["start"] * self.target_rate) / self.target_rate
-                                          for window in windows],
-                    accept_starts=[window["accept_start"] for window in windows],
-                    accept_ends=[window["accept_end"] for window in windows],
-                    sample_lengths=[segment.numel() for segment in segments], cancelled=cancelled,
-                )
-        except EmbeddingCancelledError:
-            raise
-        except Exception as error:
-            for state in prepared:
-                publish(state["index"], error)
-            return []
-        keep = []
-        for row, state in enumerate(prepared):
-            if not valid[row] or sums[row].shape != state["sums"].shape or not np.isfinite(sums[row]).all() or weights[row] <= 0:
-                publish(state["index"], ValueError("SheetSage2 produced invalid encoder layer sums or memory"))
-            else:
-                state["sums"] += sums[row]
-                state["weight"] += weights[row]
-                keep.append(row)
-        next_windows, completed = [], set()
-        callback_error = None
-
-        def finish(row, generated):
-            nonlocal callback_error
-            original = keep[row]
-            state, window = prepared[original], windows[original]
-            completed.add(row)
-            result = generated
-            if not isinstance(result, Exception):
-                tokens, reason = result
-                try:
-                    self._accept_window(state, window, prefixes[original], bases[original], tokens, reason)
-                    if len(state["windows"]) == len(state["plan"]):
-                        result = self._finish_track(state, prompts, dtype, cancelled)
-                    else:
-                        next_windows.append(state)
-                        return
-                except EmbeddingCancelledError:
-                    raise
-                except Exception as error:
-                    result = error
-            try:
-                publish(state["index"], result)
-            except Exception as error:
-                callback_error = error
-                raise
-
-        if keep:
-            selected_memory = memory if len(keep) == len(prepared) else memory[keep]
-            try:
-                generate_batch(model, generation, selected_memory, prompts,
-                               [prefixes[row] for row in keep], [stops[row] for row in keep], dtype=dtype,
-                               cancelled=cancelled, result_callback=finish)
-            except EmbeddingCancelledError:
-                raise
-            except Exception as error:
-                # A callback failure must propagate; never publish the same track twice.
-                if callback_error is error:
-                    raise
-                for row in range(len(keep)):
-                    if row not in completed:
-                        finish(row, error)
-        return next_windows
-
-    def _accept_window(self, state, window, prefix, base, tokens, reason):
-        generation, model = self._generation, self._model
-        index, duration = len(state["windows"]), state["duration"]
-        decoded, warning = generation.decode_generated_tokens(model.tokenizer, tokens, "audio", index)
-        anchors = [(event["subbeat"], event["values"]["timestamp"]) for event in decoded["events"]
-                   if event["values"].get("timestamp") is not None]
-        if not anchors:
-            raise ValueError("SheetSage2 window has no timestamp anchors")
-        if any(right[1] < left[1] for left, right in zip(anchors, anchors[1:])):
-            raise ValueError("SheetSage2 window has backward timestamp anchors")
-        if warning:
-            state["warnings"].append(warning["error"])
-        lookup = generation.event_time_map(decoded, 300.0)
-        accepted = generation.stitched_window_events(
-            decoded, lookup, window["start"], window["accept_start"], window["accept_end"],
-            duration, index, global_subbeat_base=base or 0,
-        )
-        state["stitched"].extend(accepted)
-        state["windows"].append(dict(window, window_index=index, prefix_tokens=0 if prefix is None else len(prefix),
-                                    tokens=len(tokens), events=len(decoded["events"]), accepted_events=len(accepted),
-                                    termination=reason))
-
-    def _finish_track(self, state, prompts, dtype, cancelled):
-        track_weight, track_sum = state["weight"], state["sums"]
-        stitched, duration = state["stitched"], state["duration"]
-        if track_weight <= 0:
-            raise ValueError("SheetSage2 produced no valid encoder frames")
-        pooled = track_sum / track_weight
-        norms = np.linalg.norm(pooled, axis=1, keepdims=True)
-        if not np.isfinite(norms).all() or np.any(norms == 0):
+    def _finish_track(self, duration, heads):
+        sums = heads["layer_sums"]
+        norms = np.linalg.norm(sums, axis=1, keepdims=True)
+        if sums.shape != (24, self.dim) or not np.isfinite(norms).all() or np.any(norms == 0):
             raise ValueError("SheetSage2 produced zero or nonfinite layer embeddings")
-        stitched.sort(key=lambda event: (event["time"], event["global_subbeat"]))
         timeline = validate_sheetsage2_timeline({
             "duration_s": duration, "model_revision": self.model_revision,
-            "base_model_revision": MERT_V2_MODEL_REVISION,
-            "parameters": dict(self.runtime_parameters(), prompts=list(prompts),
-                               inference_dtype="bfloat16" if dtype else "float32"),
-            "events": _canonical_events(stitched, duration, self._exports),
-            "windows": state["windows"], "warnings": state["warnings"],
+            "base_model_revision": SHEETSAGE2_BASE_MODEL_REVISION,
+            "parameters": self.runtime_parameters(),
+            "events": _canonical_events(heads, duration),
+            "windows": [{"start": start, "end": min(start + 300.0, duration)}
+                        for start in np.arange(0.0, duration, 300.0).tolist()],
+            "warnings": [],
         })
-        _check_cancelled(cancelled)
         return SheetSage2AnalysisResult(timeline, derive_sheetsage2_features(timeline),
-                                       tuple((pooled / norms).astype(np.float32)))
+                                        tuple((sums / norms).astype(np.float32)))
 
 
-def _canonical_events(stitched, duration: float, exports) -> list[dict[str, object]]:
-    result = []
-    meter = None
-    # Of several labels at one time only the last has a positive length.
-    labeled = {field: {} for field in ("chord", "key", "structure")}
-    for source in stitched:
-        values = source["values"]
-        event = {"time_s": float(source["time"]), "global_subbeat": int(source["global_subbeat"]),
-                 "window_index": int(source["window_index"]), "source_subbeat": int(source["source_subbeat"]),
-                 "timestamp_anchor": "timestamp" in values}
-        if "rhythm" in values:
-            rhythm = values["rhythm"]
-            if "meter" in rhythm:
-                meter = rhythm["meter"]
-            event["rhythm"] = {
-                "numerator": int(meter[0]) if meter else None, "denominator": int(meter[1]) if meter else None,
-                "eighth_position": int(rhythm["eighth_position"]), "timestamp_anchor": "timestamp" in values,
-            }
-        for field, by_time in labeled.items():
-            if field in values:
-                by_time[event["time_s"]] = event
-        if values.get("melody") is not None:
-            event["melody"] = [
-                {"pitch_midi": int(note["pitch"]), "source_track": "vocal" if note["track"] == 0 else "instrumental",
-                 "start_s": event["time_s"], "end_s": min(duration, float(note["end_time"])),
-                 "duration_steps": int(note["duration_steps"]), "duration_bin": int(note["duration_bin"])}
-                for note in values["melody"]
-                if min(duration, float(note["end_time"])) > event["time_s"]
-            ]
-        result.append(event)
+def _canonical_events(heads, duration: float) -> list[dict[str, object]]:
+    """The heads' beats, sections, keys and notes as one ordered event list."""
+    found: dict[float, dict[str, Any]] = {}
 
-    # The native export order: raw intervals, canonical keys, then chord spelling by
-    # the key at each chord midpoint. Equal neighbours merge only afterwards.
-    rows = {field: exports.interval_rows(stitched, field, duration) for field in labeled}
-    rows["key"] = [[start, end, exports.normalize_key_name(key)] for start, end, key in rows["key"]]
-    rows["chord"] = exports.correct_chord_rows(rows["chord"], rows["key"])
-    for field, by_time in labeled.items():
-        previous = None
-        for start, end, label in rows[field]:
-            if previous is not None and previous["label"] == label:
-                previous["end_s"] = end
-            else:
-                previous = by_time[start][field] = {"label": label, "end_s": end}
+    def at(time_s) -> dict[str, Any]:
+        return found.setdefault(min(max(float(time_s), 0.0), duration), {})
+
+    beats, bars = heads["beats"], [dict(bar) for bar in heads["bars"]]
+    if not bars:
+        raise ValueError("SheetSage2 found no bars")
+    if len(bars) > 1 and bars[-1]["unit"] == bars[-2]["unit"] and bars[-1]["beats"] < bars[-2]["beats"]:
+        bars[-1]["beats"] = bars[-2]["beats"]  # the track ends inside its last bar
+    beat_bars = np.searchsorted(heads["downbeats"], np.asarray(beats) + 1e-3, side="right") - 1
+    position, subbeat, previous = -int((beat_bars < 0).sum()) % bars[0]["beats"], 0, -1
+    for time_s, index in zip(beats, beat_bars.tolist()):
+        if index != previous:
+            position, previous = 0, index
+        bar = bars[max(index, 0)]
+        at(time_s).update(subbeat=subbeat, rhythm={
+            "numerator": bar["beats"], "denominator": bar["unit"],
+            "eighth_position": position % bar["beats"] * 8 // bar["unit"], "timestamp_anchor": True,
+        })
+        position, subbeat = position + 1, subbeat + 16 // bar["unit"]
+    for field, intervals, name in (("structure", heads["sections"], "label"), ("key", heads["keys"], "key")):
+        for interval in intervals:
+            end = min(interval["end"], duration)
+            if interval["start"] < end:
+                at(interval["start"])[field] = {"label": interval[name], "end_s": end}
+    for note in heads["notes"]:
+        start, end = max(note["start"], 0.0), min(note["end"], duration)
+        if start < end:
+            at(start).setdefault("melody", []).append({
+                "pitch_midi": int(note["pitch"]), "source_track": "instrumental" if note["track"] else "vocal",
+                "start_s": start, "end_s": end, "duration_steps": int(note["steps"]),
+            })
+    result, subbeat = [], 0
+    for time_s, event in sorted(found.items()):
+        subbeat = event.pop("subbeat", subbeat)
+        result.append({"time_s": time_s, "global_subbeat": subbeat, "source_subbeat": subbeat,
+                       "window_index": min(int(time_s // 300), int(np.ceil(duration / 300)) - 1),
+                       "timestamp_anchor": "rhythm" in event, **event})
     return result
 
 

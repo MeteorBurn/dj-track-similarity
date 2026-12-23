@@ -105,7 +105,7 @@ def read_sheetsage2_timeline(
             **{
                 name: SheetSage2Interval(label=interval["label"], end_s=interval["end_s"])
                 if (interval := event.get(name)) is not None else None
-                for name in ("chord", "key", "structure")
+                for name in ("key", "structure")
             },
             melody=tuple(SheetSage2Note(
                 start_s=note["start_s"], end_s=note["end_s"],

@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Local DJ track similarity utility for seamless set preparation."
 requires-python = ">=3.12"
 dependencies = [
+  "numba>=0.60",
   "numpy>=1.26,<2.0",
   "mutagen>=1.47",
   "pydantic>=2",
@@ -18,6 +19,7 @@ dependencies = [
   "scikit-learn>=1.4",
   "av==19.0.2",
   "send2trash>=1.8",
+  "soundfile>=0.12",
   "sonara==0.3.8.dev1",
   "torch==2.11.0",
   "torchaudio==2.11.0",
@@ -28,11 +30,8 @@ dependencies = [
   "huggingface-hub==1.22.0",
   "laion-clap==1.1.7",
   "maest-infer==0.2.0",
-  "mido==1.3.3",
-  "mir_eval==0.8.2",
   "muq==0.1.0",
   "openpyxl>=3.1,<4",
-  "pretty_midi==0.2.10",
 ]
 
 # uv installs the dev group by default (`uv sync`, `uv run`); the application

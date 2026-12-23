@@ -4320,7 +4320,6 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-grid { stroke: var(--border-soft); stroke-width: 1; }
 .sheetsage-interval rect { fill: var(--accent-muted-bg); stroke: var(--accent-muted-border); stroke-width: .5; }
 .sheetsage-interval text { fill: var(--text); font-size: 11px; pointer-events: none; }
-.sheetsage-chord rect { fill: var(--blue-bg); stroke: var(--border); }
 .sheetsage-key rect { fill: var(--surface-raised); stroke: var(--border-strong); }
 .sheetsage-tempo-line { stroke: var(--accent); stroke-width: 1.5; fill: none; }
 .sheetsage-beat, .sheetsage-downbeat { stroke: var(--text-muted); fill: none; }
@@ -4354,8 +4353,7 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-track-bg[data-lane="1"] { fill: color-mix(in srgb, var(--cluster-f0) 8%, var(--surface)); }
 .sheetsage-track-bg[data-lane="2"] { fill: color-mix(in srgb, var(--cluster-f1) 8%, var(--surface)); }
 .sheetsage-track-bg[data-lane="3"] { fill: color-mix(in srgb, var(--cluster-f2) 8%, var(--surface)); }
-.sheetsage-track-bg[data-lane="4"] { fill: color-mix(in srgb, var(--cluster-f4) 8%, var(--surface)); }
-.sheetsage-track-bg[data-lane="5"] { fill: color-mix(in srgb, var(--cluster-f5) 8%, var(--surface)); }
+.sheetsage-track-bg[data-lane="4"] { fill: color-mix(in srgb, var(--cluster-f5) 8%, var(--surface)); }
 .sheetsage-interval, .sheetsage-overview-section {
   --sheetsage-tone: var(--cluster-f2);
   --sheetsage-fill-strength: 40%;
@@ -4369,6 +4367,8 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-interval[data-tone="2"], .sheetsage-overview-section[data-tone="2"] { --sheetsage-tone: var(--cluster-f1); }
 .sheetsage-interval[data-tone="3"], .sheetsage-overview-section[data-tone="3"] { --sheetsage-tone: var(--cluster-f4); }
 .sheetsage-interval[data-tone="4"], .sheetsage-overview-section[data-tone="4"] { --sheetsage-tone: var(--cluster-f3); }
+.sheetsage-interval[data-tone="5"], .sheetsage-overview-section[data-tone="5"] { --sheetsage-tone: var(--cluster-f5); }
+.sheetsage-interval[data-tone="6"], .sheetsage-overview-section[data-tone="6"] { --sheetsage-tone: var(--text-muted); --sheetsage-fill-strength: 12%; }
 .sheetsage-interval[data-tone] rect, .sheetsage-overview-section[data-tone] {
   fill: color-mix(in srgb, var(--sheetsage-tone) var(--sheetsage-fill-strength), var(--surface));
   stroke: color-mix(in srgb, var(--sheetsage-tone) var(--sheetsage-border-strength), var(--border));

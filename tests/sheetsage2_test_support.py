@@ -6,7 +6,7 @@ import numpy as np
 
 from dj_track_similarity.analysis.sheetsage2_features import derive_sheetsage2_features
 from dj_track_similarity.analysis_models import (
-    AnalysisTarget, EmbeddingOutput, MERT_V2_MODEL_REVISION, SHEETSAGE2_MODEL_REVISION, SheetSage2Write,
+    AnalysisTarget, EmbeddingOutput, SHEETSAGE2_BASE_MODEL_REVISION, SHEETSAGE2_MODEL_REVISION, SheetSage2Write,
 )
 
 
@@ -14,14 +14,13 @@ def sheetsage2_timeline() -> dict[str, object]:
     return {
         "duration_s": 2.0,
         "model_revision": SHEETSAGE2_MODEL_REVISION,
-        "base_model_revision": MERT_V2_MODEL_REVISION,
-        "parameters": {"sample_rate_hz": 24000, "window_s": 300, "overlap_s": 200, "lookahead_s": 100},
-        "windows": [{"start": 0.0, "end": 2.0, "accept_start": 0.0, "accept_end": 2.0}],
+        "base_model_revision": SHEETSAGE2_BASE_MODEL_REVISION,
+        "parameters": {"sample_rate_hz": 24000},
+        "windows": [{"start": 0.0, "end": 2.0}],
         "warnings": [],
         "events": [{
             "time_s": 0.0, "global_subbeat": 0, "source_subbeat": 0, "window_index": 0,
             "rhythm": {"numerator": 4, "denominator": 4, "eighth_position": 0, "timestamp_anchor": True},
-            "chord": {"label": "C:maj", "end_s": 2.0},
             "key": {"label": "C:major", "end_s": 2.0},
             "structure": {"label": "intro", "end_s": 2.0},
             "melody": [{"pitch_midi": 60, "source_track": "instrumental", "start_s": 0.0,

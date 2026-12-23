@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import type { SheetSage2Features as Features, SheetSage2MelodySource } from "./api";
+import { sheetSage2KeyLabel } from "./sheetsageTimelineData";
 
 type Metric = { label: string; value: string | string[]; description: string };
 type Group = { title: string; rows: Metric[]; distributions: Metric[] };
@@ -19,18 +20,28 @@ function position(seconds: number | null) {
   return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")}`;
 }
 
-function distribution(items: Record<string, number>, kind: "duration" | "count" | "interval") {
+function distribution(items: Record<string, number>, kind: "duration" | "count" | "interval", format = (label: string) => label) {
   const entries = Object.entries(items);
   if (!entries.length) return "–";
   if (kind === "interval") entries.sort(([a], [b]) => Number(a) - Number(b));
+  else entries.sort(([, a], [, b]) => b - a);
   return entries.map(([label, amount]) => {
     if (kind === "interval") {
       const step = Number(label);
-      return `${step > 0 ? "+" : ""}${step} пт → ${value(amount)}`;
+      return `${step > 0 ? "+" : ""}${step} st → ${value(amount)}`;
     }
-    const name = label.replace(/:(major|maj)$/, " major").replace(/:(minor|min)$/, " minor");
+    const name = format(label);
     return kind === "duration" ? `${name} ${position(amount)}` : `${name} × ${value(amount)}`;
   });
+}
+
+function modes(keys: Record<string, number>) {
+  const totals: Record<string, number> = {};
+  for (const [key, seconds] of Object.entries(keys)) {
+    const mode = key.split(":")[1];
+    if (mode && mode !== "major" && mode !== "minor") totals[mode] = (totals[mode] ?? 0) + seconds;
+  }
+  return distribution(totals, "duration", sheetSage2KeyLabel);
 }
 
 function metric(label: string, formatted: string | string[], description: string): Metric {
@@ -42,47 +53,42 @@ function groups(features: Features, source: SheetSage2MelodySource): Group[] {
   const melody = (key: "event_count" | "pitch_min" | "pitch_median" | "pitch_max" | "pitch_range" | "duration_min" | "duration_median" | "duration_mean" | "duration_max" | "duration_std" | "density_per_second" | "coverage_fraction" | "interval_pair_count" | "interval_abs_mean") => f[`melody_${source}_${key}`];
   return [
     { title: "Rhythm", rows: [
-      metric("BPM median", value(f.bpm_median), "Медианный темп, четвертей в минуту."),
-      metric("BPM min / max", `${value(f.bpm_min)} / ${value(f.bpm_max)}`, "Минимум и максимум локального темпа."),
-      metric("BPM deviation", value(f.bpm_std), "Стандартное отклонение локального темпа."),
-      metric("Dominant meter", value(f.dominant_meter), "Размер с наибольшей суммарной длительностью."),
-      metric("Beats", value(f.beat_count), "Количество распознанных долей."),
-      metric("Downbeats", value(f.downbeat_count), "Количество первых долей такта."),
-      metric("Meter changes", value(f.meter_change_count), "Количество смен размера."),
-    ], distributions: [metric("Meter durations", distribution(f.meter_durations_s, "duration"), "Размер – суммарная длительность (мин:с).")] },
+      metric("BPM median", value(f.bpm_median), "Typical tempo in quarter notes per minute: the median over all pairs of neighbouring beats."),
+      metric("BPM min / max", `${value(f.bpm_min)} / ${value(f.bpm_max)}`, "Slowest and fastest tempo between two neighbouring beats; tiny beat-timing errors widen it even on a steady tempo."),
+      metric("BPM deviation", value(f.bpm_std), "How much the tempo between neighbouring beats varies across the track (standard deviation)."),
+      metric("Dominant meter", value(f.dominant_meter), "Meter that covers the most time in the track."),
+      metric("Beats", value(f.beat_count), "Number of beats tracked across the whole track."),
+      metric("Downbeats", value(f.downbeat_count), "Number of bar starts: the first beat of each bar."),
+      metric("Meter changes", value(f.meter_change_count), "How many times the meter changes during the track."),
+    ], distributions: [metric("Meter durations", distribution(f.meter_durations_s, "duration"), "Total time spent in each meter (min:s).")] },
     { title: "Harmony", rows: [
-      metric("Dominant key", value(f.dominant_key), "Тональность с наибольшей суммарной длительностью."),
-      metric("Dominant chord", value(f.dominant_chord), "Аккорд с наибольшей суммарной длительностью."),
-      metric("Chord segments", value(f.chord_segment_count), "Количество сегментов с аккордами."),
-      metric("Unique chords", value(f.chord_unique_count), "Количество разных обозначений аккордов."),
-      metric("Chord changes", value(f.chord_change_count), "Смены между соседними аккордами."),
-      metric("Change rate", value(f.chord_change_rate_per_minute, " / min"), "Частота смен аккордов по всему треку."),
-      metric("Key changes", value(f.key_change_count), "Количество смен тональности."),
-      metric("Major / minor", `${fraction(f.major_fraction)} / ${fraction(f.minor_fraction)}`, "Доли общей длительности трека; неразмеченные участки не входят ни в одну долю."),
+      metric("Dominant key", value(f.dominant_key && sheetSage2KeyLabel(f.dominant_key)), "Musical key and mode that cover the most time in the track."),
+      metric("Key changes", value(f.key_change_count), "How many times the key or the mode changes during the track."),
+      metric("Major / minor", `${fraction(f.major_fraction)} / ${fraction(f.minor_fraction)}`, "Share of the track in major and in minor keys; parts in other modes or without a key count in neither."),
+      metric("Other modes", modes(f.key_durations_s), "Total time spent in modes other than major and minor, such as dorian, phrygian or mixolydian (min:s)."),
     ], distributions: [
-      metric("Key durations", distribution(f.key_durations_s, "duration"), "Тональность – суммарная длительность (мин:с)."),
-      metric("Chord durations", distribution(f.chord_durations_s, "duration"), "Аккорд – суммарная длительность (мин:с)."),
+      metric("Key durations", distribution(f.key_durations_s, "duration", sheetSage2KeyLabel), "Total time spent in each key and mode (min:s)."),
     ] },
     { title: "Structure", rows: [
-      metric("Sections", value(f.section_count), "Количество распознанных секций."),
-      metric("Intro end", position(f.intro_end_s), "Конец первого сегмента intro от начала трека (мин:с)."),
-      metric("First chorus", position(f.first_chorus_start_s), "Начало первого сегмента chorus от начала трека (мин:с)."),
-      metric("Outro start", position(f.outro_start_s), "Начало первого сегмента outro от начала трека (мин:с)."),
+      metric("Sections", value(f.section_count), "Number of sections found in the track."),
+      metric("Intro end", position(f.intro_end_s), "Where the first intro section ends (min:s)."),
+      metric("First chorus", position(f.first_chorus_start_s), "Where the first chorus section begins (min:s)."),
+      metric("Outro start", position(f.outro_start_s), "Where the first outro section begins (min:s)."),
     ], distributions: [
-      metric("Section counts", distribution(f.section_counts, "count"), "Тип секции × количество."),
-      metric("Section durations", distribution(f.section_durations_s, "duration"), "Тип секции – суммарная длительность (мин:с)."),
+      metric("Section counts", distribution(f.section_counts, "count"), "Number of sections of each type."),
+      metric("Section durations", distribution(f.section_durations_s, "duration"), "Total time spent in each type of section (min:s)."),
     ] },
     { title: "Melody", rows: [
-      metric("Note events", value(melody("event_count")), "Количество нотных событий."),
-      metric("Pitch min / median / max", (["pitch_min", "pitch_median", "pitch_max"] as const).map(k => value(melody(k))).join(" / "), "Высота нот в MIDI."),
-      metric("Pitch range", value(melody("pitch_range"), " st"), "Диапазон высот в полутонах."),
-      metric("Duration min / median / mean / max", (["duration_min", "duration_median", "duration_mean", "duration_max"] as const).map(k => value(melody(k))).join(" / ") + " s", "Длительности нот в секундах."),
-      metric("Duration deviation", value(melody("duration_std"), " s"), "Стандартное отклонение длительности нот."),
-      metric("Note density", value(melody("density_per_second"), " / s"), "Нотных событий в секунду общей длительности трека."),
-      metric("Coverage", fraction(melody("coverage_fraction")), "Доля трека, покрытая распознанными нотными интервалами."),
-      metric("Interval pairs", value(melody("interval_pair_count")), "Пары последовательных неперекрывающихся нот внутри каждой партии."),
-      metric("Mean absolute interval", value(melody("interval_abs_mean"), " st"), "Средний абсолютный интервал в полутонах."),
-    ], distributions: [metric("Interval histogram", distribution(f[`melody_${source}_interval_histogram`], "interval"), "Интервал в полутонах → количество пар. Плюс – вверх, минус – вниз, 0 – повтор ноты; партии не смешиваются.")] },
+      metric("Note events", value(melody("event_count")), "Number of melody notes found in the track."),
+      metric("Pitch min / median / max", (["pitch_min", "pitch_median", "pitch_max"] as const).map(k => value(melody(k))).join(" / "), "Lowest, middle and highest melody note as MIDI numbers; 60 is middle C."),
+      metric("Pitch range", value(melody("pitch_range"), " st"), "Distance from the lowest to the highest melody note, in semitones."),
+      metric("Duration min / median / mean / max", (["duration_min", "duration_median", "duration_mean", "duration_max"] as const).map(k => value(melody(k))).join(" / ") + " s", "Shortest, middle, average and longest melody note, in seconds."),
+      metric("Duration deviation", value(melody("duration_std"), " s"), "How much the note lengths vary across the track (standard deviation)."),
+      metric("Note density", value(melody("density_per_second"), " / s"), "Melody notes per second: how busy the melody is."),
+      metric("Coverage", fraction(melody("coverage_fraction")), "Share of the track during which a melody note sounds."),
+      metric("Interval pairs", value(melody("interval_pair_count")), "Number of steps from one note to the next within the same part, vocal or instrumental; overlapping notes are left out."),
+      metric("Mean absolute interval", value(melody("interval_abs_mean"), " st"), "Average size of those steps, up or down, in semitones."),
+    ], distributions: [metric("Interval histogram", distribution(f[`melody_${source}_interval_histogram`], "interval"), "How often each step size occurs, in semitones: + up, - down, 0 a repeated note.")] },
   ];
 }
 

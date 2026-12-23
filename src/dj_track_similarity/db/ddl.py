@@ -362,12 +362,6 @@ SHEETSAGE2_FEATURE_COLUMNS = (
     ("dominant_meter", "TEXT"),
     ("meter_change_count", "INTEGER"),
     ("meter_durations_s", "TEXT"),
-    ("chord_segment_count", "INTEGER"),
-    ("chord_unique_count", "INTEGER"),
-    ("chord_change_count", "INTEGER"),
-    ("chord_change_rate_per_minute", "REAL"),
-    ("dominant_chord", "TEXT"),
-    ("chord_durations_s", "TEXT"),
     ("dominant_key", "TEXT"),
     ("key_change_count", "INTEGER"),
     ("major_fraction", "REAL"),
@@ -402,7 +396,7 @@ SHEETSAGE2_FEATURE_COLUMNS = (
     ),
 )
 SHEETSAGE2_JSON_FEATURES = frozenset({
-    "meter_durations_s", "chord_durations_s", "key_durations_s",
+    "meter_durations_s", "key_durations_s",
     "section_counts", "section_durations_s",
     *(f"melody_{source}_interval_histogram" for source in ("all", "vocal", "instrumental")),
 })

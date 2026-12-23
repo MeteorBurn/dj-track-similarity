@@ -276,7 +276,6 @@ class SheetSage2Note:
 class SheetSage2Event:
     time_s: float
     rhythm: SheetSage2Rhythm | None
-    chord: SheetSage2Interval | None
     key: SheetSage2Interval | None
     structure: SheetSage2Interval | None
     melody: tuple[SheetSage2Note, ...]
@@ -306,12 +305,6 @@ class SheetSage2Features:
     dominant_meter: str | None
     meter_change_count: int
     meter_durations_s: dict[str, float]
-    chord_segment_count: int
-    chord_unique_count: int
-    chord_change_count: int
-    chord_change_rate_per_minute: float
-    dominant_chord: str | None
-    chord_durations_s: dict[str, float]
     dominant_key: str | None
     key_change_count: int
     major_fraction: float

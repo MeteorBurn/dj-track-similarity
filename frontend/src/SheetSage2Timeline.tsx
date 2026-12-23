@@ -2,7 +2,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SheetSage2MelodySource, SheetSage2TimelineResponse, TrackIdentity } from "./api";
 import { api, ApiError } from "./apiClient";
 import { usePreviewPosition } from "./previewPosition";
-import { buildSheetSage2Timeline, type SheetSage2Interval } from "./sheetsageTimelineData";
+import { buildSheetSage2Timeline, sheetSage2KeyLabel, type SheetSage2Interval } from "./sheetsageTimelineData";
 
 function clock(seconds: number) {
   const whole = Math.floor(Math.max(0, seconds));
@@ -10,7 +10,7 @@ function clock(seconds: number) {
 }
 
 function sectionTone(label: string) {
-  const common: Record<string, number> = { intro: 4, outro: 4, verse: 1, chorus: 3, "pre-chorus": 0, bridge: 2 };
+  const common: Record<string, number> = { intro: 4, outro: 4, verse: 1, chorus: 3, "pre-chorus": 0, bridge: 2, interlude: 5, silence: 6 };
   const known = common[label.toLowerCase()];
   if (known != null) return known;
   return Array.from(label).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 4;
@@ -60,7 +60,7 @@ function TimelineHover({ data, geometry: g, start, end, notes, yPitch, yTempo }:
 }) {
   const [hover, setHover] = useState<{
     name: string; start: number; end: number; x: number; y: number;
-    time?: number; bpm?: number;
+    time?: number; bpm?: number; bars?: number;
   } | null>(null);
   const width = Math.min(286, g.width - 8);
   return <g>
@@ -85,9 +85,10 @@ function TimelineHover({ data, geometry: g, start, end, notes, yPitch, yTempo }:
           const names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
           setHover(note ? { ...base, name: `${names[note.pitch_midi % 12]}${Math.floor(note.pitch_midi / 12) - 1} · MIDI ${note.pitch_midi} · ${note.source_track === "vocal" ? "Vocal" : "Instrumental"}`, start: note.start_s, end: note.end_s } : null);
         } else {
-          const intervals = row === 0 ? data.structure : row === 4 ? data.chord : row === 5 ? data.key : [];
+          const intervals = row === 0 ? data.structure : row === 4 ? data.key : [];
           const segment = intervals.find(item => time >= item.start && time < item.end);
-          setHover(segment ? { ...base, name: segment.label, start: segment.start, end: segment.end } : null);
+          setHover(segment ? { ...base, name: row === 4 ? sheetSage2KeyLabel(segment.label) : segment.label, start: segment.start, end: segment.end,
+            bars: data.beats.filter(beat => beat.position === 0 && beat.time >= segment.start - .05 && beat.time < segment.end - .05).length } : null);
         }
       }} />
     {hover && <g pointerEvents="none">
@@ -99,7 +100,7 @@ function TimelineHover({ data, geometry: g, start, end, notes, yPitch, yTempo }:
           {hover.time !== undefined && <span>Позиция: {preciseTime(hover.time)}</span>}
           <span>Начало: {preciseTime(hover.start)}</span>
           <span>Конец: {preciseTime(hover.end)}</span>
-          <span>Длительность: {Number((hover.end - hover.start).toFixed(3))} с</span>
+          <span>Длительность: {Number((hover.end - hover.start).toFixed(3))} с{hover.bars ? ` · тактов: ${hover.bars}` : ""}</span>
         </div>
       </foreignObject>
     </g>}
@@ -125,10 +126,10 @@ const TimelineMarks = memo(function TimelineMarks({ data, geometry: g, start, en
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const step = ([1, 2, 5, 10].find(n => n * magnitude >= rawStep) ?? 10) * magnitude;
   const ticks = Array.from({ length: Math.ceil((end - start) / step) + 1 }, (_, i) => (Math.ceil(start / step) + i) * step).filter(t => t <= end);
-  const intervalRows: [SheetSage2Interval[], number, string][] = [[data.structure, 0, "structure"], [data.chord, 4, "chord"], [data.key, 5, "key"]];
+  const intervalRows: [SheetSage2Interval[], number, string, (label: string) => string][] = [[data.structure, 0, "structure", label => label], [data.key, 4, "key", sheetSage2KeyLabel]];
   return <>
     <defs><clipPath id={clip}><rect x={g.left} y={28} width={g.plot} height={g.height - 28} /></clipPath></defs>
-    {["Structure", "Tempo", "Rhythm", "Melody", "Chord", "Key"].map((label, i) => <g key={label}>
+    {["Structure", "Tempo", "Rhythm", "Melody", "Key"].map((label, i) => <g key={label}>
       <text x={0} y={g.tops[i] + 15} className="sheetsage-track-label">{label}</text>
       <rect x={g.left} y={g.tops[i]} width={g.plot} height={g.heights[i]} rx={3} className="sheetsage-track-bg" data-lane={i} />
     </g>)}
@@ -138,11 +139,11 @@ const TimelineMarks = memo(function TimelineMarks({ data, geometry: g, start, en
     {visibleTempo.length > 0 && [tempoMin, tempoMax].map(bpm => <text key={bpm} x={g.left - 7} y={yTempo(bpm) + 4} textAnchor="end" className="sheetsage-axis-label">{bpm}</text>)}
     {notes.length > 0 && [pitchMin, pitchMax].map(pitch => <text key={pitch} x={g.left - 7} y={yPitch(pitch) + 4} textAnchor="end" className="sheetsage-axis-label">{pitch}</text>)}
     <g clipPath={`url(#${clip})`}>
-      {intervalRows.map(([intervals, row, family]) => <g key={family}>{intervals.filter(item => item.end > start && item.start < end).map((item, index) => {
-        const left = x(Math.max(start, item.start)), width = x(Math.min(end, item.end)) - left;
+      {intervalRows.map(([intervals, row, family, format]) => <g key={family}>{intervals.filter(item => item.end > start && item.start < end).map((item, index) => {
+        const left = x(Math.max(start, item.start)), width = x(Math.min(end, item.end)) - left, label = format(item.label);
         return <g key={`${item.start}:${index}`} className={`sheetsage-interval sheetsage-${family}`} data-tone={sectionTone(item.label)}>
-          <rect x={left} y={g.tops[row] + 4} width={width} height={g.heights[row] - 8} rx={2}><title>{item.label} · {clock(item.start)}–{clock(item.end)}</title></rect>
-          {width > item.label.length * 7 + 12 && <text x={left + width / 2} y={g.tops[row] + g.heights[row] / 2 + 4} textAnchor="middle">{item.label}</text>}
+          <rect x={left} y={g.tops[row] + 4} width={width} height={g.heights[row] - 8} rx={2}><title>{label} · {clock(item.start)}–{clock(item.end)}</title></rect>
+          {width > label.length * 7 + 12 && <text x={left + width / 2} y={g.tops[row] + g.heights[row] / 2 + 4} textAnchor="middle">{label}</text>}
         </g>;
       })}</g>)}
       <path className="sheetsage-tempo-line" d={visibleTempo.map(item => `M${x(item.start)},${yTempo(item.bpm)}H${x(item.end)}`).join(" ")} />
@@ -178,7 +179,7 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
     return () => observer.disconnect();
   }, []);
   const geometry = useMemo(() => {
-    const heights = expanded ? [56, 96, 62, 150, 52, 48] : [42, 70, 46, 90, 42, 40];
+    const heights = expanded ? [56, 96, 62, 150, 48] : [42, 70, 46, 90, 40];
     let top = 34;
     const tops = heights.map(height => { const y = top; top += height + 12; return y; });
     const left = width < 480 ? 86 : 106;
@@ -192,7 +193,7 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
     setWindow([nextStart, nextStart + nextSpan]);
   };
   const at = (items: SheetSage2Interval[]) => items.find(item => current >= item.start && current < item.end);
-  const section = at(data.structure), chord = at(data.chord), key = at(data.key);
+  const section = at(data.structure), key = at(data.key);
   let meter: string | null = null;
   for (const item of data.meters) {
     if (item.time > current) break;
@@ -228,7 +229,7 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
       {span < duration && <label className="sheetsage-pan">Перемещение <input type="range" aria-label="Перемещение видимого участка" min={0} max={duration - span} step={.1} value={start} onChange={event => { const value = Number(event.target.value); setWindow([value, value + span]); }} /></label>}
     </div>
     <div ref={box} className="sheetsage-chart">
-      <svg width={geometry.width} height={geometry.height} role="img" aria-label="Structure, Tempo в BPM, Rhythm, Melody в MIDI, Chord и Key на общей шкале времени" onClick={event => {
+      <svg width={geometry.width} height={geometry.height} role="img" aria-label="Structure, Tempo в BPM, Rhythm, Melody в MIDI и Key на общей шкале времени" onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
         const local = event.clientX - rect.left;
         if (local >= geometry.left) onSeek(Math.min(end, Math.max(start, start + (local - geometry.left) / geometry.plot * span)));
@@ -241,7 +242,7 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
       {(["all", "vocal", "instrumental"] as const).map(part => <button type="button" className="feature-badge" key={part} aria-pressed={source === part} onClick={() => setSource(part)}>{part === "all" ? "All" : part === "vocal" ? "Vocal" : "Instrumental"}</button>)}
     </div><span className="sheetsage-legend"><span>━ Vocal</span><span>┄ Instrumental</span></span></div>
     <label className="sheetsage-position">Позиция {clock(current)}<input type="range" min={0} max={duration} step={.1} value={current} aria-label="Позиция на временной шкале" onChange={event => onSeek(Number(event.target.value))} /></label>
-    <div className="sheetsage-selection"><strong>{section?.label ?? "Нет секции"}</strong><span>{section ? `${clock(section.start)}–${clock(section.end)}` : "–"}</span><span>{key?.label ?? "Нет тональности"} · {chord?.label ?? "Нет аккорда"}</span><span>{meter ?? "–"}</span></div>
+    <div className="sheetsage-selection"><strong>{section?.label ?? "Нет секции"}</strong><span>{section ? `${clock(section.start)}–${clock(section.end)}` : "–"}</span><span>{key ? sheetSage2KeyLabel(key.label) : "Нет тональности"}</span><span>{meter ?? "–"}</span></div>
     {response.warnings.length > 0 && <details className="sheetsage-warnings"><summary>Предупреждения анализа ({response.warnings.length})</summary><ul>{response.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
   </>;
 }

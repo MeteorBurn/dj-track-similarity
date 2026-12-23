@@ -82,17 +82,17 @@ function SearchCandidatesAddButton({ results, playlist, busy, modelLabel, onAdd 
   const tracks = results.map(({ track }) => track);
   const additions = appendVisibleTracksToPlaylist(playlist, tracks).length - playlist.length;
   const title = busy
-    ? "Дождитесь завершения текущей операции"
+    ? "Wait for the current operation to finish"
     : !tracks.length
-      ? "Нет кандидатов для добавления в сет"
+      ? "No candidates to add to the set"
       : !additions
-        ? "Все показанные кандидаты уже в сете"
-        : `Добавить кандидатов ${modelLabel} в сет: ${additions} новых из ${tracks.length} показанных`;
+        ? "Every candidate shown is already in the set"
+        : `Add ${modelLabel} candidates to the set: ${additions} new of ${tracks.length} shown`;
   return (
     <button
       className="icon-button intent-add add-search-candidates-button"
       title={title}
-      aria-label={`Добавить кандидатов ${modelLabel} в сет`}
+      aria-label={`Add ${modelLabel} candidates to the set`}
       disabled={busy || additions === 0}
       onClick={() => onAdd(tracks, modelLabel)}
       type="button"
@@ -285,8 +285,8 @@ export function SearchPlaylistPanel({
     ? embeddingCounts.clap > 0 || embeddingCounts.mulan > 0
     : embeddingCounts[textEmbeddingFamily] > 0;
   const textSearchTitle = hasStoredTextEmbeddings
-    ? `Найти треки через ${textModelLabel} по текстовому описанию звучания. Требуются сохраненные ${textModelLabel} audio embeddings в SQLite.`
-    : `${textModelLabel} search requires stored audio embeddings. Запустите анализ ${textModelLabel} для библиотеки, затем повторите текстовый поиск.`;
+    ? `Find tracks with ${textModelLabel} from a text description of the sound. Needs stored ${textModelLabel} audio embeddings in SQLite.`
+    : `${textModelLabel} search requires stored audio embeddings. Run ${textModelLabel} analysis on the library, then repeat the text search.`;
 
   useEffect(() => {
     setEmbeddingSearchErrors({});
@@ -336,24 +336,24 @@ export function SearchPlaylistPanel({
       {collapsed ? (
         <button
           className="panel-rail"
-          title="Развернуть «Поиск и прослушивание»"
-          aria-label="Развернуть «Поиск и прослушивание»"
+          title="Expand “Search and listening”"
+          aria-label="Expand “Search and listening”"
           aria-expanded={false}
           onClick={onToggleCollapsed}
           type="button"
         >
           <ChevronsRight size={17} />
-          <span className="panel-rail-label">3. Поиск и прослушивание</span>
+          <span className="panel-rail-label">3. Search and listening</span>
         </button>
       ) : null}
       <section className="search-workflow-section" hidden={collapsed}>
         <div className="panel-title">
           <Search size={18} />
-          <h2>3. Поиск и прослушивание</h2>
+          <h2>3. Search and listening</h2>
           <button
             className="icon-button panel-collapse-button"
-            title="Свернуть «Поиск и прослушивание»"
-            aria-label="Свернуть «Поиск и прослушивание»"
+            title="Collapse “Search and listening”"
+            aria-label="Collapse “Search and listening”"
             aria-expanded
             onClick={onToggleCollapsed}
             type="button"
@@ -389,12 +389,12 @@ export function SearchPlaylistPanel({
               <TrackPreviewButton className="seed-chip-play-button" track={track} size={11} playingTrackId={playingTrackId}
                 pendingTrackId={pendingTrackId} onPreview={setPreview} />
               <span className="seed-chip-label" title={displayTrack(track)}>{displayTrack(track)}</span>
-              <button className="icon-button seed-chip-remove-button" title={`Убрать seed: ${displayTrack(track)}`} aria-label={`Убрать seed: ${displayTrack(track)}`} onClick={() => removeSeed(track.track_id)} type="button">
+              <button className="icon-button seed-chip-remove-button" title={`Remove seed: ${displayTrack(track)}`} aria-label={`Remove seed: ${displayTrack(track)}`} onClick={() => removeSeed(track.track_id)} type="button">
                 <X size={11} />
               </button>
             </div>
           ))}
-          {seedTracks.length ? <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Убрать все seed-треки; сет останется без изменений" aria-label="Убрать все seed-треки"><Trash2 size={13} /></button> : null}
+          {seedTracks.length ? <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Remove all seed tracks; the set stays unchanged" aria-label="Remove all seed tracks"><Trash2 size={13} /></button> : null}
         </div>
         {activeSearchTab === "djset" && (
           <div id="search-panel-djset" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-djset">
@@ -541,8 +541,8 @@ export function SearchPlaylistPanel({
                             </button>
                             <button
                               className="icon-button intent-remove classifier-reset-button"
-                              title={`Удалить рассчитанные данные ${classifier.name}`}
-                              aria-label={`Удалить рассчитанные данные ${classifier.name}`}
+                              title={`Delete the calculated ${classifier.name} data`}
+                              aria-label={`Delete the calculated ${classifier.name} data`}
                               disabled={busy}
                               onClick={() => onResetClassifier(classifier)}
                               type="button"
@@ -619,7 +619,7 @@ export function SearchPlaylistPanel({
                   onDetails={setMetadataTrack}
                 />
               )) : (
-                <div className="empty-state">Сет не собран.</div>
+                <div className="empty-state">No set has been built.</div>
               )}
             </div>
           </div>
@@ -646,7 +646,7 @@ export function SearchPlaylistPanel({
                     ) : null}
                   </div>
                   {column.execution ? <TextExecutionDetails execution={column.execution} /> : null}
-                  {column.status === "pending" ? <div role="status">{column.label}: поиск…</div> : null}
+                  {column.status === "pending" ? <div role="status">{column.label}: searching…</div> : null}
                   {column.status === "error" ? <div role="alert">{column.error}</div> : null}
                   <div className="results-list" style={rowIndexStyle(column.results.length)}>
                     {column.results.length ? column.results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
@@ -674,7 +674,7 @@ export function SearchPlaylistPanel({
                       />
                     )) : (
                       <div className="empty-state">
-                        {column.status === "success" ? `${column.label}: пустая выдача.` : ""}
+                        {column.status === "success" ? `${column.label}: no results.` : ""}
                       </div>
                     )}
                   </div>

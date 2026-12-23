@@ -15,13 +15,13 @@ type LibraryHelpText = {
 };
 
 const modelDescriptions: Record<AnalysisModel, string> = {
-  sonara: "MIR и DSP анализатор",
-  maest: "анализ и жанровая классификация",
-  mert_v2: "анализ тональности, тембра, ритма, грува",
-  sheetsage2: "анализ темпа, ритма, фраз, мелодии и структуры",
-  muq: "анализ транзиентов, инструментов, вокала",
-  mulan: "текстовый поиск по настроению, вайбу, стилю, инструментам",
-  clap: "текстовый поиск характеристик звука и акустических событий"
+  sonara: "MIR and DSP analyzer",
+  maest: "analysis and genre classification",
+  mert_v2: "analysis of key, timbre, rhythm, groove",
+  sheetsage2: "tempo, rhythm, phrases, melody, form",
+  muq: "analysis of transients, instruments, vocals",
+  mulan: "text search by mood, vibe, style, instruments",
+  clap: "text search for sound traits and acoustic events"
 };
 
 type StageAction = {
@@ -143,7 +143,7 @@ export function LibraryPanel({
     count: analysisCounts[model] || 0,
     disabled: model !== "sonara" && analysisCounts.sonara < 1,
     action: {
-      title: `Сбросить ${analysisModelDisplayLabel(model)}`,
+      title: `Reset ${analysisModelDisplayLabel(model)}`,
       onClick: () => onResetAnalysis(model),
       className: `${model}-reset-button`,
     },
@@ -151,7 +151,7 @@ export function LibraryPanel({
 
   const missingScanFolder = isSelected("database") && !scanRootSelected;
   const warnings: string[] = [];
-  if (missingScanFolder) warnings.push("Укажите папку с треками в настройках загрузки.");
+  if (missingScanFolder) warnings.push("Set the music folder in the import settings.");
   const startDisabled = stagesDisabled || !selectedStages.length || missingScanFolder;
 
   if (collapsed) {
@@ -161,14 +161,14 @@ export function LibraryPanel({
       <aside className="panel library-panel collapsed">
         <button
           className="panel-rail"
-          title="Развернуть «База и анализ»"
-          aria-label="Развернуть «База и анализ»"
+          title="Expand “Database and analysis”"
+          aria-label="Expand “Database and analysis”"
           aria-expanded={false}
           onClick={onToggleCollapsed}
           type="button"
         >
           <ChevronsRight size={17} />
-          <span className="panel-rail-label">1. База и анализ</span>
+          <span className="panel-rail-label">1. Database and analysis</span>
         </button>
       </aside>
     );
@@ -178,11 +178,11 @@ export function LibraryPanel({
     <aside className="panel library-panel">
       <div className="panel-title">
         <FolderOpen size={18} />
-        <h2>1. База и анализ</h2>
+        <h2>1. Database and analysis</h2>
         <button
           className="icon-button panel-collapse-button"
-          title="Свернуть «База и анализ» и отдать место библиотеке и поиску"
-          aria-label="Свернуть «База и анализ»"
+          title="Collapse “Database and analysis” to give the space to the library and search"
+          aria-label="Collapse “Database and analysis”"
           aria-expanded
           onClick={onToggleCollapsed}
           type="button"
@@ -193,12 +193,12 @@ export function LibraryPanel({
 
       <div className="library-panel-body">
         <div className="stage-section-description">
-          <span>База данных</span>
-          <small>Путь к SQLite библиотеке и загрузка новых треков с диска.</small>
+          <span>Database</span>
+          <small>Path to the SQLite library, and loading new tracks from disk.</small>
         </div>
         <div className="path-row database-path-row">
-          <input name="database-path" value={databasePath || ""} readOnly placeholder="Выберите SQLite базу" title={helpText.databasePath} />
-          <button className="icon-button folder-picker database-picker-button" title="Выбрать SQLite базу" aria-label="Выбрать SQLite базу" disabled={stagesDisabled} onClick={onChooseDatabase} type="button"><Database size={22} /></button>
+          <input name="database-path" value={databasePath || ""} readOnly placeholder="Choose a SQLite database" title={helpText.databasePath} />
+          <button className="icon-button folder-picker database-picker-button" title="Choose a SQLite database" aria-label="Choose a SQLite database" disabled={stagesDisabled} onClick={onChooseDatabase} type="button"><Database size={22} /></button>
         </div>
 
         <div className="stage-card database-stage">
@@ -206,33 +206,33 @@ export function LibraryPanel({
             {stageRow({
               stage: "database",
               title: "DATABASE",
-              description: "Загружает новые треки из выбранной папки в базу.",
+              description: "Loads new tracks from the selected folder.",
               count: libraryTrackCount,
               action: {
-                title: "Очистить базу",
+                title: "Clear the database",
                 onClick: onClearDatabase,
                 className: "database-clear-button",
               },
             })}
           </div>
-          <button className="stage-settings-button" title="Открыть параметры загрузки треков в базу" disabled={stagesDisabled || !databasePath} onClick={onOpenScanDialog} type="button"><Settings2 size={15} />Настройки загрузки треков в базу</button>
+          <button className="stage-settings-button" title="Open the track import settings" disabled={stagesDisabled || !databasePath} onClick={onOpenScanDialog} type="button"><Settings2 size={15} />Track import settings</button>
         </div>
 
         <div className="stage-section-description">
-          <span>Инструменты</span>
-          <small>Быстрые действия над всей библиотекой: теги, жанры, проверка, дубликаты, Rhythm Lab.</small>
+          <span>Tools</span>
+          <small>Quick actions on the whole library: tags, genres, validation, duplicates, Rhythm Lab.</small>
         </div>
         <div className="library-tools-row">
-          <button className="icon-button refresh-tags-button" disabled={stagesDisabled || !hasTracks} title="Обновить теги" aria-label="Обновить теги" onClick={onRefreshTags} type="button"><RefreshCcw size={16} />Refresh Tags</button>
-          <button className="icon-button genre-save-button" disabled={stagesDisabled || !maestGenreTrackCount} title="Сохранить жанры" aria-label="Сохранить жанры" onClick={onWriteMaestGenres} type="button"><Save size={16} />Save Genres</button>
-          <button className="icon-button database-validation-button" disabled={stagesDisabled || !hasTracks} title="Проверить базу" aria-label="Проверить базу" onClick={onValidateDatabase} type="button"><ShieldCheck size={16} />Validate DB</button>
-          <button className={`icon-button rhythm-lab-button ${rhythmLabRunning ? "active" : ""}`} disabled={busy} title={rhythmLabRunning ? "Открыть Rhythm Lab" : "Запустить Rhythm Lab"} aria-label={rhythmLabRunning ? "Открыть Rhythm Lab" : "Запустить Rhythm Lab"} aria-pressed={rhythmLabRunning} onClick={onLaunchRhythmLab} type="button"><FlaskConical size={16} />Rhythm-Lab</button>
-          <button className={`icon-button audio-dedup-button ${audioDedupRunning ? "active" : ""}`} disabled={audioDedupDisabled} title="Найти и разобрать дубликаты" aria-label="Найти и разобрать дубликаты" onClick={onOpenAudioDedup} type="button"><CopyX size={16} />Audio Dedup</button>
+          <button className="icon-button refresh-tags-button" disabled={stagesDisabled || !hasTracks} title="Refresh tags" aria-label="Refresh tags" onClick={onRefreshTags} type="button"><RefreshCcw size={16} />Refresh Tags</button>
+          <button className="icon-button genre-save-button" disabled={stagesDisabled || !maestGenreTrackCount} title="Save genres" aria-label="Save genres" onClick={onWriteMaestGenres} type="button"><Save size={16} />Save Genres</button>
+          <button className="icon-button database-validation-button" disabled={stagesDisabled || !hasTracks} title="Validate the database" aria-label="Validate the database" onClick={onValidateDatabase} type="button"><ShieldCheck size={16} />Validate DB</button>
+          <button className={`icon-button rhythm-lab-button ${rhythmLabRunning ? "active" : ""}`} disabled={busy} title={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-label={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-pressed={rhythmLabRunning} onClick={onLaunchRhythmLab} type="button"><FlaskConical size={16} />Rhythm-Lab</button>
+          <button className={`icon-button audio-dedup-button ${audioDedupRunning ? "active" : ""}`} disabled={audioDedupDisabled} title="Find and review duplicates" aria-label="Find and review duplicates" onClick={onOpenAudioDedup} type="button"><CopyX size={16} />Audio Dedup</button>
         </div>
 
         <div className="stage-section-description">
           <span>Sonara</span>
-          <small>Основной анализ трека — темп, тональность, ритм и структура. Один запуск обработает отмеченные стадии и пропустит готовые результаты.</small>
+          <small>The main track analysis: tempo, key, rhythm and structure. One run processes the checked stages and skips finished results.</small>
         </div>
         <div className="stage-card sonara-stage">
           <div className="stage-actions">
@@ -243,32 +243,32 @@ export function LibraryPanel({
               count: analysisCounts.sonara,
               disabled: !hasTracks,
               action: {
-                title: "Сбросить SONARA",
+                title: "Reset SONARA",
                 onClick: () => onResetAnalysis("sonara"),
                 className: "sonara-reset-button",
               },
             })}
           </div>
-          <button className="stage-settings-button" title="Открыть параметры анализа SONARA" disabled={stagesDisabled} onClick={onOpenSonaraSettingsDialog} type="button"><Settings2 size={15} />Настройки анализа SONARA</button>
+          <button className="stage-settings-button" title="Open the SONARA analysis settings" disabled={stagesDisabled} onClick={onOpenSonaraSettingsDialog} type="button"><Settings2 size={15} />SONARA analysis settings</button>
         </div>
 
         <div className="stage-section-description">
-          <span>ML-модели</span>
-          <small>Выберите нужные способы анализа звучания.</small>
+          <span>ML models</span>
+          <small>Choose the ways to analyze the sound.</small>
         </div>
         <div className="stage-card ml-stage">
           <div className="stage-actions">{mlAnalysisModelOrder.map(modelRow)}</div>
-          <button className="stage-settings-button" title="Открыть параметры анализа ML-моделей" disabled={stagesDisabled} onClick={onOpenMLSettingsDialog} type="button"><Settings2 size={15} />Настройки анализа ML-моделей</button>
+          <button className="stage-settings-button" title="Open the ML model analysis settings" disabled={stagesDisabled} onClick={onOpenMLSettingsDialog} type="button"><Settings2 size={15} />ML model analysis settings</button>
         </div>
 
         <div className="worker-control analysis-limit" title={helpText.analyzeLimit}>
-          <span>Лимит треков</span>
+          <span>Track limit</span>
           <div className="stepper">
-            <button className="icon-button analysis-limit-decrement-button" title="Уменьшить лимит треков" aria-label="Уменьшить лимит треков" disabled={stagesDisabled || analysisLimit <= 0} onClick={() => onAnalysisLimitChange(Math.max(0, analysisLimit - 1))} type="button"><Minus size={15} /></button>
-            <input name="analysis-limit" type="number" min={0} max={100000} value={analysisLimit} aria-label="Лимит треков: 0 = все треки; применяется отдельно к каждой стадии анализа" onChange={(event) => onAnalysisLimitChange(Math.min(100000, Math.max(0, Number(event.target.value) || 0)))} />
-            <button className="icon-button analysis-limit-increment-button" title="Увеличить лимит треков" aria-label="Увеличить лимит треков" disabled={stagesDisabled || analysisLimit >= 100000} onClick={() => onAnalysisLimitChange(Math.min(100000, analysisLimit + 1))} type="button"><Plus size={15} /></button>
+            <button className="icon-button analysis-limit-decrement-button" title="Decrease the track limit" aria-label="Decrease the track limit" disabled={stagesDisabled || analysisLimit <= 0} onClick={() => onAnalysisLimitChange(Math.max(0, analysisLimit - 1))} type="button"><Minus size={15} /></button>
+            <input name="analysis-limit" type="number" min={0} max={100000} value={analysisLimit} aria-label="Track limit: 0 = all tracks; applied separately to each analysis stage" onChange={(event) => onAnalysisLimitChange(Math.min(100000, Math.max(0, Number(event.target.value) || 0)))} />
+            <button className="icon-button analysis-limit-increment-button" title="Increase the track limit" aria-label="Increase the track limit" disabled={stagesDisabled || analysisLimit >= 100000} onClick={() => onAnalysisLimitChange(Math.min(100000, analysisLimit + 1))} type="button"><Plus size={15} /></button>
           </div>
-          <small>0 = все треки; применяется отдельно к каждой стадии анализа</small>
+          <small>0 = all tracks; applied separately to each analysis stage</small>
         </div>
       </div>
 
@@ -279,13 +279,13 @@ export function LibraryPanel({
       )}
       <button
         className="stage-start-button"
-        title="Запустить отмеченную стадию"
+        title="Run the checked stage"
         disabled={startDisabled}
         onClick={onStart}
         type="button"
       >
         <Zap size={18} />
-        Старт
+        Start
       </button>
     </aside>
   );

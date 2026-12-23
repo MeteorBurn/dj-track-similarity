@@ -44,11 +44,11 @@ export function useClusterMap({ databaseIdentity, catalogRemoval, model, layerSt
   const [open, setOpen] = useState(false);
   const current = entry?.key === key ? entry : null;
   const reason = !databaseIdentity
-    ? "Сначала откройте библиотеку."
+    ? "Open a library first."
     : model === "sonara"
-      ? "Карте нужна модель с эмбеддингами: MAEST, MERT-v2, SHEETSAGE-v2, MuQ, MuQ-MuLan или CLAP."
+      ? "The map needs a model with embeddings: MAEST, MERT-v2, SHEETSAGE-v2, MuQ, MuQ-MuLan or CLAP."
       : !seedTracks.length
-        ? "Добавьте референс, чтобы построить карту его выдачи."
+        ? "Add a reference to build a map of its results."
         : "";
   // The body `handleEmbeddingSearch` posts to /api/search, so the map shows that exact search.
   const request: EmbeddingSearchPayload | null = reason
@@ -127,16 +127,16 @@ function responseMismatch(response: ClusterMapResponse, payload: EmbeddingSearch
     || !Array.isArray(response.facets) || !Array.isArray(response.descriptors)
     || !Array.isArray(response.points)
     || response.points.some((point) => !point.evidence || !Array.isArray(point.evidence.contribution) || !Array.isArray(point.values))) {
-    return "Сервер использует прежний формат карты. Перезапустите приложение через run_server.cmd.";
+    return "The server uses an older map format. Restart the app with run_server.cmd.";
   }
   if (!seedCatalogs.every((catalog) => catalog === response.catalog_uuid)) {
-    return "Карта пришла для другой библиотеки. Обновите библиотеку и постройте карту заново.";
+    return "The map came back for a different library. Refresh the library and build the map again.";
   }
   if (response.analysis_family !== payload.analysis_family) {
-    return "Карта пришла для другой модели. Постройте карту заново.";
+    return "The map came back for a different model. Build the map again.";
   }
   if (payload.layer != null && (response.layer !== payload.layer || (response.blend_layer ?? null) !== (payload.blend_layer ?? null))) {
-    return `Карта пришла не для слоя L${payload.layer}${payload.blend_layer != null ? `+L${payload.blend_layer}` : ""}. Постройте карту заново.`;
+    return `The map did not come back for layer L${payload.layer}${payload.blend_layer != null ? `+L${payload.blend_layer}` : ""}. Build the map again.`;
   }
   return "";
 }

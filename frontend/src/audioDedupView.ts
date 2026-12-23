@@ -52,157 +52,42 @@ function isEmptyReason(reason: string) {
   return emptyReasonPatterns.some((pattern) => pattern.test(reason));
 }
 
-/** The comparator keys as the kept copy states them. */
-const keeperKeyStatements: Record<string, string> = {
-  "measured bandwidth": "Самый широкий в группе измеренный спектр",
-  bitrate: "Самый высокий в группе битрейт",
-  "bit depth": "Самая высокая в группе разрядность",
-  "sample rate": "Самая высокая в группе частота",
-  "true peak": "Лучший в группе пик",
-  "dynamic range": "Самый широкий в группе динамический диапазон",
-  "loudness range": "Самый широкий в группе разброс громкости",
-  format: "Лучший в группе формат",
-  // Reports written before the key was renamed still say "format rank", and a
-  // scan takes the better part of an hour, so their sentence keeps its wording.
-  "format rank": "Лучший в группе ранг формата",
-  "file size": "Самый большой в группе файл",
-  "tag completeness": "Лучшая в группе полнота тегов",
-  "dj tags": "Лучшие в группе DJ-теги"
-};
-
-/** Word values inside those comparisons; numbers with units pass through. */
-const keeperValueWords: Record<string, string> = {
-  "full band": "полный спектр",
-  "suspected transcode": "похоже на транскод",
-  lossless: "без потерь",
-  lossy: "с потерями",
-  unmeasured: "не измерен",
-  "not measured": "не измерена",
-  none: "нет тегов"
-};
-
-function keeperValueText(value: string) {
-  const known = keeperValueWords[value.toLowerCase()];
-  if (known) return known;
-  const fields = value.match(/^(\d+) fields?$/i);
-  if (fields) return fields[1];
-  const kilohertz = value.match(/^([\d.]+) kHz$/i);
-  return kilohertz ? `${kilohertz[1]} кГц` : value;
-}
-
-/** Loudness facts the report names when a group may hold two masters. */
-const masterFactLabels: Record<string, string> = {
-  "integrated loudness": "интегральная громкость",
-  "dynamic range": "динамический диапазон",
-  "loudness range": "разброс громкости"
-};
-
 /**
- * Russian wording for the report's own English sentences.
+ * Screen wording for the report sentences that read badly as written.
  *
- * The JSON, XLSX and log artifacts stay English because they are the record the
- * CLI writes and reads; only the screen is translated. An unrecognised sentence
- * is passed through untouched rather than dropped: showing the original beats
- * hiding evidence nobody translated yet.
+ * The report states its reasons in English, so every other sentence is shown as
+ * it stands, only capitalised.
  */
-const reasonTranslations: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
-  [
-    /^No spectral transcode warning$/i,
-    () => "Измеренный спектр не вызвал подозрения на транскод"
-  ],
-  [
-    /^Spectral verdict available; another copy could not be assessed$/i,
-    () => "Спектр оценён; для другой копии оценка недоступна"
-  ],
-  [
-    /^spectral comparison is incomplete: at least one copy could not be assessed$/i,
-    () => "Сравнение спектров неполное: не все копии удалось оценить"
-  ],
-  [
-    // Stated on the kept copy, and only where the technical lines read alike:
-    // where they differ, the reviewer already sees the difference.
-    /^Best (.+?) in group: (.+)$/i,
-    (m) =>
-      `${keeperKeyStatements[m[1].toLowerCase()] ?? m[1]}: ${keeperValueText(m[2])}`
-  ],
+const reasonWording: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
   [
     // The key behind this line is the transcode flag, not the band: it wins when
     // this copy is unflagged and every other one is flagged. The kept copy can
     // still end at a 320-class wall, so the wording claims no full band.
     /^Full-band spectrum in group$/i,
-    () => "Не помечена как фейк-битрейт, в отличие от других копий"
+    () => "Not flagged as fake bitrate, unlike the other copies"
   ],
-  [/^Lossless in group$/i, () => "Единственная копия без потерь"],
-  [
-    /^Every compared fact ties; newest file in group$/i,
-    () => "Все признаки совпали — самая свежая копия"
-  ],
-  [
-    /^Every compared fact ties; scanned first in group$/i,
-    () => "Все признаки совпали — отсканирована первой"
-  ],
-  [
-    // The extension names a container, not the codec inside it, so neither the
-    // lossless class nor the format preference can be proven for this group.
-    /^codec is not stored for ambiguous container\(s\): (.+); lossless\/lossy quality class cannot be proven from extension$/i,
-    (m) =>
-      `Кодек не записан для неоднозначных контейнеров: ${m[1]}`
-      + " — по расширению нельзя доказать, lossless это или lossy"
-  ],
-  [
-    /^mixed DSD\/non-DSD duplicate group: bit depth and sample rate are not directly comparable across encoding families$/i,
-    () =>
-      "В группе смешаны DSD и PCM: разрядность и частоту дискретизации"
-      + " нельзя сравнивать напрямую"
-  ],
-  [
-    // The group is one recording in more than one mastering. Which master to
-    // keep is the reviewer's taste, so the tool refuses to delete inside it.
-    /^possible different master: (.+) differs by ([\d.]+) (LU|dB)$/i,
-    (m) =>
-      `Возможно разные мастеринги: ${masterFactLabels[m[1].toLowerCase()] ?? m[1]}`
-      + ` расходится на ${m[2]} ${m[3]}`
-  ],
-  [
-    /^Best or tied-best audio format rank in group: (\d+)$/i,
-    (m) => `Лучший в группе ранг формата: ${m[1]}`
-  ],
+  [/^Lossless in group$/i, () => "The only lossless copy"],
   [
     /^Best or tied-best size-per-second quality proxy: ([\d.]+)$/i,
-    (m) => `Лучшее в группе соотношение размера к длительности: ≈${Math.round((Number(m[1]) * 8) / 1000)} kbps`
-  ],
-  [
-    /^Best or tied-best metadata completeness: (\d+) fields?$/i,
-    (m) => `Лучшая в группе полнота тегов: ${m[1]}`
-  ],
-  [
-    // The copy reached the keeper only through another copy, so the reviewer,
-    // not the chain, decides whether it is the same recording.
-    /^no direct fingerprint match with the keeper$/i,
-    () => "Нет прямого совпадения отпечатков с сохраняемой копией"
+    (m) => `Best size-to-duration ratio in group: ≈${Math.round((Number(m[1]) * 8) / 1000)} kbps`
   ],
   [
     /^candidate spectrum looks transcoded \((.+)\)$/i,
-    (m) => `Спектр копии похож на транскод (${spectralNoteText(m[1])})`
+    (m) => `The copy’s spectrum looks transcoded (${spectralNoteText(m[1])})`
   ],
   [
     /^candidate spectrum looks transcoded \((.+)\); the keeper holds the wider band$/i,
     (m) =>
-      `Спектр копии похож на транскод (${spectralNoteText(m[1])}) — у сохраняемой полоса шире`
-  ],
-  [
-    /^ambiguous chain: not every copy matched the keeper's fingerprint directly$/i,
-    () => "Неоднозначная цепочка: не каждая копия совпала с отпечатком сохраняемой напрямую"
-  ],
-  [/^every remaining copy is a suspected transcode; verify spectra by ear$/i, () => "Все оставшиеся копии похожи на фейк-битрейт — сверьте спектры на слух"]
+      `The copy’s spectrum looks transcoded (${spectralNoteText(m[1])}); the keeper has the wider band`
+  ]
 ];
 
-export function translateReason(reason: string) {
-  for (const [pattern, render] of reasonTranslations) {
+export function reasonText(reason: string) {
+  for (const [pattern, render] of reasonWording) {
     const match = reason.match(pattern);
     if (match) return render(match);
   }
-  return reason;
+  return reason.charAt(0).toUpperCase() + reason.slice(1);
 }
 
 /**
@@ -216,11 +101,11 @@ export function groupFingerprintLine(group: AudioDedupGroup): string | null {
   if (fingerprint === null) return null;
   // A clamped score reaches 1 only on an identical fingerprint, which is the
   // one verdict the tool can state outright instead of hedging.
-  if (fingerprint >= 1) return `Отпечатки совпали полностью (${formatSimilarity(fingerprint)}).`;
+  if (fingerprint >= 1) return `Fingerprints match completely (${formatSimilarity(fingerprint)}).`;
   return fingerprint >= 0.9
-    ? `Отпечатки совпали почти полностью (${formatSimilarity(fingerprint)}).`
-    : `Отпечатки совпали лишь частично (${formatSimilarity(fingerprint)})`
-      + " — так бывает у винил-рипа против цифры и у ремастеров.";
+    ? `Fingerprints match almost completely (${formatSimilarity(fingerprint)}).`
+    : `Fingerprints match only partly (${formatSimilarity(fingerprint)})`
+      + ", as with a vinyl rip against a digital copy, or a remaster.";
 }
 
 function normalizeReason(reason: string) {
@@ -247,7 +132,7 @@ export function copyDetailReasons(file: AudioDedupFile, groupReasons: string[] =
     const key = reason.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    reasons.push(translateReason(reason));
+    reasons.push(reasonText(reason));
   }
   return reasons;
 }
@@ -257,7 +142,7 @@ export function groupReviewReasons(group: AudioDedupGroup): string[] {
   return group.review_reasons
     .map(normalizeReason)
     .filter((reason) => reason && !isEmptyReason(reason))
-    .map(translateReason);
+    .map(reasonText);
 }
 
 export function selectedTrackIds(selection: DedupSelection, groupId: number): number[] {
@@ -379,14 +264,14 @@ export function buildDeleteRequest(
     .map(([groupId, trackIds]) => ({ group_id: Number(groupId), track_ids: trackIds }))
     .filter((entry) => entry.track_ids.length > 0)
     .sort((left, right) => left.group_id - right.group_id);
-  if (selections.length === 0) return { ok: false, error: "Не выбрано ни одного файла" };
+  if (selections.length === 0) return { ok: false, error: "No files are selected" };
   const loaded = new Map(groups.map((group) => [group.group_id, group]));
   for (const entry of selections) {
     const group = loaded.get(entry.group_id);
     if (group && !groupSurvivesSelection(group, entry.track_ids)) {
       return {
         ok: false,
-        error: `Группа ${entry.group_id}: нельзя удалить все копии, оставьте хотя бы одну`
+        error: `Group ${entry.group_id}: you cannot delete every copy, keep at least one`
       };
     }
   }
@@ -401,26 +286,14 @@ export function buildDeleteRequest(
   };
 }
 
-/**
- * The Russian count form for a number: 1 копия, 2 копии, 5 копий.
- *
- * The screen states these counts next to the delete control, so a single
- * hard-coded form read as broken next to the one number the reviewer checks
- * before erasing audio. The caller supplies the three forms because the case
- * differs between "2 копии в группе" and "удалить 2 копии".
- */
-export function pluralRu(count: number, one: string, few: string, many: string) {
-  const tail = Math.abs(count) % 100;
-  if (tail >= 11 && tail <= 14) return many;
-  const last = tail % 10;
-  if (last === 1) return one;
-  if (last >= 2 && last <= 4) return few;
-  return many;
+/** The English count form for a number: 1 copy, 2 copies. */
+export function plural(count: number, one: string, many: string) {
+  return count === 1 ? one : many;
 }
 
-/** "копия / копии / копий" in the nominative, the form every count line uses. */
+/** "copy / copies", the form every count line uses. */
 export function copiesWord(count: number) {
-  return pluralRu(count, "копия", "копии", "копий");
+  return plural(count, "copy", "copies");
 }
 
 export function formatBytes(bytes: number) {
@@ -482,7 +355,7 @@ export function formatSimilarity(score: number | null) {
 
 export function formatCutoff(hz: number | null) {
   if (hz === null || !Number.isFinite(hz)) return "—";
-  return `${(hz / 1000).toFixed(1)} кГц`;
+  return `${(hz / 1000).toFixed(1)} kHz`;
 }
 
 /**
@@ -580,47 +453,6 @@ export function copyDirectory(path: string) {
 }
 
 /**
- * The scan reports its progress in the engine's own English. The review is
- * Russian, and the counter in the section title is the one place a long run
- * speaks to the reviewer, so the step and the finished state are translated
- * here rather than renamed in the engine.
- */
-const scanStepTranslations: Record<string, string> = {
-  "Reading database": "чтение базы",
-  "Loading scoped tracks": "загрузка треков",
-  "Matching SONARA fingerprints": "сверка отпечатков",
-  "Loading saved SONARA fingerprint sketches": "загрузка отпечатков",
-  "Verifying SONARA fingerprint candidates": "проверка кандидатов",
-  "Searching duplicate pairs": "поиск пар",
-  "Building duplicate groups": "сборка групп",
-  "No fingerprint duplicates": "дубликатов нет",
-  "Analyzing spectra of duplicate-group files": "анализ спектра",
-  "Writing reports": "запись отчёта",
-  "Reports written": "отчёт записан"
-};
-
-const scanStateTranslations: Record<string, string> = {
-  queued: "в очереди",
-  running: "идёт поиск",
-  completed: "готово",
-  cancelled: "остановлено",
-  failed: "ошибка"
-};
-
-export function scanStepLabel(step: string) {
-  const known = scanStepTranslations[step];
-  if (known) return known;
-  // The one step that carries its own number: "Loaded 63220 scoped tracks".
-  const loaded = step.match(/^Loaded (\d+) scoped tracks$/);
-  if (loaded) return `загружено треков: ${loaded[1]}`;
-  return step;
-}
-
-export function scanStateLabel(state: string) {
-  return scanStateTranslations[state] ?? state;
-}
-
-/**
  * The stages a run walks, in order, grouped by the steps the engine reports.
  *
  * Each step counts from zero, so the bar only ever shows the step in flight and
@@ -664,22 +496,15 @@ export function scanStagePosition(
   return index < 0 ? null : { index: index + 1, total: stages.length };
 }
 
-/**
- * Why a reported copy no longer matches the library, in Russian.
- *
- * The report keeps the engine's English because it is the record the CLI
- * writes; the screen says it in the language of the review.
- */
-const staleReasonTranslations: Record<string, string> = {
-  "track is no longer in the library": "трека больше нет в базе",
-  "report identity is stale": "идентичность трека изменилась после отчёта",
-  "report file facts are missing": "в отчёте нет фактов файла",
-  "report file facts are stale": "файл изменился после отчёта",
-  "file is missing on disk": "файла нет на диске"
+/** Clearer wording for the engine's reasons why a reported copy no longer matches. */
+const staleReasonWording: Record<string, string> = {
+  "report identity is stale": "the track’s identity changed after the report",
+  "report file facts are missing": "the report has no facts about this file",
+  "report file facts are stale": "the file changed after the report"
 };
 
 export function staleReasonLabel(reason: string) {
-  return staleReasonTranslations[reason] ?? reason;
+  return staleReasonWording[reason] ?? reason;
 }
 
 /** The copy that survives leads the group, whatever order the report kept. */
@@ -708,23 +533,16 @@ export function fileQualityLine(file: AudioDedupFile) {
   if (file.dynamic_range_db !== null) parts.push(`DR ${file.dynamic_range_db.toFixed(1)} dB`);
   if (file.loudness_range_lu !== null) parts.push(`LRA ${file.loudness_range_lu.toFixed(1)} LU`);
   if (file.true_peak_dbtp !== null) parts.push(`TP ${file.true_peak_dbtp.toFixed(1)} dBTP`);
-  if (file.metadata_completeness !== null) parts.push(`теги ${file.metadata_completeness}`);
+  if (file.metadata_completeness !== null) parts.push(`tags ${file.metadata_completeness}`);
   if (file.bpm !== null) parts.push(`${Math.round(file.bpm)} BPM`);
   if (file.musical_key) parts.push(file.musical_key);
   return parts.join(" · ");
 }
 
-/** Why a copy carries no spectral measurement, in Russian. */
-const spectralSkipTranslations: Record<string, string> = {
-  "ffmpeg unavailable": "ffmpeg не найден",
-  "track not loaded": "трек не загружен",
-  "file not reachable": "файл недоступен",
-  "unknown sample rate": "частота дискретизации неизвестна",
-  "decode failed": "не удалось декодировать",
-  "decoded segment too short": "фрагмент слишком короткий",
-  "decoded segment is silent or invalid": "тишина или битые данные",
-  "reference band missing": "нет опорной полосы 1–8 кГц",
-  "no band above floor": "сигнал ниже порога"
+/** Clearer wording for the detector's reasons why a copy has no measurement. */
+const spectralSkipWording: Record<string, string> = {
+  "reference band missing": "no 1–8 kHz reference band",
+  "no band above floor": "signal below the threshold"
 };
 
 /** The detector's bitrate class as the screen prints it: "~160 kbps", "≤112 kbps". */
@@ -733,7 +551,7 @@ function bitrateClassText(label: string) {
 }
 
 /**
- * The detector's English note as the short Russian phrase the screen carries.
+ * The detector's English note as the short phrase the screen carries.
  *
  * It words the reason a copy went unmeasured and the note a candidate's review
  * reason quotes; the chip states the copy's cutoff itself, so the frequency
@@ -746,7 +564,7 @@ function bitrateClassText(label: string) {
  * "~320 kbps" next to a WAV's 1411 kbps read as a contradiction.
  */
 export function spectralNoteText(note: string) {
-  const skipped = spectralSkipTranslations[note];
+  const skipped = spectralSkipWording[note];
   if (skipped) return skipped;
   const declared = note.match(/^(.*), (matches|below) declared (\d+) kbps$/i);
   const shape = declared ? declared[1] : note;
@@ -754,17 +572,17 @@ export function spectralNoteText(note: string) {
   let relation = "";
   if (declared) {
     relation = matches
-      ? `соответствует заявленным ${declared[3]} kbps`
-      : `ниже заявленных ${declared[3]} kbps`;
+      ? `matches the declared ${declared[3]} kbps`
+      : `below the declared ${declared[3]} kbps`;
   }
   const wall = shape.match(/^brickwall at [\d.]+ kHz(?: \((.+) class\))?$/i);
   // A lossy copy walled where its own bitrate puts the wall is the encoder at
   // work, so the match is the whole statement.
   if (wall && matches) return relation;
   let base: string | null = null;
-  if (/^full band$/i.test(shape)) base = "полная полоса";
-  else if (/^rolls off near [\d.]+ kHz$/i.test(shape)) base = "плавный спад";
-  else if (wall) base = wall[1] ? `стена как у MP3 ${bitrateClassText(wall[1])}` : "стена";
+  if (/^full band$/i.test(shape)) base = "full band";
+  else if (/^rolls off near [\d.]+ kHz$/i.test(shape)) base = "gradual roll-off";
+  else if (wall) base = wall[1] ? `wall like MP3 ${bitrateClassText(wall[1])}` : "wall";
   if (base === null) return note;
   return relation ? `${base}, ${relation}` : base;
 }
@@ -815,15 +633,15 @@ export function fileSpectralBadge(
 ): DedupSpectralBadge {
   const note = file.spectral_note ?? "";
   if (file.spectral_cutoff_hz === null) {
-    return { text: note ? spectralNoteText(note) : "спектр не проверен", tone: "muted" };
+    return { text: note ? spectralNoteText(note) : "spectrum not checked", tone: "muted" };
   }
-  const band = `до ${formatCutoff(file.spectral_cutoff_hz)}`;
+  const band = `up to ${formatCutoff(file.spectral_cutoff_hz)}`;
   // Older saved reports carry a source-rate inference. Keep it visibly uncertain
   // and never substitute it for the file's sample rate.
   const sourceRateHz = reportedSourceRateHz(file);
   if (sourceRateHz !== null) {
     return {
-      text: `возможный апсемпл · ${band}`,
+      text: `possible upsampling · ${band}`,
       tone: "warn",
       kind: "upsampled"
     };
@@ -835,7 +653,7 @@ export function fileSpectralBadge(
     // tells a re-encode at a higher rate from lossy audio in a lossless container.
     const recompressed = /below declared/i.test(note);
     return {
-      text: `${recompressed ? "возможно пережат" : "похож на транскод"}${source ? ` (${source})` : ""} · ${band}`,
+      text: `${recompressed ? "possibly re-encoded" : "looks transcoded"}${source ? ` (${source})` : ""} · ${band}`,
       tone: "warn",
       kind: recompressed ? "recompressed" : "transcoded"
     };
@@ -843,28 +661,28 @@ export function fileSpectralBadge(
   // A lossy copy walled where its own bitrate puts the wall is the encoder at
   // work, and its gap to a lossless copy is expected, so the match is all it says.
   const matching = note.match(/matches declared (\d+) kbps/i);
-  if (matching) return { text: `полоса соответствует ${matching[1]} kbps · ${band}`, tone: "ok" };
+  if (matching) return { text: `band matches ${matching[1]} kbps · ${band}`, tone: "ok" };
   if (/codec quality class unknown/i.test(note)) {
-    return { text: `тип сжатия не определён · ${band}`, tone: "muted" };
+    return { text: `compression type unknown · ${band}`, tone: "muted" };
   }
   if (file.suspected_transcode === null) {
-    return { text: `оценка пережатия недоступна · ${band}`, tone: "muted" };
+    return { text: `re-encoding could not be assessed · ${band}`, tone: "muted" };
   }
   if (/^brickwall /i.test(note) && file.spectral_cutoff_hz < SPECTRAL_ALLOWED_CUTOFF_HZ) {
-    return { text: `похоже на MP3${source ? ` ${source}` : ""} · ${band}`, tone: "ok", kind: "wall" };
+    return { text: `looks like MP3${source ? ` ${source}` : ""} · ${band}`, tone: "ok", kind: "wall" };
   }
   const shortfall = bestCutoffHz === null ? 0 : bestCutoffHz - file.spectral_cutoff_hz;
   if (shortfall >= SPECTRAL_SHORTFALL_MIN_HZ) {
-    return { text: `−${formatCutoff(shortfall)} к лучшей копии · ${band}`, tone: "ok" };
+    return { text: `−${formatCutoff(shortfall)} vs the best copy · ${band}`, tone: "ok" };
   }
-  return { text: `в норме · ${band}`, tone: "ok", kind: "clean" };
+  return { text: `normal · ${band}`, tone: "ok", kind: "clean" };
 }
 
 export const dedupConfidenceOptions = ["high", "medium", "review"] as const;
 
 export function confidenceLabel(confidence: string) {
-  if (confidence === "high") return "высокая";
-  if (confidence === "medium") return "средняя";
-  if (confidence === "review") return "ручная";
+  if (confidence === "high") return "high";
+  if (confidence === "medium") return "medium";
+  if (confidence === "review") return "manual";
   return confidence || "—";
 }

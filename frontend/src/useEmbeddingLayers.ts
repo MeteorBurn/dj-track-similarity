@@ -35,7 +35,7 @@ export function useEmbeddingLayers(family: SeedSearchModel, databasePath: string
     const current = () => !controller.signal.aborted && identityRef.current === identity;
     void api.embeddingLayers(layeredFamily, { signal: controller.signal }).then(data => {
       if (!current()) return;
-      if (data.catalog_uuid !== catalogUuid) throw new Error("Список слоёв относится к другой базе. Обновите библиотеку.");
+      if (data.catalog_uuid !== catalogUuid) throw new Error("This list of layers belongs to another database. Refresh the library.");
       setResult({ identity, data });
       setSelection(chosen => chosen.identity === identity && chosen.layer !== null ? chosen : { identity, layer: data.default_layer, blendLayer: null });
     }).catch(cause => {

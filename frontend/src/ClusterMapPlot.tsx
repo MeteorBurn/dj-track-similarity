@@ -55,7 +55,7 @@ export function ClusterMapPlot({ response, facet, selectedTrackId, onSelect }: {
   return (
     <div className="cluster-map-plot-frame">
       <svg className="cluster-map-plot" viewBox={`${-MARGIN} 0 ${SIZE + 2 * MARGIN} ${SIZE}`} role="img"
-        aria-label={facet === null ? "Кандидаты вокруг референсов по итоговому расстоянию SONARA" : `Кандидаты по грани «${facets[facet].label}»`}>
+        aria-label={facet === null ? "Candidates around the references by total SONARA distance" : `Candidates by the “${facets[facet].label}” facet`}>
         <circle cx={CENTRE} cy={CENTRE} r={RADIUS} className="cluster-map-face" />
         {facets.map((item, index) => {
           const [x1, y1] = at(RADIUS, anchor(index) - half);
@@ -102,7 +102,7 @@ export function ClusterMapPlot({ response, facet, selectedTrackId, onSelect }: {
           const selected = point.track.track_id === selectedTrackId;
           return <path key={point.track.track_id} className="cluster-map-reference" d={star(x, y, 12)}
             data-selected={selected || undefined} role="button" tabIndex={0} aria-pressed={selected}
-            aria-label={`Референс: ${displayTrack(point.track)}`} onClick={() => onSelect(point.track.track_id)}
+            aria-label={`Reference: ${displayTrack(point.track)}`} onClick={() => onSelect(point.track.track_id)}
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(point.track.track_id); } }}
             onMouseEnter={() => setHover({ point, x, y })} onMouseLeave={() => setHover(null)} />;
         })}
@@ -117,9 +117,9 @@ function HoverCard({ response, point, x, y }: { response: ClusterMapResponse; po
   const left = x / SIZE > 0.6;
   return <div className="cluster-map-tooltip" role="tooltip"
     style={{ left: `${(x + MARGIN) / (SIZE + 2 * MARGIN) * 100}%`, top: `${y / SIZE * 100}%`, translate: left ? "calc(-100% - 14px) 10px" : "14px 10px" }}>
-    <span className="cluster-map-tooltip-name"><strong>{point.seed ? "★ референс" : `#${point.rank}`}</strong> {displayTrack(point.track)}</span>
-    <span className="cluster-map-tooltip-line">ближе к референсам {percent(point.evidence.percentile)} библиотеки · D {point.evidence.distance?.toFixed(2) ?? "—"}</span>
-    {point.seed ? null : <span className="cluster-map-tooltip-line">вклад: {top.map(([share, index]) => `${response.facets[index].label} ${Math.round(share * 100)}%`).join(", ")}</span>}
+    <span className="cluster-map-tooltip-name"><strong>{point.seed ? "★ reference" : `#${point.rank}`}</strong> {displayTrack(point.track)}</span>
+    <span className="cluster-map-tooltip-line">{percent(point.evidence.percentile)} of the library is closer to the references · D {point.evidence.distance?.toFixed(2) ?? "—"}</span>
+    {point.seed ? null : <span className="cluster-map-tooltip-line">contribution: {top.map(([share, index]) => `${response.facets[index].label} ${Math.round(share * 100)}%`).join(", ")}</span>}
   </div>;
 }
 

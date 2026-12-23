@@ -90,7 +90,7 @@ function FileCard({
       await api.revealTrackFile(file.track_id);
       setRevealError(null);
     } catch {
-      setRevealError("Не удалось открыть папку с файлом");
+      setRevealError("Could not open the containing folder");
     }
   }
 
@@ -98,7 +98,7 @@ function FileCard({
     <article className={className}>
       <header className="dedup-copy-head">
         <TrackPreviewButton className="dedup-play-button" track={file}
-          disabledReason={file.playable ? undefined : "Файл недоступен для прослушивания"}
+          disabledReason={file.playable ? undefined : "The file cannot be played"}
           playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
         <div className="dedup-copy-identity">
           <div className="dedup-copy-file-row">
@@ -107,8 +107,8 @@ function FileCard({
             </span>
             <button
               className="icon-button metadata-copy-value-button"
-              title={fileNameCopied ? "Скопировано" : "Скопировать имя файла"}
-              aria-label={`Скопировать имя файла: ${file.file_name}`}
+              title={fileNameCopied ? "Copied" : "Copy file name"}
+              aria-label={`Copy file name: ${file.file_name}`}
               onClick={() => void copyFileName()}
               type="button"
             >
@@ -123,7 +123,7 @@ function FileCard({
         </div>
         <span className={`dedup-role ${isKeeper ? "dedup-role-keep" : "dedup-role-copy"}`}>
           {isKeeper ? <Crown size={12} /> : null}
-          {isKeeper ? "оставить" : "копия"}
+          {isKeeper ? "keep" : "copy"}
         </span>
       </header>
 
@@ -133,8 +133,8 @@ function FileCard({
         </p>
         <button
           className="icon-button metadata-copy-value-button"
-          title={filePathCopied ? "Скопировано" : "Скопировать путь к файлу"}
-          aria-label={`Скопировать путь к файлу: ${file.path}`}
+          title={filePathCopied ? "Copied" : "Copy file path"}
+          aria-label={`Copy file path: ${file.path}`}
           onClick={() => void copyFilePath()}
           type="button"
         >
@@ -142,8 +142,8 @@ function FileCard({
         </button>
         <button
           className="icon-button metadata-copy-value-button"
-          title={revealError ?? "Открыть папку с файлом"}
-          aria-label={`Открыть папку с файлом: ${file.path}`}
+          title={revealError ?? "Open containing folder"}
+          aria-label={`Open containing folder: ${file.path}`}
           disabled={!file.playable || file.stale_reason === "report identity is stale"}
           onClick={() => void revealFileLocation()}
           type="button"
@@ -182,13 +182,13 @@ function FileCard({
       {file.stale && file.stale_reason ? (
         <p className="dedup-copy-stale-note">
           <AlertTriangle size={12} />
-          Отчёт устарел: {staleReasonLabel(file.stale_reason)}
+          Report is out of date: {staleReasonLabel(file.stale_reason)}
         </p>
       ) : null}
 
       {details.length > 0 ? (
         <div className="dedup-copy-details">
-          <span className="dedup-copy-details-title">Подробности</span>
+          <span className="dedup-copy-details-title">Details</span>
           <ul>
             {details.map((reason) => (
               <li key={reason}>{reason}</li>
@@ -202,11 +202,11 @@ function FileCard({
           className={`dedup-copy-action ${selected ? "selected" : ""}`}
           type="button"
           aria-pressed={selected}
-          title={selected ? "Оставить эту копию" : "Пометить копию на удаление"}
+          title={selected ? "Keep this copy" : "Mark this copy for deletion"}
           onClick={onToggle}
         >
           <Trash2 size={14} />
-          {selected ? "Помечена на удаление" : "Отметить на удаление"}
+          {selected ? "Marked for deletion" : "Mark for deletion"}
         </button>
       </footer>
     </article>
@@ -251,39 +251,39 @@ export function AudioDedupGroupCard({
         >
           {confidenceLabel(group.confidence)}
         </span>
-        <span className="dedup-chip dedup-chip-score" title="Точный матч отпечатков SONARA">
-          отпечаток {formatSimilarity(group.fingerprint_similarity)}
+        <span className="dedup-chip dedup-chip-score" title="Exact SONARA fingerprint match score">
+          fingerprint {formatSimilarity(group.fingerprint_similarity)}
         </span>
         {group.suspected_transcode_count > 0 ? (
           <span className="dedup-chip dedup-chip-warn">
             <AlertTriangle size={12} />
-            фейк-битрейт {group.suspected_transcode_count}
+            fake bitrate {group.suspected_transcode_count}
           </span>
         ) : null}
         {/* The outcome of the marks, where the marks are made: how many copies
             leave and how many stay. */}
         {outcome.marked > 0 ? (
           <span className="dedup-chip dedup-chip-outcome">
-            удалить {outcome.marked} · останется {outcome.surviving}
+            delete {outcome.marked} · keep {outcome.surviving}
           </span>
         ) : null}
         <div className="dedup-group-actions">
           <button
             className="dedup-ghost-button"
             type="button"
-            title="Пометить всё, кроме предложенной к сохранению копии"
+            title="Mark everything except the copy suggested to keep"
             onClick={() => onSetGroup(group.group_id, suggestedGroupSelection(group))}
           >
-            По рекомендации
+            As suggested
           </button>
           <button
             className="dedup-ghost-button"
             type="button"
-            title="Снять пометки в этой группе"
+            title="Clear the marks in this group"
             disabled={selectedTrackIds.length === 0}
             onClick={() => onSetGroup(group.group_id, [])}
           >
-            Снять
+            Clear
           </button>
         </div>
       </header>
@@ -302,7 +302,7 @@ export function AudioDedupGroupCard({
       {!survives ? (
         <p className="dedup-group-warning">
           <AlertTriangle size={13} />
-          Помечены все копии группы. Оставьте хотя бы одну — иначе удаление будет отклонено.
+          Every copy in the group is marked. Keep at least one, or the deletion will be refused.
         </p>
       ) : null}
 

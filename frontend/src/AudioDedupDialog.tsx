@@ -33,10 +33,8 @@ import {
   dedupConfidenceOptions,
   fingerprintBandText,
   formatBytes,
-  pluralRu,
+  plural,
   scanStagePosition,
-  scanStateLabel,
-  scanStepLabel,
   selectionSummary
 } from "./audioDedupView";
 import { useAudioDedup } from "./useAudioDedup";
@@ -55,11 +53,11 @@ function scanRunning(job: AudioDedupJobStatus) {
  * beside the stage it describes rather than beside the totals.
  */
 function scanStageText(job: AudioDedupJobStatus, progressPercent: number) {
-  if (!scanRunning(job)) return scanStateLabel(job.state);
+  if (!scanRunning(job)) return job.state;
   const parts: string[] = [];
   const stage = scanStagePosition(job);
-  if (stage) parts.push(`этап ${stage.index}/${stage.total}`);
-  parts.push(job.current_step ? scanStepLabel(job.current_step) : "подготовка");
+  if (stage) parts.push(`stage ${stage.index}/${stage.total}`);
+  parts.push(job.current_step || "preparing");
   // A step that counts nothing — reading the database, writing the report —
   // has no share to report, and 0% would read as a stalled one.
   if (job.total > 0) parts.push(`${Math.round(progressPercent)}%`);
@@ -75,16 +73,16 @@ function scanMetaText(
   const parts: string[] = [];
   if (scanRunning(job)) {
     if (job.total > 0) parts.push(`${job.processed}/${job.total}`);
-    if (elapsedSeconds != null) parts.push(`прошло ${formatEta(elapsedSeconds)}`);
-    if (etaSeconds != null) parts.push(`осталось ~${formatEta(etaSeconds)}`);
+    if (elapsedSeconds != null) parts.push(`${formatEta(elapsedSeconds)} elapsed`);
+    if (etaSeconds != null) parts.push(`~${formatEta(etaSeconds)} left`);
   } else {
     parts.push(
-      `${job.groups} ${pluralRu(job.groups, "группа", "группы", "групп")}`,
+      `${job.groups} ${plural(job.groups, "group", "groups")}`,
       // Every group member other than the suggested keeper: the tool deletes
       // none of them by itself, so this is the whole pile waiting for a decision.
-      `${job.duplicate_copies} ${copiesWord(job.duplicate_copies)} на разбор`
+      `${job.duplicate_copies} ${copiesWord(job.duplicate_copies)} to review`
     );
-    if (elapsedSeconds != null) parts.push(`заняло ${formatEta(elapsedSeconds)}`);
+    if (elapsedSeconds != null) parts.push(`took ${formatEta(elapsedSeconds)}`);
   }
   return parts.join(" · ");
 }
@@ -180,14 +178,14 @@ export function AudioDedupDialog({
   const appliedPathFilter = dedup.filters.pathContains.trim();
   const selectionText =
     `${summary.files} ${copiesWord(summary.files)}`
-    + ` в ${summary.groups} ${pluralRu(summary.groups, "группе", "группах", "группах")}`;
+    + ` in ${summary.groups} ${plural(summary.groups, "group", "groups")}`;
   // Which groups of the filtered report are on screen: the page the marks in
   // the list bar act on.
   const listedGroups = dedup.page?.filtered_groups ?? 0;
   const pageRangeText =
     listedGroups > 0
-      ? `Группы ${dedup.offset + 1}–${Math.min(dedup.offset + dedup.pageSize, listedGroups)}`
-        + ` из ${listedGroups}`
+      ? `Groups ${dedup.offset + 1}–${Math.min(dedup.offset + dedup.pageSize, listedGroups)}`
+        + ` of ${listedGroups}`
       : "";
 
   if (!open) return null;
@@ -213,12 +211,12 @@ export function AudioDedupDialog({
   function requestReportDelete() {
     if (!activeReport) return;
     requestConfirmation({
-      title: "Удалить отчёт?",
+      title: "Delete the report?",
       message:
         `${activeReport.generated_at.replace("T", " ")} · `
         + `${activeReport.group_count} `
-        + `${pluralRu(activeReport.group_count, "группа", "группы", "групп")}. `
-        + "Будут удалены файлы отчёта: JSON, XLSX и лог. Сами копии на диске останутся.",
+        + `${plural(activeReport.group_count, "group", "groups")}. `
+        + "The report files will be deleted: JSON, XLSX and log. The copies themselves stay on disk.",
       onConfirm: () => void dedup.deleteReport()
     });
   }
@@ -227,13 +225,13 @@ export function AudioDedupDialog({
     requestConfirmation({
       title:
         deletionMode === "trash"
-          ? "Удалить помеченные копии в корзину?"
-          : "Удалить помеченные копии безвозвратно?",
+          ? "Move the marked copies to the recycle bin?"
+          : "Delete the marked copies permanently?",
       message:
         `${selectionText} · ${formatBytes(summary.bytes)}. `
         + (deletionMode === "trash"
-          ? "Файлы уйдут в корзину, их строки будут удалены из базы."
-          : "Файлы будут стёрты с диска мимо корзины, их строки будут удалены из базы."),
+          ? "The files go to the recycle bin and their rows are deleted from the database."
+          : "The files are erased from disk, bypassing the recycle bin, and their rows are deleted from the database."),
       onConfirm: () => void runDelete()
     });
   }
@@ -241,10 +239,10 @@ export function AudioDedupDialog({
   async function runDelete() {
     const result = await dedup.deleteSelected(deletionMode);
     if (!result) return;
-    const target = deletionMode === "trash" ? "в корзину" : "безвозвратно";
-    const parts = [`Удалено ${target}: ${result.deleted_track_ids.length}`];
-    if (result.skipped.length > 0) parts.push(`пропущено ${result.skipped.length}`);
-    if (result.failed.length > 0) parts.push(`с ошибкой ${result.failed.length}`);
+    const target = deletionMode === "trash" ? "Moved to the recycle bin" : "Deleted permanently";
+    const parts = [`${target}: ${result.deleted_track_ids.length}`];
+    if (result.skipped.length > 0) parts.push(`${result.skipped.length} skipped`);
+    if (result.failed.length > 0) parts.push(`${result.failed.length} failed`);
     onDeleted(parts.join(", "), result.deleted_track_ids);
   }
 
@@ -261,17 +259,17 @@ export function AudioDedupDialog({
           <div className="dedup-title-copy">
             <h2 id="dedup-title">
               <CopyX size={18} />
-              Дубликаты
+              Duplicates
             </h2>
             <span>
-              Отчёт строится без изменений на диске. Удаление выполняется только по вашему выбору
-              и подтверждению.
+              Building a report changes nothing on disk. Copies are deleted only when you select them
+              and confirm.
             </span>
           </div>
           <button
             className="icon-button dedup-close-button"
-            title="Закрыть"
-            aria-label="Закрыть"
+            title="Close"
+            aria-label="Close"
             type="button"
             onClick={onClose}
           >
@@ -284,11 +282,11 @@ export function AudioDedupDialog({
             <section className="dedup-section">
               <div className="dedup-section-title">
                 <Search size={13} />
-                Поиск
+                Search
               </div>
               <div className="dedup-scan-grid">
                 <label className="dedup-control dedup-mode-control">
-                  <span>Режим</span>
+                  <span>Mode</span>
                   <select
                     name="dedup-search-mode"
                     value={displayedSearchMode}
@@ -316,7 +314,7 @@ export function AudioDedupDialog({
                     {displayedDetectFakeBitrate ? <Check size={11} strokeWidth={2.6} /> : null}
                   </span>
                   <AudioLines size={15} />
-                  Анализ спектрограммы
+                  Spectrogram analysis
                 </button>
                 {jobRunning ? (
                   <button
@@ -324,14 +322,14 @@ export function AudioDedupDialog({
                     type="button"
                     onClick={() => void dedup.cancelScan()}
                   >
-                    Остановить
+                    Stop
                   </button>
                 ) : (
                   <button
                     className="dedup-primary-button dedup-run-button"
                     type="button"
                     disabled={dedup.busy}
-                    title="Искать дубликаты по всей базе"
+                    title="Find duplicates across the whole database"
                     onClick={() =>
                       void dedup.startScan({
                         search_mode: searchMode,
@@ -340,7 +338,7 @@ export function AudioDedupDialog({
                     }
                   >
                     <Search size={15} />
-                    Искать дубликаты
+                    Find duplicates
                   </button>
                 )}
               </div>
@@ -352,7 +350,7 @@ export function AudioDedupDialog({
                 </p>
                 {displayedDetectFakeBitrate ? (
                   <p className="dedup-mode-description">
-                    <b>Анализ спектрограммы:</b> {audioDedupFakeBitrateDescription}
+                    <b>Spectrogram analysis:</b> {audioDedupFakeBitrateDescription}
                   </p>
                 ) : null}
               </div>
@@ -380,22 +378,22 @@ export function AudioDedupDialog({
             <section className="dedup-section">
               <div className="dedup-section-title">
                 <SlidersHorizontal size={13} />
-                Отчёт и фильтры
+                Report and filters
                 {activeReport ? (
                   <span className="dedup-section-counter">
                     {activeReport.group_count}{" "}
-                    {pluralRu(activeReport.group_count, "группа", "группы", "групп")} ·{" "}
-                    {activeReport.candidate_count} {copiesWord(activeReport.candidate_count)} на
-                    разбор
+                    {plural(activeReport.group_count, "group", "groups")} ·{" "}
+                    {activeReport.candidate_count} {copiesWord(activeReport.candidate_count)} to
+                    review
                     {activeReport.fake_bitrate_candidate_count > 0
-                      ? ` · фейк-битрейт ${activeReport.fake_bitrate_candidate_count}`
+                      ? ` · fake bitrate ${activeReport.fake_bitrate_candidate_count}`
                       : ""}
                   </span>
                 ) : null}
               </div>
               <div className="dedup-report-row">
                 <label className="dedup-control dedup-control-grow">
-                  <span>Отчёт</span>
+                  <span>Report</span>
                   <select
                     name="dedup-report"
                     value={dedup.reportId ?? ""}
@@ -403,14 +401,14 @@ export function AudioDedupDialog({
                     onChange={(event) => dedup.selectReport(event.target.value)}
                   >
                     {dedup.reports.length === 0 ? (
-                      <option value="">Отчётов пока нет — запустите поиск</option>
+                      <option value="">No reports yet, run a search</option>
                     ) : null}
                     {dedup.reports.map((report) => (
                       <option key={report.report_id} value={report.report_id}>
                         {report.generated_at.replace("T", " ")} ·{" "}
-                        {report.search_mode ? audioDedupModeLabel[report.search_mode] : "режим неизвестен"} ·{" "}
+                        {report.search_mode ? audioDedupModeLabel[report.search_mode] : "unknown mode"} ·{" "}
                         {report.group_count}{" "}
-                        {pluralRu(report.group_count, "группа", "группы", "групп")}
+                        {plural(report.group_count, "group", "groups")}
                       </option>
                     ))}
                   </select>
@@ -419,7 +417,7 @@ export function AudioDedupDialog({
                   <a
                     className="dedup-secondary-button dedup-xlsx-link"
                     href={api.audioDedupXlsxUrl(activeReport.report_id)}
-                    title="Скачать XLSX отчёта"
+                    title="Download the report as XLSX"
                   >
                     <FileSpreadsheet size={15} />
                     XLSX
@@ -431,8 +429,8 @@ export function AudioDedupDialog({
                     className="icon-button intent-remove"
                     type="button"
                     disabled={dedup.busy}
-                    title="Удалить отчёт"
-                    aria-label="Удалить отчёт"
+                    title="Delete the report"
+                    aria-label="Delete the report"
                     onClick={requestReportDelete}
                   >
                     <Trash2 size={15} />
@@ -441,7 +439,7 @@ export function AudioDedupDialog({
               </div>
               <div className="dedup-filter-row">
                 <label className="dedup-control">
-                  <span>Уверенность</span>
+                  <span>Confidence</span>
                   <select
                     name="dedup-confidence"
                     title={helpText.audioDedupConfidence}
@@ -454,7 +452,7 @@ export function AudioDedupDialog({
                       })
                     }
                   >
-                    <option value="">любая</option>
+                    <option value="">any</option>
                     {dedupConfidenceOptions.map((value) => (
                       <option key={value} value={value}>
                         {confidenceLabel(value)}
@@ -463,7 +461,7 @@ export function AudioDedupDialog({
                   </select>
                 </label>
                 <label className="dedup-control dedup-fingerprint-control">
-                  <span>Отпечаток</span>
+                  <span>Fingerprint</span>
                   <input
                     name="dedup-min-fingerprint"
                     title={helpText.audioDedupFingerprintFloor}
@@ -483,13 +481,13 @@ export function AudioDedupDialog({
                   />
                 </label>
                 <label className="dedup-control dedup-control-grow">
-                  <span>Корень папки</span>
+                  <span>Folder root</span>
                   <input
                     name="dedup-path-contains"
                     value={draftFilters.pathContains}
                     title={helpText.audioDedupPathFilter}
                     disabled={filtersDisabled}
-                    placeholder="Часть пути папки: Abstracted или M:\Volumes\Abstracted"
+                    placeholder="Part of the folder path: Abstracted or M:\Volumes\Abstracted"
                     onChange={(event) =>
                       setDraftFilters({ ...draftFilters, pathContains: event.target.value })
                     }
@@ -507,17 +505,17 @@ export function AudioDedupDialog({
                   disabled={filtersDisabled}
                   onClick={() => dedup.applyFilters(draftFilters)}
                 >
-                  Применить фильтр
+                  Apply filter
                 </button>
               </div>
               {/* What the applied filter caught, across the whole report rather
-                  than the page: the reach of «mp3» is worth seeing before
+                  than the page: the reach of "mp3" is worth seeing before
                   anything is marked. */}
               {appliedPathFilter && dedup.page ? (
                 <p className="dedup-filter-summary">
-                  Фильтр «{appliedPathFilter}»: {dedup.page.filtered_copies}{" "}
-                  {copiesWord(dedup.page.filtered_copies)} в {dedup.page.filtered_groups}{" "}
-                  {pluralRu(dedup.page.filtered_groups, "группе", "группах", "группах")}
+                  Filter “{appliedPathFilter}”: {dedup.page.filtered_copies}{" "}
+                  {copiesWord(dedup.page.filtered_copies)} in {dedup.page.filtered_groups}{" "}
+                  {plural(dedup.page.filtered_groups, "group", "groups")}
                 </p>
               ) : null}
             </section>
@@ -536,25 +534,25 @@ export function AudioDedupDialog({
                     disabled={!dedup.page || dedup.page.groups.length === 0}
                     onClick={dedup.selectSuggestedOnPage}
                   >
-                    Отметить кандидатов
+                    Mark candidates
                   </button>
                   <button
                     className="dedup-secondary-button"
                     type="button"
-                    title="Отметить на странице файлы с частью пути из поля «Корень папки», не меняя фильтр"
+                    title="Mark the files on this page whose path contains the “Folder root” text, without changing the filter"
                     disabled={pageSelectionDisabled || !draftFilters.pathContains.trim()}
                     onClick={() => dedup.markFolderOnPage(draftFilters.pathContains)}
                   >
-                    Отметить папку
+                    Mark folder
                   </button>
                   <button
                     className="dedup-secondary-button"
                     type="button"
-                    title="Поменять помеченные и непомеченные файлы на текущей странице"
+                    title="Swap marked and unmarked files on the current page"
                     disabled={pageSelectionDisabled}
                     onClick={dedup.invertSelectionOnPage}
                   >
-                    Инвертировать выбор
+                    Invert selection
                   </button>
                   <button
                     className="dedup-ghost-button"
@@ -562,14 +560,14 @@ export function AudioDedupDialog({
                     disabled={summary.files === 0}
                     onClick={dedup.clearSelection}
                   >
-                    Снять всё
+                    Clear all
                   </button>
                 </div>
                 <div className="dedup-paging">
                   {dedup.loadingGroups ? (
                     <span className="dedup-loading">
                       <Loader2 size={14} />
-                      Загрузка групп…
+                      Loading groups…
                     </span>
                   ) : pageRangeText ? (
                     <span>{pageRangeText}</span>
@@ -582,7 +580,7 @@ export function AudioDedupDialog({
                         disabled={dedup.offset === 0}
                         onClick={() => dedup.setOffset(Math.max(0, dedup.offset - dedup.pageSize))}
                       >
-                        Назад
+                        Back
                       </button>
                       <button
                         className="dedup-ghost-button"
@@ -590,7 +588,7 @@ export function AudioDedupDialog({
                         disabled={dedup.offset + dedup.pageSize >= dedup.page.filtered_groups}
                         onClick={() => dedup.setOffset(dedup.offset + dedup.pageSize)}
                       >
-                        Вперёд
+                        Forward
                       </button>
                     </>
                   ) : null}
@@ -608,13 +606,13 @@ export function AudioDedupDialog({
               {!dedup.loadingGroups && dedup.page && dedup.page.groups.length === 0 ? (
                 <p className="empty-state">
                   {dedup.page.total_groups === 0
-                    ? "В этом отчёте нет групп дубликатов."
-                    : "Под фильтры не попала ни одна группа."}
+                    ? "This report has no duplicate groups."
+                    : "No groups match the filters."}
                 </p>
               ) : null}
               {!dedup.loadingGroups && !dedup.page ? (
                 <p className="empty-state">
-                  Выберите отчёт или запустите поиск, чтобы начать разбор.
+                  Choose a report or run a search to start reviewing.
                 </p>
               ) : null}
               {dedup.page?.groups.map((group) => (
@@ -637,23 +635,23 @@ export function AudioDedupDialog({
           <div className="dedup-footer-summary">
             {summary.files > 0 ? (
               <>
-                <strong>{summary.files}</strong> {copiesWord(summary.files)} в {summary.groups}{" "}
-                {pluralRu(summary.groups, "группе", "группах", "группах")} ·{" "}
+                <strong>{summary.files}</strong> {copiesWord(summary.files)} in {summary.groups}{" "}
+                {plural(summary.groups, "group", "groups")} ·{" "}
                 {formatBytes(summary.bytes)}
               </>
             ) : (
-              <span className="dedup-footer-idle">Ничего не помечено на удаление</span>
+              <span className="dedup-footer-idle">Nothing is marked for deletion</span>
             )}
           </div>
           <label className="dedup-control">
-            <span>Куда</span>
+            <span>Destination</span>
             <select
               name="dedup-deletion-mode"
               value={deletionMode}
               onChange={(event) => setDeletionMode(event.target.value as AudioDedupDeletionMode)}
             >
-              <option value="trash">В корзину</option>
-              <option value="permanent">Безвозвратно</option>
+              <option value="trash">Recycle bin</option>
+              <option value="permanent">Permanent</option>
             </select>
           </label>
           <button
@@ -662,13 +660,13 @@ export function AudioDedupDialog({
             disabled={!canDelete}
             title={
               summary.files === 0
-                ? "Пометьте копии на удаление"
-                : `Удалить ${summary.files} ${pluralRu(summary.files, "копию", "копии", "копий")}`
+                ? "Mark copies for deletion"
+                : `Delete ${summary.files} ${copiesWord(summary.files)}`
             }
             onClick={requestDelete}
           >
             <Trash2 size={15} />
-            Удалить помеченное
+            Delete marked
           </button>
         </footer>
 

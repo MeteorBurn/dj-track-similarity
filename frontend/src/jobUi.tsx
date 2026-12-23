@@ -1,6 +1,6 @@
 import { AnalysisJobStatus, AnalysisModel, api, AudioDedupJobStatus, DatabaseOptimizationJobStatus, DatabaseValidationJobStatus, GenreTagJobStatus, ScanStats } from "./api";
 import { analysisModelDisplayLabel, audioAnalysisModelOrder } from "./analysisSelection";
-import { copiesWord, pluralRu, scanStateLabel, scanStepLabel } from "./audioDedupView";
+import { copiesWord, plural } from "./audioDedupView";
 import { basename, formatEta } from "./trackDisplay";
 
 const ACTIVE_JOB_STATES = ["queued", "running"] as const;
@@ -58,7 +58,7 @@ export function UnifiedLog({
   return (
     <section className={`log-panel ${className}`.trim()}>
       <div className="log-title">
-        <span>Лог</span>
+        <span>Log</span>
         <span>{mergedEvents.length}</span>
       </div>
       <div className="log-body">
@@ -165,7 +165,7 @@ export function cancelAnalysisJob(job: AnalysisJobStatus) {
 
 function ScanProcessStatus({ job }: { job: ScanStats | null }) {
   if (!job) {
-    return <div className="process-box">Сканирование не запущено</div>;
+    return <div className="process-box">No scan running</div>;
   }
   // A limited scan stops at its limit of added tracks, so that is the target.
   const total = job.limit && job.limit > 0 ? job.limit : job.total || 0;
@@ -186,11 +186,11 @@ function ScanProcessStatus({ job }: { job: ScanStats | null }) {
         <span>same {job.unchanged || 0}</span>
         {job.skipped ? <span>skip {job.skipped}</span> : null}
         <span>fail {job.failed || 0}</span>
-        <span>{job.workers || 1} поток</span>
+        <span>{job.workers || 1} {plural(job.workers || 1, "thread", "threads")}</span>
         <span>{percent}%</span>
       </div>
       {job.avg_seconds_per_track != null && <span className="analysis-muted">{job.avg_seconds_per_track.toFixed(2)} s/file{etaSeconds ? ` · ETA ${formatEta(etaSeconds)}` : ""}</span>}
-      {job.current_path && <span className="analysis-current">Сейчас: {basename(job.current_path)}</span>}
+      {job.current_path && <span className="analysis-current">Now: {basename(job.current_path)}</span>}
     </div>
   );
 }
@@ -199,16 +199,16 @@ function UnifiedEventList({ events }: { events: UnifiedLogEvent[] }) {
   return (
     <div className="process-log">
       <div className="process-log-title">
-        <span>События</span>
+        <span>Events</span>
         <span>{events.length}</span>
       </div>
       <div className="process-log-list">
         {events.length === 0 ? (
-          <span className="process-log-empty">Событий пока нет</span>
+          <span className="process-log-empty">No events yet</span>
         ) : (
           events.map((event) => (
             <div className={`process-log-row ${event.level}`} key={event.id}>
-              <time>{new Date(event.timeMs).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
+              <time>{new Date(event.timeMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
               <strong>{event.level}</strong>
               <span>[{sourceLabel(event.source)}]: {event.message}{event.detail ? ` · ${event.detail}` : ""}</span>
             </div>
@@ -230,7 +230,7 @@ function sourceLabel(source: string) {
 }
 
 function DatabaseValidationProcessStatus({ job }: { job: DatabaseValidationJobStatus | null }) {
-  if (!job) return <div className="process-box">Проверка БД не запущена</div>;
+  if (!job) return <div className="process-box">No database check running</div>;
   const percent = calculateProgressPercent(job.processed, job.total);
   const running = isJobActive(job.state);
   const etaSeconds = calculateEta(running, job.avg_seconds_per_track, job.total, job.processed);
@@ -247,10 +247,10 @@ function DatabaseValidationProcessStatus({ job }: { job: DatabaseValidationJobSt
         <span>ok {job.valid}</span>
         <span>warn {job.warned}</span>
         <span>fail {job.failed}</span>
-        <span>{job.checked} проверок</span>
+        <span>{job.checked} {plural(job.checked, "check", "checks")}</span>
       </div>
       {job.avg_seconds_per_track != null && <span className="analysis-muted">{job.avg_seconds_per_track.toFixed(3)} s/track{etaSeconds ? ` · ETA ${formatEta(etaSeconds)}` : ""}</span>}
-      {job.current_path ? <span className="analysis-current">Сейчас: {basename(job.current_path)}</span> : job.current_entity ? <span className="analysis-current">Сейчас: {job.current_entity}</span> : null}
+      {job.current_path ? <span className="analysis-current">Now: {basename(job.current_path)}</span> : job.current_entity ? <span className="analysis-current">Now: {job.current_entity}</span> : null}
       {shown.map((failure, index) => (
         <span className="analysis-error" key={`${failure.code}-${failure.track_id ?? index}`}>
           {failure.message}
@@ -258,31 +258,31 @@ function DatabaseValidationProcessStatus({ job }: { job: DatabaseValidationJobSt
           {failure.path ? ` · ${basename(failure.path)}` : ""}
         </span>
       ))}
-      {hidden > 0 && <span className="analysis-muted">…ещё {hidden}</span>}
+      {hidden > 0 && <span className="analysis-muted">…{hidden} more</span>}
     </div>
   );
 }
 
 const OPTIMIZATION_PHASE_LABELS: Record<string, string> = {
-  inspect: "Проверка целостности",
-  backup: "Резервная копия",
-  optimize: "VACUUM и ANALYZE",
-  verify: "Проверка после оптимизации"
+  inspect: "Integrity check",
+  backup: "Backup",
+  optimize: "VACUUM and ANALYZE",
+  verify: "Check after optimization"
 };
 
 export function formatMegabytes(bytes: number | null | undefined) {
-  return bytes == null ? "—" : `${(bytes / 1048576).toFixed(1)} МБ`;
+  return bytes == null ? "—" : `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
 export function optimizationPhaseLabel(job: DatabaseOptimizationJobStatus) {
-  if (job.state === "completed") return "Готово";
-  if (job.state === "failed") return "Ошибка";
-  if (job.state === "queued") return "В очереди";
-  return job.phase ? OPTIMIZATION_PHASE_LABELS[job.phase] ?? job.phase : "Запуск";
+  if (job.state === "completed") return "Done";
+  if (job.state === "failed") return "Error";
+  if (job.state === "queued") return "Queued";
+  return job.phase ? OPTIMIZATION_PHASE_LABELS[job.phase] ?? job.phase : "Starting";
 }
 
 function DatabaseOptimizationProcessStatus({ job }: { job: DatabaseOptimizationJobStatus | null }) {
-  if (!job) return <div className="process-box">Оптимизация БД не запущена</div>;
+  if (!job) return <div className="process-box">No database optimization running</div>;
   const running = isJobActive(job.state);
   return (
     <div className="process-box">
@@ -292,14 +292,14 @@ function DatabaseOptimizationProcessStatus({ job }: { job: DatabaseOptimizationJ
       </div>
       <progress max={job.phase_count || 1} value={job.phase_index} />
       <div className="process-grid">
-        <span>до {formatMegabytes(job.size_before)}</span>
-        <span>после {formatMegabytes(job.size_after)}</span>
-        <span>{job.files.length ? `бэкапов ${job.files.length}` : running ? "бэкап ещё не создан" : "бэкапов нет"}</span>
+        <span>before {formatMegabytes(job.size_before)}</span>
+        <span>after {formatMegabytes(job.size_after)}</span>
+        <span>{job.files.length ? `${job.files.length} ${plural(job.files.length, "backup", "backups")}` : running ? "backup not created yet" : "no backups"}</span>
       </div>
-      {running && <span className="analysis-current">Сейчас: {optimizationPhaseLabel(job)}</span>}
+      {running && <span className="analysis-current">Now: {optimizationPhaseLabel(job)}</span>}
       {job.files.map((file) => (
         <span className="analysis-muted" key={file.role}>
-          {file.role}: {file.backup_path ? basename(file.backup_path) : "проверено, бэкап удалён"}{file.checkpoint === "incomplete" ? " · checkpoint не завершён" : ""}
+          {file.role}: {file.backup_path ? basename(file.backup_path) : "checked, backup deleted"}{file.checkpoint === "incomplete" ? " · checkpoint incomplete" : ""}
         </span>
       ))}
       {job.error && <span className="analysis-error">{job.error}</span>}
@@ -308,7 +308,7 @@ function DatabaseOptimizationProcessStatus({ job }: { job: DatabaseOptimizationJ
 }
 
 export function scanSummary(job: ScanStats) {
-  return `+${job.added || 0} · обновлено ${job.updated || 0} · без изменений ${job.unchanged || 0} · ошибок ${job.failed || 0}`;
+  return `+${job.added || 0} · updated ${job.updated || 0} · unchanged ${job.unchanged || 0} · errors ${job.failed || 0}`;
 }
 
 export function stageIndicatorLabel(
@@ -318,14 +318,14 @@ export function stageIndicatorLabel(
   databaseOptimizationJob?: DatabaseOptimizationJobStatus | null,
   audioDedupJob?: AudioDedupJobStatus | null,
 ) {
-  if (databaseOptimizationJob && ["queued", "running"].includes(databaseOptimizationJob.state)) return "Идет оптимизация БД";
-  if (scanJob?.state && ["queued", "running"].includes(scanJob.state)) return "Идет сканирование";
-  if (analysisJob?.state === "running" && analysisJob.phase === "warmup") return "Прогрев моделей";
-  if (analysisJob && ["queued", "running"].includes(analysisJob.state)) return "Идет анализ";
-  if (genreTagJob && ["queued", "running"].includes(genreTagJob.state)) return "Идет запись жанров";
-  if (audioDedupJob && ["queued", "running"].includes(audioDedupJob.state)) return "Идет поиск дубликатов";
-  if (scanJob?.state === "cancelled" || analysisJob?.state === "cancelled" || genreTagJob?.state === "cancelled" || audioDedupJob?.state === "cancelled") return "Этап остановлен";
-  return "Процесс не запущен";
+  if (databaseOptimizationJob && ["queued", "running"].includes(databaseOptimizationJob.state)) return "Optimizing database";
+  if (scanJob?.state && ["queued", "running"].includes(scanJob.state)) return "Scanning";
+  if (analysisJob?.state === "running" && analysisJob.phase === "warmup") return "Warming up models";
+  if (analysisJob && ["queued", "running"].includes(analysisJob.state)) return "Analyzing";
+  if (genreTagJob && ["queued", "running"].includes(genreTagJob.state)) return "Writing genres";
+  if (audioDedupJob && ["queued", "running"].includes(audioDedupJob.state)) return "Finding duplicates";
+  if (scanJob?.state === "cancelled" || analysisJob?.state === "cancelled" || genreTagJob?.state === "cancelled" || audioDedupJob?.state === "cancelled") return "Stage stopped";
+  return "No process running";
 }
 
 function analysisRuntimeLabel(job: AnalysisJobStatus) {
@@ -352,7 +352,7 @@ function AnalysisWarmupStatus({ job }: { job: AnalysisJobStatus }) {
     <div className="process-box">
       <div className="process-head">
         <strong>{job.state}</strong>
-        <span>Прогрев моделей</span>
+        <span>Warming up models</span>
       </div>
       <progress max={models.length || 1} value={warmed} />
       <div className="process-grid">
@@ -360,14 +360,14 @@ function AnalysisWarmupStatus({ job }: { job: AnalysisJobStatus }) {
         {job.current_model ? <span>{analysisModelDisplayLabel(job.current_model)}</span> : null}
         <span>{job.device || `${job.device_requested} pending`}</span>
       </div>
-      <span className="analysis-muted">Загрузка моделей в память. Декодирование треков еще не начато.</span>
+      <span className="analysis-muted">Loading models into memory. Track decoding has not started yet.</span>
     </div>
   );
 }
 
 function AnalysisProcessStatus({ job }: { job: AnalysisJobStatus | null }) {
   if (!job) {
-    return <div className="process-box">Анализ не запущен</div>;
+    return <div className="process-box">No analysis running</div>;
   }
   const percent = calculateProgressPercent(job.processed, job.total);
   const running = isJobActive(job.state);
@@ -398,7 +398,7 @@ function AnalysisProcessStatus({ job }: { job: AnalysisJobStatus | null }) {
       </div>
       {job.avg_seconds_per_track != null && <span className="analysis-muted">{job.avg_seconds_per_track.toFixed(2)} s/track{etaSeconds ? ` · ETA ${formatEta(etaSeconds)}` : ""}</span>}
       {job.model_progress && <ModelProgress job={job} />}
-      {job.current_path && <span className="analysis-current">Сейчас: {basename(job.current_path)}</span>}
+      {job.current_path && <span className="analysis-current">Now: {basename(job.current_path)}</span>}
       {job.errors.length > 0 && <span className="analysis-error">{job.errors[0].model ? `${job.errors[0].model}: ` : ""}{job.errors[0].path}: {job.errors[0].error}</span>}
     </div>
   );
@@ -406,7 +406,7 @@ function AnalysisProcessStatus({ job }: { job: AnalysisJobStatus | null }) {
 
 function AudioDedupProcessStatus({ job }: { job: AudioDedupJobStatus | null }) {
   if (!job) {
-    return <div className="process-box">Поиск дубликатов не запущен</div>;
+    return <div className="process-box">No duplicate search running</div>;
   }
   const percent = calculateProgressPercent(job.processed, job.total);
   const running = isJobActive(job.state);
@@ -419,7 +419,7 @@ function AudioDedupProcessStatus({ job }: { job: AudioDedupJobStatus | null }) {
   return (
     <div className="process-box">
       <div className="process-head">
-        <strong>{scanStateLabel(job.state)}</strong>
+        <strong>{job.state}</strong>
         <span>{job.processed}/{job.total} · {percent}%</span>
       </div>
       <progress max={job.total || 1} value={job.processed} />
@@ -427,19 +427,19 @@ function AudioDedupProcessStatus({ job }: { job: AudioDedupJobStatus | null }) {
           something once it has: during the run they would read as zero. */}
       {!running && (
         <div className="process-grid">
-          <span>{job.groups} {pluralRu(job.groups, "группа", "группы", "групп")}</span>
+          <span>{job.groups} {plural(job.groups, "group", "groups")}</span>
           {/* Every group member other than the suggested keeper. */}
-          <span>{job.duplicate_copies} {copiesWord(job.duplicate_copies)} на разбор</span>
-          <span>отпечатков {job.valid_fingerprints}</span>
+          <span>{job.duplicate_copies} {copiesWord(job.duplicate_copies)} to review</span>
+          <span>fingerprints {job.valid_fingerprints}</span>
         </div>
       )}
       {elapsedSeconds != null && (
         <span className="analysis-muted">
-          {running ? "прошло" : "заняло"} {formatEta(elapsedSeconds)}
-          {etaSeconds != null ? ` · осталось на шаге ~${formatEta(etaSeconds)}` : ""}
+          {running ? "elapsed" : "took"} {formatEta(elapsedSeconds)}
+          {etaSeconds != null ? ` · ~${formatEta(etaSeconds)} left in this step` : ""}
         </span>
       )}
-      {job.current_step && <span className="analysis-current">Сейчас: {scanStepLabel(job.current_step)}</span>}
+      {job.current_step && <span className="analysis-current">Now: {job.current_step}</span>}
       {job.error && <span className="analysis-error">{job.error}</span>}
     </div>
   );
@@ -475,7 +475,7 @@ function ModelProgress({ job }: { job: AnalysisJobStatus }) {
 
 function GenreTagProcessStatus({ job }: { job: GenreTagJobStatus | null }) {
   if (!job) {
-    return <div className="process-box">Запись жанров не запущена</div>;
+    return <div className="process-box">No genre writing running</div>;
   }
   const percent = calculateProgressPercent(job.processed, job.total);
   const running = isJobActive(job.state);
@@ -493,7 +493,7 @@ function GenreTagProcessStatus({ job }: { job: GenreTagJobStatus | null }) {
         <span>failed {job.failed}</span>
       </div>
       {job.avg_seconds_per_track != null && <span className="analysis-muted">{job.avg_seconds_per_track.toFixed(2)} s/track{etaSeconds ? ` · ETA ${formatEta(etaSeconds)}` : ""}</span>}
-      {job.current_path && <span className="analysis-current">Сейчас: {basename(job.current_path)}</span>}
+      {job.current_path && <span className="analysis-current">Now: {basename(job.current_path)}</span>}
       {job.errors.length > 0 && <span className="analysis-error">{job.errors[0].path}: {job.errors[0].error}</span>}
     </div>
   );

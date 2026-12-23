@@ -18,37 +18,37 @@ export const seedSearchModelPresentation: Record<SeedSearchModel, { label: strin
   sonara: {
     label: "SONARA",
     title: "SONARA similarity search",
-    description: "Сравнивает тембр, ритм, динамику, гармонию и темп по измеренным признакам. Их вклад можно настроить."
+    description: "Compares timbre, rhythm, dynamics, harmony and tempo by measured features. You can adjust how much each counts."
   },
   maest: {
     label: "MAEST",
     title: "MAEST seed embedding search",
-    description: "Сравнивает звучание через признаки модели, обученной распознавать жанры и стили музыки."
+    description: "Compares sound through the features of a model trained to recognize music genres and styles."
   },
   mert_v2: {
     label: "MERT-v2",
     title: "MERT-v2 seed embedding search",
-    description: "Сравнивает треки по сохранённым признакам MERT-v2. Несколько seed задают общее направление поиска."
+    description: "Compares tracks by their stored MERT-v2 features. Several seeds set the overall direction of the search."
   },
   sheetsage2: {
     label: "SHEETSAGE-v2",
     title: "SHEETSAGE-v2 seed embedding search",
-    description: "Сравнивает треки по сохранённым признакам SheetSage2 — энкодера MERT-v2, дообученного разбирать ритм, аккорды и мелодию. Несколько seed задают общее направление поиска."
+    description: "Compares tracks by the stored features of SheetSage2, a MERT-v2 encoder fine-tuned to parse rhythm, chords and melody. Several seeds set the overall direction of the search."
   },
   muq: {
     label: "MuQ",
     title: "MuQ seed embedding search",
-    description: "Сравнивает звучание по выученным акустическим признакам и их контексту в музыкальных фрагментах."
+    description: "Compares sound by learned acoustic features and their context within music segments."
   },
   mulan: {
     label: "MuQ-MuLan",
     title: "MuQ-MuLan seed embedding search",
-    description: "Сравнивает звучание через модель, связывающую музыку со словесными описаниями."
+    description: "Compares sound through a model that links music to verbal descriptions."
   },
   clap: {
     label: "CLAP",
     title: "CLAP seed embedding search",
-    description: "Сравнивает звучание через модель, связывающую аудио со словесными описаниями."
+    description: "Compares sound through a model that links audio to verbal descriptions."
   }
 };
 

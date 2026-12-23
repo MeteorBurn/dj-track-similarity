@@ -300,39 +300,39 @@ def _layer_hints(
 
 
 # What published probing says each layer of a layered family is good at. The
-# labels are Russian UI copy, the sources English citations; a layer without
+# labels are UI copy, the sources citations; a layer without
 # published evidence has no hint. The note says why a hint is no promise for
 # similarity search.
 EMBEDDING_LAYER_HINTS: Mapping[str, EmbeddingLayerHints] = MappingProxyType(
     {
         "maest": _layer_hints(
-            "Подсказки — статья MAEST (ISMIR 2023, Fig. 2): только теги "
-            "MagnaTagATune, блоки 5–12; вариант 13 — вход классификатора стилей.",
-            (range(7, 10), "музыкальные теги", "Tagging: MagnaTagATune"),
-            (range(13, 14), "выход стилей Discogs-519", "Input of the Discogs-519 style classifier"),
+            "Hints come from the MAEST paper (ISMIR 2023, Fig. 2): only "
+            "MagnaTagATune tags, blocks 5–12; option 13 is the style classifier’s input.",
+            (range(7, 10), "music tags", "Tagging: MagnaTagATune"),
+            (range(13, 14), "Discogs-519 style output", "Input of the Discogs-519 style classifier"),
         ),
         "mert_v2": _layer_hints(
-            "Подсказки — выбор слоёв авторами MERT-v2 FullSong для обученных "
-            "предсказателей на указанных задачах, а не гарантия специализации "
-            "поиска похожих треков.",
-            (range(12, 13), "инструменты", "Instruments: MTG-Jamendo"),
-            (range(13, 14), "настроение / тема", "Mood/theme: MTG-Jamendo"),
-            (range(16, 17), "жанр", "Genre: MTG-Jamendo"),
-            (range(22, 23), "top-50 теги", "Top-50 tags: MTG-Jamendo"),
-            (range(23, 24), "доли / тональность / теги", "Beat: GTZAN; key: GiantSteps; tagging: MagnaTagATune"),
-            (range(24, 25), "жанр / эмоции", "Genre: GTZAN; emotion: EmoMusic"),
+            "Hints are the layers the MERT-v2 FullSong authors chose for predictors "
+            "trained on the tasks named, not a guarantee of specialization in "
+            "similar-track search.",
+            (range(12, 13), "instruments", "Instruments: MTG-Jamendo"),
+            (range(13, 14), "mood / theme", "Mood/theme: MTG-Jamendo"),
+            (range(16, 17), "genre", "Genre: MTG-Jamendo"),
+            (range(22, 23), "top-50 tags", "Top-50 tags: MTG-Jamendo"),
+            (range(23, 24), "beats / key / tags", "Beat: GTZAN; key: GiantSteps; tagging: MagnaTagATune"),
+            (range(24, 25), "genre / emotion", "Genre: GTZAN; emotion: EmoMusic"),
         ),
         # Our MuQ layer is the paper's layer + 1: layer 1 is the conv front end.
         "muq": _layer_hints(
-            "Подсказки — лучшие слои пробинга в статье MuQ (arXiv 2501.01108, "
-            "Fig. 7) для модели того же семейства, а не нашего чекпоинта; не "
-            "гарантия для поиска похожих.",
-            (range(2, 4), "певец / высота тона", "Singer: VocalSet; pitch: NSynth"),
-            (range(4, 5), "инструмент", "Instrument: NSynth"),
-            (range(5, 7), "тональность", "Key: GiantSteps"),
-            (range(7, 8), "жанр / эмоции", "Genre: GTZAN; emotion: EMO"),
-            (range(8, 9), "вокальная техника", "Singing technique: VocalSet (weak spread)"),
-            (range(10, 14), "структура", "Structure: Harmonix (weak spread)"),
+            "Hints are the best probing layers in the MuQ paper (arXiv 2501.01108, "
+            "Fig. 7) for a model of the same family, not our checkpoint; they are no "
+            "guarantee for similarity search.",
+            (range(2, 4), "singer / pitch", "Singer: VocalSet; pitch: NSynth"),
+            (range(4, 5), "instrument", "Instrument: NSynth"),
+            (range(5, 7), "key", "Key: GiantSteps"),
+            (range(7, 8), "genre / emotion", "Genre: GTZAN; emotion: EMO"),
+            (range(8, 9), "vocal technique", "Singing technique: VocalSet (weak spread)"),
+            (range(10, 14), "structure", "Structure: Harmonix (weak spread)"),
         ),
     }
 )

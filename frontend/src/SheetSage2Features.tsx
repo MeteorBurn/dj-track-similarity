@@ -108,11 +108,11 @@ function Rows({ rows }: { rows: Metric[] }) {
 
 export function SheetSage2Features({ features }: { features: Features | null }) {
   const [source, setSource] = useState<SheetSage2MelodySource>("all");
-  if (!features) return <span className="metadata-empty-state">SheetSage2 features ещё не рассчитаны</span>;
+  if (!features) return <span className="metadata-empty-state">SheetSage2 features have not been calculated yet</span>;
   return <div className="sonara-feature-groups sheetsage-feature-groups">
     {groups(features, source).map(group => <section className="feature-group sonara-feature-group" key={group.title}>
       <span className="sonara-feature-group-title">{group.title}</span>
-      {group.title === "Melody" && <div className="feature-badges" role="group" aria-label="Источник мелодии">
+      {group.title === "Melody" && <div className="feature-badges" role="group" aria-label="Melody source">
         {(["all", "vocal", "instrumental"] as const).map(item => <button type="button" className="feature-badge" aria-pressed={source === item} onClick={() => setSource(item)} key={item}>{item === "all" ? "All" : item === "vocal" ? "Vocal" : "Instrumental"}</button>)}
       </div>}
       <Rows rows={[...group.rows, ...group.distributions]} />

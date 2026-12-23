@@ -71,10 +71,10 @@ export function useJobState({
       void refreshLibrary(0, { refreshSummary: true });
       refreshClassifierProfilesInBackground();
       if (job.state === "completed") {
-        appendActivity("ok", "Сканирование завершено", scanSummary(job));
+        appendActivity("ok", "Scan finished", scanSummary(job));
       }
       if (job.state === "cancelled") {
-        appendActivity("warn", "Сканирование остановлено", scanSummary(job));
+        appendActivity("warn", "Scan stopped", scanSummary(job));
       }
     }
   }, reportPollError);
@@ -91,8 +91,8 @@ export function useJobState({
 
   useJobPolling(databaseValidationJob, 1000, (job) => api.databaseValidationJob(job.job_id), (job) => {
     setDatabaseValidationJob(job);
-    const detail = `${job.checked} проверено · предупреждений ${job.warnings} · ошибок ${job.errors}`;
-    const prefix = job.state === "completed" ? "Проверка БД завершена" : job.state === "cancelled" ? "Проверка БД отменена" : "Проверка БД";
+    const detail = `${job.checked} checked · warnings ${job.warnings} · errors ${job.errors}`;
+    const prefix = job.state === "completed" ? "Database check finished" : job.state === "cancelled" ? "Database check cancelled" : "Database check";
     setNotice({ kind: job.errors ? "error" : job.warnings ? "warn" : "ok", text: `${prefix}: ${detail}` });
     promptDatabaseOptimization(job);
   }, reportPollError);
@@ -100,13 +100,13 @@ export function useJobState({
   useJobPolling(databaseOptimizationJob, 1000, (job) => api.databaseOptimizationJob(job.job_id), (job) => {
     setDatabaseOptimizationJob(job);
     if (job.state === "completed") {
-      setNotice({ kind: "ok", text: `Оптимизация БД завершена: ${formatMegabytes(job.size_before)} → ${formatMegabytes(job.size_after)}` });
-      appendActivity("ok", "Оптимизация БД завершена", job.files.map((file) => file.backup_path ? basename(file.backup_path) : "бэкап удалён").join(", "));
+      setNotice({ kind: "ok", text: `Database optimization finished: ${formatMegabytes(job.size_before)} → ${formatMegabytes(job.size_after)}` });
+      appendActivity("ok", "Database optimization finished", job.files.map((file) => file.backup_path ? basename(file.backup_path) : "backup deleted").join(", "));
       void refreshLibrarySummary();
     } else if (job.state === "failed") {
-      setNotice({ kind: "error", text: `Оптимизация БД не удалась: ${job.error ?? "ошибка"}` });
+      setNotice({ kind: "error", text: `Database optimization failed: ${job.error ?? "error"}` });
     } else {
-      setNotice({ kind: "ok", text: `Оптимизация БД: ${optimizationPhaseLabel(job)}` });
+      setNotice({ kind: "ok", text: `Database optimization: ${optimizationPhaseLabel(job)}` });
     }
   }, reportPollError);
 
@@ -136,10 +136,10 @@ export function useJobState({
     if (["completed", "cancelled", "failed"].includes(job.state)) {
       void refreshLibrary(0, { refreshSummary: true });
       if (job.state === "completed") {
-        appendActivity("ok", "Запись жанров завершена", genreTagJobSummary(job));
+        appendActivity("ok", "Genre writing finished", genreTagJobSummary(job));
       }
       if (job.state === "cancelled") {
-        appendActivity("warn", "Запись жанров остановлена", genreTagJobSummary(job));
+        appendActivity("warn", "Genre writing stopped", genreTagJobSummary(job));
       }
     }
   }, reportPollError);
@@ -149,10 +149,10 @@ export function useJobState({
   useJobPolling(audioDedupJob, 1200, (job) => api.audioDedupJob(job.job_id), (job) => {
     setAudioDedupJob(job);
     if (job.state === "completed") {
-      appendActivity("ok", "Поиск дубликатов завершён", audioDedupJobSummary(job));
+      appendActivity("ok", "Duplicate search finished", audioDedupJobSummary(job));
     }
     if (job.state === "cancelled") {
-      appendActivity("warn", "Поиск дубликатов остановлен", audioDedupJobSummary(job));
+      appendActivity("warn", "Duplicate search stopped", audioDedupJobSummary(job));
     }
   }, reportPollError);
 
@@ -234,12 +234,12 @@ export function useJobState({
 }
 
 function genreTagJobSummary(job: GenreTagJobStatus) {
-  return `записано ${job.applied} · пропущено ${job.skipped} · ошибок ${job.failed} · всего ${job.total}`;
+  return `written ${job.applied} · skipped ${job.skipped} · errors ${job.failed} · total ${job.total}`;
 }
 
 function audioDedupJobSummary(job: AudioDedupJobStatus) {
   // Copies to review: every group member other than the suggested keeper.
-  return `групп ${job.groups} · копий на разбор ${job.duplicate_copies} · отпечатков ${job.valid_fingerprints}`;
+  return `groups ${job.groups} · copies to review ${job.duplicate_copies} · fingerprints ${job.valid_fingerprints}`;
 }
 
 function useJobPolling<Job extends { job_id?: string | null; state?: string }>(

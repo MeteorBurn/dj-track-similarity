@@ -31,19 +31,19 @@ export type TextPromptAxis = {
 };
 
 export const textPromptCategories: TextPromptCategory[] = [
-  { key: "movement", label: "Ритм и движение" },
-  { key: "sound", label: "Характер звучания" },
-  { key: "emotion", label: "Настроение" }
+  { key: "movement", label: "Rhythm and movement" },
+  { key: "sound", label: "Sound character" },
+  { key: "emotion", label: "Mood" }
 ];
 
 export const textPromptAxes: TextPromptAxis[] = [
-  { key: "rhythm", label: "Rhythm", category: "movement", hint: "Рисунок ударных и расположение акцентов." },
-  { key: "groove", label: "Groove", category: "movement", hint: "Свинг, микротайминг и ощущение движения." },
-  { key: "percussion", label: "Percussion", category: "movement", hint: "Тембр и артикуляция перкуссионных звуков." },
-  { key: "bass", label: "Bass", category: "sound", hint: "Характер и движение низких частот." },
-  { key: "instruments", label: "Instruments", category: "sound", hint: "Узнаваемые тембры акустических и электрических инструментов, в том числе в сэмплах." },
-  { key: "texture", label: "Texture", category: "sound", hint: "Поверхность и плотность звучания." },
-  { key: "mood", label: "Mood", category: "emotion", hint: "Эмоциональный характер звучания." }
+  { key: "rhythm", label: "Rhythm", category: "movement", hint: "Drum pattern and placement of accents." },
+  { key: "groove", label: "Groove", category: "movement", hint: "Swing, microtiming and the sense of movement." },
+  { key: "percussion", label: "Percussion", category: "movement", hint: "Timbre and articulation of percussive sounds." },
+  { key: "bass", label: "Bass", category: "sound", hint: "Character and movement of the low end." },
+  { key: "instruments", label: "Instruments", category: "sound", hint: "Recognizable timbres of acoustic and electric instruments, including in samples." },
+  { key: "texture", label: "Texture", category: "sound", hint: "Surface and density of the sound." },
+  { key: "mood", label: "Mood", category: "emotion", hint: "Emotional character of the sound." }
 ];
 
 // Add each label after its model-specific banks have been prepared for listening.
@@ -52,7 +52,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "rhythm/four-on-the-floor",
     axis: "rhythm",
     label: "4/4",
-    hint: "Ровный кик на каждой из четырёх долей такта.",
+    hint: "A steady kick on each of the four beats of the bar.",
     positive: {
       shared: [],
       clap: [
@@ -78,7 +78,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "rhythm/breakbeat",
     axis: "rhythm",
     label: "Breakbeat",
-    hint: "Ломаный рисунок ударных с синкопированными акцентами.",
+    hint: "A broken drum pattern with syncopated accents.",
     positive: {
       shared: [],
       clap: [
@@ -104,7 +104,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "rhythm/syncopated",
     axis: "rhythm",
     label: "Syncopated",
-    hint: "Акценты на слабых долях и слабых частях доли.",
+    hint: "Accents on weak beats and weak parts of the beat.",
     positive: {
       shared: [],
       clap: [
@@ -130,7 +130,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "rhythm/polyrhythm",
     axis: "rhythm",
     label: "Polyrhythm",
-    hint: "Одновременное наложение разных ритмических делений общего временного отрезка.",
+    hint: "Different rhythmic divisions of the same time span layered at once.",
     positive: {
       shared: [],
       clap: [
@@ -156,7 +156,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "rhythm/shuffle",
     axis: "rhythm",
     label: "Shuffle",
-    hint: "Повторяющийся рисунок ударов по первой и третьей частям триоли.",
+    hint: "A repeating pattern of hits on the first and third parts of a triplet.",
     positive: {
       shared: [],
       clap: [
@@ -182,7 +182,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "groove/straight",
     axis: "groove",
     label: "Straight",
-    hint: "Равномерное деление пульса на одинаковые по длительности части.",
+    hint: "An even division of the pulse into parts of equal length.",
     positive: {
       shared: [],
       clap: [
@@ -208,7 +208,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "groove/swing",
     axis: "groove",
     label: "Swing",
-    hint: "Чередование длинных и коротких подразделений доли.",
+    hint: "Alternating long and short subdivisions of the beat.",
     positive: {
       shared: [],
       clap: [
@@ -234,7 +234,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "groove/laid-back",
     axis: "groove",
     label: "Laid-back",
-    hint: "Ритмические акценты слегка отстают от основной пульсации.",
+    hint: "Rhythmic accents fall slightly behind the main pulse.",
     positive: {
       shared: [],
       clap: [
@@ -260,7 +260,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "groove/driving",
     axis: "groove",
     label: "Driving",
-    hint: "Ритмическое движение с выраженным ощущением продвижения вперёд.",
+    hint: "Rhythmic movement with a strong sense of pushing forward.",
     positive: {
       shared: [],
       clap: [
@@ -286,7 +286,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "groove/bouncy",
     axis: "groove",
     label: "Bouncy",
-    hint: "Пружинистое ритмическое движение с ощущением отскока.",
+    hint: "Springy rhythmic movement with a feeling of bounce.",
     positive: {
       shared: [],
       clap: [
@@ -312,7 +312,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "percussion/wooden",
     axis: "percussion",
     label: "Wooden",
-    hint: "Деревянный стук и щелчки клавес, кастаньет и вудблоков.",
+    hint: "Wooden knocks and clicks of claves, castanets and woodblocks.",
     positive: {
       shared: [],
       clap: [
@@ -338,7 +338,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "percussion/shakers",
     axis: "percussion",
     label: "Shakers",
-    hint: "Шейкеры и маракасы: перекатывающийся, шуршащий звук от встряхивания.",
+    hint: "Shakers and maracas: a rolling, rustling sound from shaking.",
     positive: {
       shared: [],
       clap: [
@@ -364,7 +364,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "percussion/machine",
     axis: "percussion",
     label: "Machine",
-    hint: "Синтетические тембры драм-машин и электронные ударные звуки.",
+    hint: "Synthetic drum machine timbres and electronic drum sounds.",
     positive: {
       shared: [],
       clap: [
@@ -390,7 +390,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "percussion/micro",
     axis: "percussion",
     label: "Micro",
-    hint: "Мелкие короткие щелчки, тики и точечные перкуссионные удары.",
+    hint: "Small short clicks, ticks and pinpoint percussive hits.",
     positive: {
       shared: [],
       clap: [
@@ -416,7 +416,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "percussion/tribal",
     axis: "percussion",
     label: "Tribal",
-    hint: "Ансамбль ручных барабанов: резонанс мембран, удары ладонями и пальцами.",
+    hint: "An ensemble of hand drums: resonating skins, palm and finger strikes.",
     positive: {
       shared: [],
       clap: [
@@ -442,7 +442,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "instruments/guitar",
     axis: "instruments",
     label: "Guitar",
-    hint: "Акустическая, классическая или электрогитара: аккорды, риффы и мелодии.",
+    hint: "Acoustic, classical or electric guitar: chords, riffs and melodies.",
     positive: {
       shared: [],
       clap: [
@@ -468,7 +468,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "instruments/piano",
     axis: "instruments",
     label: "Piano",
-    hint: "Рояль, пианино или электрическое пиано: узнаваемые фортепианные партии.",
+    hint: "Grand, upright or electric piano: recognizable piano parts.",
     positive: {
       shared: [],
       clap: [
@@ -494,7 +494,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "instruments/strings",
     axis: "instruments",
     label: "Strings",
-    hint: "Скрипка, альт, виолончель или контрабас; сольные партии и струнные секции, смычок и пиццикато.",
+    hint: "Violin, viola, cello or double bass; solo parts and string sections, bowed and pizzicato.",
     positive: {
       shared: [],
       clap: [
@@ -520,7 +520,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "instruments/brass",
     axis: "instruments",
     label: "Brass",
-    hint: "Медные духовые: труба, тромбон или валторна, по отдельности или в секции.",
+    hint: "Brass: trumpet, trombone or French horn, solo or in a section.",
     positive: {
       shared: [],
       clap: [
@@ -546,7 +546,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "instruments/woodwinds",
     axis: "instruments",
     label: "Woodwinds",
-    hint: "Деревянные духовые: саксофон, флейта или кларнет, сольные партии и ансамбли.",
+    hint: "Woodwinds: saxophone, flute or clarinet, solo parts and ensembles.",
     positive: {
       shared: [],
       clap: [
@@ -572,7 +572,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "bass/808",
     axis: "bass",
     label: "808-Bass",
-    hint: "Глубокие резонирующие басовые ноты с характерным затухающим хвостом.",
+    hint: "Deep resonant bass notes with a distinctive decaying tail.",
     positive: {
       shared: [],
       clap: [
@@ -598,7 +598,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "bass/sub-bass",
     axis: "bass",
     label: "Sub-bass",
-    hint: "Глубокий бас в самом низком регистре.",
+    hint: "Deep bass in the lowest register.",
     positive: {
       shared: [],
       clap: [
@@ -624,7 +624,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "bass/rolling",
     axis: "bass",
     label: "Rolling-Bass",
-    hint: "Перекатывающийся басовый рисунок с повторяющимся движением нот.",
+    hint: "A rolling bass pattern with repeating note movement.",
     positive: {
       shared: [],
       clap: [
@@ -650,7 +650,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "bass/reese",
     axis: "bass",
     label: "Reese",
-    hint: "Плотный бас с биениями от небольшой расстройки осцилляторов.",
+    hint: "Thick bass that beats from slightly detuned oscillators.",
     positive: {
       shared: [],
       clap: [
@@ -676,7 +676,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "bass/wobble",
     axis: "bass",
     label: "Wobble",
-    hint: "Повторяющиеся колебания тембровой окраски баса.",
+    hint: "Repeating modulation of the bass timbre.",
     positive: {
       shared: [],
       clap: [
@@ -702,7 +702,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/clean",
     axis: "texture",
     label: "Clean",
-    hint: "Чистое, детальное звучание с высокой разборчивостью.",
+    hint: "A clean, detailed sound with high clarity.",
     positive: {
       shared: [],
       clap: [
@@ -728,7 +728,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/noisy",
     axis: "texture",
     label: "Noisy",
-    hint: "Слышимый непрерывный шумовой слой с шипящей фактурой.",
+    hint: "An audible continuous noise layer with a hissing texture.",
     positive: {
       shared: [],
       clap: [
@@ -754,7 +754,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/distorted",
     axis: "texture",
     label: "Saturated",
-    hint: "Слышимое искажение тембра с шероховатым краем звучания.",
+    hint: "Audible distortion of the timbre with a rough edge.",
     positive: {
       shared: [],
       clap: [
@@ -780,7 +780,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/granular",
     axis: "texture",
     label: "Granular",
-    hint: "Перекрывающиеся звуковые зёрна, образующие подвижные облака микрофрагментов.",
+    hint: "Overlapping sound grains that form moving clouds of microfragments.",
     positive: {
       shared: [],
       clap: [
@@ -806,7 +806,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/glitchy",
     axis: "texture",
     label: "Glitchy",
-    hint: "Короткие обрывы и заикания, дробящие звук на фрагменты.",
+    hint: "Short cuts and stutters that break the sound into fragments.",
     positive: {
       shared: [],
       clap: [
@@ -832,7 +832,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/organic",
     axis: "texture",
     label: "Organic",
-    hint: "Естественная фактура с небольшими нерегулярными изменениями тембра.",
+    hint: "A natural texture with small irregular changes in timbre.",
     positive: {
       shared: [],
       clap: [
@@ -858,7 +858,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/metallic",
     axis: "texture",
     label: "Metallic",
-    hint: "Металлический звон и характерные резонирующие призвуки.",
+    hint: "Metallic ringing with distinctive resonant overtones.",
     positive: {
       shared: [],
       clap: [
@@ -884,7 +884,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/dry",
     axis: "texture",
     label: "Dry",
-    hint: "Прямой звук с едва слышимым реверберационным послезвучием.",
+    hint: "Direct sound with a barely audible reverb tail.",
     positive: {
       shared: [],
       clap: [
@@ -910,7 +910,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/reverberant",
     axis: "texture",
     label: "Reverberant",
-    hint: "Выраженное рассеянное послезвучие с тянущимися реверберационными хвостами.",
+    hint: "Pronounced diffuse reverberation with long trailing tails.",
     positive: {
       shared: [],
       clap: [
@@ -936,7 +936,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "texture/sparse",
     axis: "texture",
     label: "Sparse",
-    hint: "Разреженная фактура с небольшим числом одновременно звучащих слоёв.",
+    hint: "A sparse texture with few layers sounding at once.",
     positive: {
       shared: [],
       clap: [
@@ -962,7 +962,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/euphoric",
     axis: "mood",
     label: "Euphoric",
-    hint: "Восторг, ликование и эмоциональный подъём.",
+    hint: "Delight, jubilation and emotional uplift.",
     positive: {
       shared: [],
       clap: [
@@ -988,7 +988,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/tense",
     axis: "mood",
     label: "Tense",
-    hint: "Тревожное ожидание и эмоциональное напряжение.",
+    hint: "Anxious anticipation and emotional tension.",
     positive: {
       shared: [],
       clap: [
@@ -1014,7 +1014,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/melancholic",
     axis: "mood",
     label: "Melancholic",
-    hint: "Печаль, тоска и задумчивая грусть.",
+    hint: "Sorrow, longing and pensive sadness.",
     positive: {
       shared: [],
       clap: [
@@ -1040,7 +1040,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/aggressive",
     axis: "mood",
     label: "Aggressive",
-    hint: "Агрессия, вызов и ощущение враждебности.",
+    hint: "Aggression, defiance and a sense of hostility.",
     positive: {
       shared: [],
       clap: [
@@ -1066,7 +1066,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/calm",
     axis: "mood",
     label: "Calm",
-    hint: "Спокойствие, умиротворение и безмятежность.",
+    hint: "Calm, peace and serenity.",
     positive: {
       shared: [],
       clap: [
@@ -1092,7 +1092,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/dreamy",
     axis: "mood",
     label: "Dreamy",
-    hint: "Мечтательность, грёзы и погружение в воображение.",
+    hint: "Dreaminess, reverie and immersion in imagination.",
     positive: {
       shared: [],
       clap: [
@@ -1118,7 +1118,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/mysterious",
     axis: "mood",
     label: "Mysterious",
-    hint: "Загадочность, интрига и любопытство к неизвестному.",
+    hint: "Mystery, intrigue and curiosity about the unknown.",
     positive: {
       shared: [],
       clap: [
@@ -1144,7 +1144,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/playful",
     axis: "mood",
     label: "Playful",
-    hint: "Игривость, озорство и добродушный юмор.",
+    hint: "Playfulness, mischief and good-natured humor.",
     positive: {
       shared: [],
       clap: [
@@ -1170,7 +1170,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/introspective",
     axis: "mood",
     label: "Introspective",
-    hint: "Обращённость внутрь себя, самоанализ и размышления о собственных чувствах.",
+    hint: "Turning inward, self-examination and reflection on one’s own feelings.",
     positive: {
       shared: [],
       clap: [
@@ -1196,7 +1196,7 @@ export const textPromptPresets: TextPromptPreset[] = [
     key: "mood/dark",
     axis: "mood",
     label: "Dark",
-    hint: "Зловещее настроение, ощущение угрозы и дурного предчувствия.",
+    hint: "An ominous mood, a sense of threat and foreboding.",
     positive: {
       shared: [],
       clap: [
@@ -1240,7 +1240,7 @@ type TextPromptOverlap = {
 const textPromptOverlaps: TextPromptOverlap[] = [
   {
     keys: ["rhythm/shuffle", "groove/swing"],
-    description: "Обе метки описывают чередование длинных и коротких подразделений доли. Shuffle уточняет триольный рисунок ударных, Swing — общее ощущение тайминга."
+    description: "both labels describe alternating long and short subdivisions of the beat. Shuffle points to a triplet drum pattern, Swing to the overall feel of the timing."
   }
 ];
 

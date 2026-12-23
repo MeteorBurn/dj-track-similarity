@@ -19,72 +19,72 @@ import type { DjSetSeedRole, DjSetState } from "./useDjSet";
 const roleChoices: { key: DjSetSeedRole; label: string; title: string }[] = [
   {
     key: "reference",
-    label: "ориентир",
-    title: "Выберите, чтобы трек задал породу сета. Сам он в сет не попадёт; на него опираются «Порода» и «Смещение».",
+    label: "guide",
+    title: "Choose this to let the track set the character of the set. It does not enter the set itself; “Character” and “Shift” rely on it.",
   },
   {
     key: "pinned",
-    label: "в сет",
-    title: "Выберите, чтобы трек вошёл в сет. Слот для него подберёт алгоритм.",
+    label: "in set",
+    title: "Choose this to include the track in the set. The algorithm picks its slot.",
   },
   {
     key: "slot",
-    label: "слот",
-    title: "Выберите, чтобы закрепить трек за слотом. Номер слота укажите в поле справа.",
+    label: "slot",
+    title: "Choose this to pin the track to a slot. Enter the slot number in the field on the right.",
   },
 ];
 
 const axisChoices: { key: DjSetDirectionAxis; label: string }[] = [
-  { key: "energy", label: "энергия" },
-  { key: "valence", label: "настроение" },
-  { key: "acousticness", label: "акустичность" },
-  { key: "brightness", label: "яркость" },
-  { key: "rhythm_density", label: "плотность ритма" },
-  { key: "dynamic_range", label: "динамический диапазон" },
-  { key: "loudness", label: "громкость" },
+  { key: "energy", label: "energy" },
+  { key: "valence", label: "mood" },
+  { key: "acousticness", label: "acousticness" },
+  { key: "brightness", label: "brightness" },
+  { key: "rhythm_density", label: "rhythm density" },
+  { key: "dynamic_range", label: "dynamic range" },
+  { key: "loudness", label: "loudness" },
 ];
 
 const relationChoices: { key: DjSetDirectionRelation; label: string }[] = [
-  { key: "lower", label: "ниже" },
-  { key: "similar", label: "как у ориентира" },
-  { key: "higher", label: "выше" },
+  { key: "lower", label: "lower" },
+  { key: "similar", label: "same as the guide" },
+  { key: "higher", label: "higher" },
 ];
 
 const stageColumns: { field: DjSetStageField; label: string; name: string; step: number; title: string }[] = [
   {
     field: "share",
-    label: "доля",
-    name: "Доля",
+    label: "share",
+    name: "Share",
     step: 1,
-    title: "Укажите долю сета для этапа: больше 0 и до 100. Чем больше доля, тем больше треков достанется этапу; доли нормируются по их сумме.",
+    title: "Set the stage’s share of the set: above 0 and up to 100. The larger the share, the more tracks the stage gets; shares are normalized by their sum.",
   },
   {
     field: "intensity_start",
-    label: "инт. от",
-    name: "Интенсивность на входе",
+    label: "int. from",
+    name: "Intensity at entry",
     step: 0.01,
-    title: "Укажите интенсивность первого трека этапа: от 0 (спокойно) до 1 (плотно). Выше — этап начинается плотнее.",
+    title: "Set the intensity of the stage’s first track: from 0 (calm) to 1 (dense). A higher value makes the stage start denser.",
   },
   {
     field: "intensity_end",
-    label: "до",
-    name: "Интенсивность на выходе",
+    label: "to",
+    name: "Intensity at exit",
     step: 0.01,
-    title: "Укажите интенсивность последнего трека этапа: от 0 до 1. Выше входной — этап нарастает, ниже — затихает.",
+    title: "Set the intensity of the stage’s last track: from 0 to 1. Above the entry value the stage builds up, below it the stage calms down.",
   },
   {
     field: "bpm_start",
-    label: "BPM от",
-    name: "BPM на входе",
+    label: "BPM from",
+    name: "BPM at entry",
     step: 0.5,
-    title: "Укажите темп первого трека этапа: от 60 до 200. Резкий шаг вниз от предыдущего этапа алгоритм сводит через брейкдаун.",
+    title: "Set the tempo of the stage’s first track: from 60 to 200. The algorithm mixes a sharp step down from the previous stage through a breakdown.",
   },
   {
     field: "bpm_end",
-    label: "до",
-    name: "BPM на выходе",
+    label: "to",
+    name: "BPM at exit",
     step: 0.5,
-    title: "Укажите темп последнего трека этапа: от 60 до 200. Между входом и выходом темп меняется равными шагами.",
+    title: "Set the tempo of the stage’s last track: from 60 to 200. The tempo changes in equal steps between entry and exit.",
   },
 ];
 
@@ -159,12 +159,12 @@ function PresetOutline({ stages }: { stages: DjSetStage[] }) {
 export function DjSetFunnel({ funnel }: { funnel: DjSetBuildResponse["funnel"] }) {
   const first = funnel[0]?.remaining || 1;
   return (
-    <div className="djset-funnel" role="list" aria-label="Сколько кандидатов осталось после каждого отбора">
+    <div className="djset-funnel" role="list" aria-label="How many candidates are left after each filter">
       {funnel.map(({ key, remaining }) => (
         <div className="djset-funnel-row" role="listitem" key={key}>
           <span>{djSetFunnelLabel(key)}</span>
           <span className="djset-funnel-bar"><i style={{ width: `${(remaining / first) * 100}%` }} /></span>
-          <b>{remaining.toLocaleString("ru-RU")}</b>
+          <b>{remaining.toLocaleString("en-US")}</b>
         </div>
       ))}
     </div>
@@ -194,48 +194,48 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
   const elapsedSeconds = pendingSince === null ? 0 : Math.max(0, Math.floor((now - pendingSince) / 1000));
   const maxSlot = settings.tracks ?? 60;
   const builtSeed = djSet.result?.seed ?? null;
-  const needsReference = hasReference ? "" : "Считается от ориентира: добавьте seed-трек лупой в строке трека — он станет ориентиром.";
+  const needsReference = hasReference ? "" : "Measured from a guide: add a seed track with the magnifier in its row, and it becomes the guide.";
   const poolModelDisabled = !hasReference || !poolModels.length;
   const poolModelTitle = needsReference || (poolModel
-    ? `Выберите модель, которая отбирает в пул треки, похожие на ориентиры. ${seedSearchModelPresentation[poolModel].description}`
-    : "В библиотеке нет эмбеддингов: запустите ML-анализ, чтобы отбирать пул по ориентирам.");
+    ? `Choose the model that picks tracks similar to the guides for the pool. ${seedSearchModelPresentation[poolModel].description}`
+    : "The library has no embeddings: run ML analysis to pick the pool from the guides.");
   const poolSizeTitle = needsReference
-    || "Укажите размер пула: сколько ближайших к ориентирам треков остаются кандидатами, от 100 до 20000. Малый пул строже держит породу, большой даёт больше выбора.";
+    || "Set the pool size: how many of the tracks closest to the guides stay candidates, from 100 to 20000. A small pool keeps to the character more strictly, a large one gives more choice.";
   const axisTitle = needsReference
-    || "Выберите свойство SONARA, по которому сет сдвигается относительно ориентиров. «нет» — без смещения.";
+    || "Choose the SONARA property along which the set shifts relative to the guides. “none” means no shift.";
   const relationTitle = needsReference
-    || "Выберите, куда сдвинуть сет по этому свойству: ниже, как у ориентира или выше.";
+    || "Choose where to shift the set on this property: lower, same as the guide or higher.";
   const marginTitle = needsReference
-    || "Укажите запас в процентильных пунктах библиотеки: от 0 до 50. Для «ниже» и «выше» это минимальный сдвиг от ориентира, для «как у ориентира» — допустимое отклонение.";
-  const varietyTitle = "Укажите долю случайности при выборе треков: от 0 до 1. При 0 сборка берёт лучших кандидатов, выше — сеты разнообразнее от сборки к сборке.";
+    || "Set the margin in library percentile points: from 0 to 50. For “lower” and “higher” it is the minimum shift from the guide, for “same as the guide” the allowed deviation.";
+  const varietyTitle = "Set how much chance plays in choosing tracks: from 0 to 1. At 0 the build takes the best candidates; higher values make sets vary more from build to build.";
   const buildTitle = busy
-    ? "Дождитесь завершения текущей операции"
+    ? "Wait for the current operation to finish"
     : pending
-      ? "Сет собирается: обычно это занимает до полуминуты."
-      : djSet.problem || "Собрать сет по этим настройкам. Он появится списком ниже и заменит показанный.";
+      ? "Building the set: this usually takes up to half a minute."
+      : djSet.problem || "Build a set with these settings. It appears in the list below and replaces the one shown.";
 
   return (
     <>
-      <section className="djset-section" aria-label="Развитие сета">
+      <section className="djset-section" aria-label="Set development">
         <div className="custom-control-header">
           <div className="custom-control-copy">
-            <span>Развитие</span>
+            <span>Development</span>
             <small>
               {presetKey
                 ? `— ${djSetPresetName(presetKey)}. ${djSetPresetSummary(presetKey)}`
-                : "— как сет движется от первого трека к последнему."}
+                : "— how the set moves from the first track to the last."}
             </small>
           </div>
         </div>
         {presets && presetKey && stages ? (
           <>
-            <div className="djset-presets" role="group" aria-label="Тип развития сета">
+            <div className="djset-presets" role="group" aria-label="Type of set development">
               {presets.map((preset) => (
                 <button
                   key={preset.key}
                   className="djset-preset"
                   aria-pressed={preset.key === presetKey}
-                  title={`Выберите «${djSetPresetName(preset.key)}». ${djSetPresetSummary(preset.key)}`}
+                  title={`Choose “${djSetPresetName(preset.key)}”. ${djSetPresetSummary(preset.key)}`}
                   onClick={() => djSet.selectPreset(preset.key)}
                   type="button"
                 >
@@ -258,28 +258,28 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
                 onSlotSelect={onSlotSelect}
               />
             ) : (
-              <span className="embedding-search-requirement">График появится, когда все поля этапов и число треков заполнены.</span>
+              <span className="embedding-search-requirement">The chart appears once every stage field and the number of tracks are filled in.</span>
             )}
             <div className="custom-control-header">
               <div className="custom-control-copy">
-                <span>Этапы</span>
+                <span>Stages</span>
               </div>
               <div className="djset-tools">
-                <button title="Сдвинуть темп всех этапов на 1 BPM вниз, сохранив форму." onClick={() => djSet.shiftBpm(-1)} type="button">−1 BPM</button>
-                <button title="Сдвинуть темп всех этапов на 1 BPM вверх, сохранив форму." onClick={() => djSet.shiftBpm(1)} type="button">+1 BPM</button>
+                <button title="Shift the tempo of all stages down by 1 BPM, keeping the shape." onClick={() => djSet.shiftBpm(-1)} type="button">−1 BPM</button>
+                <button title="Shift the tempo of all stages up by 1 BPM, keeping the shape." onClick={() => djSet.shiftBpm(1)} type="button">+1 BPM</button>
                 <button
-                  title={`Вернуть этапам значения «${djSetPresetName(presetKey)}» по умолчанию.`}
+                  title={`Restore the default “${djSetPresetName(presetKey)}” values for the stages.`}
                   disabled={!djSet.stagesChanged}
                   onClick={djSet.resetStages}
                   type="button"
                 >
-                  Сбросить
+                  Reset
                 </button>
               </div>
             </div>
-            <div className="djset-stages" role="table" aria-label={`Этапы «${djSetPresetName(presetKey)}»`}>
+            <div className="djset-stages" role="table" aria-label={`“${djSetPresetName(presetKey)}” stages`}>
               <div className="djset-stages-row djset-stages-head" role="row">
-                <span role="columnheader">этап</span>
+                <span role="columnheader">stage</span>
                 {stageColumns.map((column) => (
                   <span role="columnheader" title={column.title} key={column.field}>{column.label}</span>
                 ))}
@@ -309,14 +309,14 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
             {stages.some((stage) => djSetStageRules(stage).length) ? (
               <dl
                 className="djset-rules"
-                title="Правила этапа отбирают треки до подбора по интенсивности и темпу: трек без нужного ключа или скора на этап не попадает. Правила задаёт тип развития."
+                title="Stage rules filter tracks before matching by intensity and tempo: a track without the required key or score does not enter the stage. The type of development sets the rules."
               >
                 {stages.map((stage) => {
                   const rules = djSetStageRules(stage);
                   return (
                     <div key={stage.key}>
                       <dt>{djSetStageLabel(presetKey, stage.key)}</dt>
-                      <dd>{rules.length ? rules.map((rule) => <span key={rule}>{rule}</span>) : "без правил"}</dd>
+                      <dd>{rules.length ? rules.map((rule) => <span key={rule}>{rule}</span>) : "no rules"}</dd>
                     </div>
                   );
                 })}
@@ -326,17 +326,17 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
         ) : (
           <span className="embedding-search-requirement">
             {djSet.presetsStatus === "unavailable"
-              ? "Типы развития сета недоступны: перезапустите сервер. Сборка пойдёт по «The Arch»."
-              : "Загружаем типы развития…"}
+              ? "Types of set development are unavailable: restart the server. The build will use “The Arch”."
+              : "Loading types of development…"}
           </span>
         )}
       </section>
 
-      <section className="djset-section" aria-label="Референсы">
+      <section className="djset-section" aria-label="References">
         <div className="custom-control-header">
           <div className="custom-control-copy">
-            <span>Референсы</span>
-            <small>— что каждый seed-трек делает в сете.</small>
+            <span>References</span>
+            <small>— what each seed track does in the set.</small>
           </div>
         </div>
         {references.length ? references.map(({ track, role, slot }) => {
@@ -345,7 +345,7 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
             <div className="djset-reference" key={track.track_uuid}>
               <span className="djset-reference-name" title={name}>{name}</span>
               <div className="djset-reference-controls">
-                <div className="segmented" role="group" aria-label={`Роль референса ${name}`}>
+                <div className="segmented" role="group" aria-label={`Role of the reference ${name}`}>
                   {roleChoices.map((choice) => (
                     <button
                       key={choice.key}
@@ -368,9 +368,9 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
                       max={maxSlot}
                       step={1}
                       value={slot ?? ""}
-                      placeholder="№"
-                      aria-label={`Слот для ${name}`}
-                      title={`Укажите номер слота для этого трека: от 1 до ${maxSlot}.`}
+                      placeholder="#"
+                      aria-label={`Slot for ${name}`}
+                      title={`Set the slot number for this track: from 1 to ${maxSlot}.`}
                       onChange={(event) => djSet.setSeedSlot(track, numberOrNull(event.currentTarget))}
                     />
                   ) : null}
@@ -380,12 +380,12 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
           );
         }) : (
           <span className="embedding-search-requirement">
-            Референсов нет — сет соберётся из всей библиотеки. Добавьте seed-трек лупой в строке трека: он станет ориентиром и включит «Породу» и «Смещение».
+            No references: the set is built from the whole library. Add a seed track with the magnifier in its row: it becomes the guide and turns on “Character” and “Shift”.
           </span>
         )}
         <div className="search-filter-grid djset-fields">
           <label className={poolModelDisabled ? "disabled-filter" : undefined} title={poolModelTitle}>
-            Порода: модель
+            Character: model
             <select
               className="embedding-model-select"
               name="djset-pool-model"
@@ -396,11 +396,11 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
             >
               {poolModels.length ? poolModels.map((family) => (
                 <option key={family} value={family}>{seedSearchModelPresentation[family].label}</option>
-              )) : <option value="">нет эмбеддингов</option>}
+              )) : <option value="">no embeddings</option>}
             </select>
           </label>
           <NumberField
-            label="Порода: пул"
+            label="Character: pool"
             name="djset-pool-size"
             value={settings.poolSize}
             minimum={100}
@@ -411,7 +411,7 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
             onChange={(value) => setSetting("poolSize", value)}
           />
           <label className={hasReference ? undefined : "disabled-filter"} title={axisTitle}>
-            Смещение: ось
+            Shift: axis
             <select
               className="embedding-model-select"
               name="djset-direction-axis"
@@ -420,14 +420,14 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
               disabled={!hasReference}
               onChange={(event) => setSetting("directionAxis", (event.target.value || null) as DjSetDirectionAxis | null)}
             >
-              <option value="">нет</option>
+              <option value="">none</option>
               {axisChoices.map((choice) => <option key={choice.key} value={choice.key}>{choice.label}</option>)}
             </select>
           </label>
           {settings.directionAxis !== null ? (
             <>
               <label className={hasReference ? undefined : "disabled-filter"} title={relationTitle}>
-                Отношение
+                Relation
                 <select
                   className="embedding-model-select"
                   name="djset-direction-relation"
@@ -440,7 +440,7 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
                 </select>
               </label>
               <NumberField
-                label="Запас"
+                label="Margin"
                 name="djset-direction-margin"
                 value={settings.directionMargin}
                 minimum={0}
@@ -454,19 +454,19 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
         </div>
       </section>
 
-      <section className="djset-section" aria-label="Сборка">
+      <section className="djset-section" aria-label="Build">
         <div className="search-filter-grid djset-fields">
           <NumberField
-            label="Треков"
+            label="Tracks"
             name="djset-tracks"
             value={settings.tracks}
             minimum={5}
             maximum={60}
-            title="Укажите, сколько треков будет в сете: целое число от 5 до 60, не меньше числа этапов."
+            title="Set how many tracks the set has: an integer from 5 to 60, no fewer than the number of stages."
             onChange={(value) => setSetting("tracks", value)}
           />
-          <label title="Укажите зерно, чтобы повторить сборку: целое число от 0 до 4294967295. Пустое поле — новое зерно при каждой сборке.">
-            Зерно
+          <label title="Enter a random seed to repeat a build: an integer from 0 to 4294967295. An empty field takes a new random seed for each build.">
+            Random seed
             <span className="djset-seed">
               <input
                 name="djset-seed"
@@ -475,15 +475,15 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
                 max={4294967295}
                 step={1}
                 value={settings.seed ?? ""}
-                placeholder="новое"
+                placeholder="new"
                 onChange={(event) => setSetting("seed", numberOrNull(event.currentTarget))}
               />
               <button
                 className="icon-button"
                 title={builtSeed === null
-                  ? "Закрепить зерно последней сборки: сначала соберите сет."
-                  : `Закрепить зерно последней сборки (${builtSeed}): следующая сборка с теми же настройками даст тот же сет.`}
-                aria-label="Закрепить зерно последней сборки"
+                  ? "Pin the random seed of the last build: build a set first."
+                  : `Pin the random seed of the last build (${builtSeed}): the next build with the same settings gives the same set.`}
+                aria-label="Pin the random seed of the last build"
                 disabled={builtSeed === null || builtSeed === settings.seed}
                 onClick={() => setSetting("seed", builtSeed)}
                 type="button"
@@ -492,8 +492,8 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
               </button>
               <button
                 className="icon-button"
-                title="Отпустить зерно: каждая сборка возьмёт новое и даст другой сет."
-                aria-label="Отпустить зерно"
+                title="Unpin the random seed: each build takes a new one and gives a different set."
+                aria-label="Unpin the random seed"
                 disabled={settings.seed === null}
                 onClick={() => setSetting("seed", null)}
                 type="button"
@@ -504,7 +504,7 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
           </label>
           <label className="range-control djset-field-wide" title={varietyTitle}>
             <span>
-              Вариативность
+              Variety
               <em>{settings.variety.toFixed(2)}</em>
             </span>
             <input
@@ -532,15 +532,15 @@ export function DjSetTab({ djSet, busy, playingTrackId, onSlotSelect }: {
             type="button"
           >
             <ListMusic size={17} />
-            {pending ? `Собираем… ${elapsedSeconds} с` : "Собрать сет"}
+            {pending ? `Building… ${elapsedSeconds} s` : "Build set"}
           </button>
           {pending ? (
             <button
-              title="Прервать сборку: запрос отменяется, показанный сет остаётся."
+              title="Stop the build: the request is cancelled and the set shown stays."
               onClick={djSet.cancel}
               type="button"
             >
-              Отмена
+              Cancel
             </button>
           ) : null}
         </div>

@@ -39,10 +39,10 @@ export function LogFrameDialog({
       <section className="log-frame-dialog" role="dialog" aria-modal="true" aria-labelledby="log-frame-title" onClick={(event) => event.stopPropagation()}>
         <div className="dialog-title log-frame-title">
           <div>
-            <h2 id="log-frame-title">Лог</h2>
-            <span>События интерфейса, сканирования, анализа и записи жанров</span>
+            <h2 id="log-frame-title">Log</h2>
+            <span>Interface, scan, analysis and genre writing events</span>
           </div>
-          <button className="icon-button close-log-frame-button" title="Закрыть лог" aria-label="Закрыть лог" onClick={onClose} type="button">
+          <button className="icon-button close-log-frame-button" title="Close log" aria-label="Close log" onClick={onClose} type="button">
             <X size={16} />
           </button>
         </div>
@@ -79,8 +79,8 @@ export function ConfirmationDialog({
         <h2 id="confirmation-title">{request.title}</h2>
         <p>{request.message}</p>
         <div className="confirmation-actions">
-          <button className="confirmation-cancel-button" title="Отменить действие" type="button" onClick={onCancel}>Нет</button>
-          <button className="confirmation-confirm-button" title="Подтвердить действие" type="button" onClick={onConfirm}>Да</button>
+          <button className="confirmation-cancel-button" title="Cancel the action" type="button" onClick={onCancel}>No</button>
+          <button className="confirmation-confirm-button" title="Confirm the action" type="button" onClick={onConfirm}>Yes</button>
         </div>
       </div>
     </div>

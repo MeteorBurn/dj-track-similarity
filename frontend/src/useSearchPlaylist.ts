@@ -48,7 +48,7 @@ export function useSearchPlaylist({ onActivity, onSeedLimit, onPlaylistRemoval }
 
   function addToPlaylist(track: Track) {
     if (!playlistSet.has(track.track_id)) {
-      onActivity?.("ok", "Добавлен в сет", displayTrack(track));
+      onActivity?.("ok", "Added to the set", displayTrack(track));
     }
     setPlaylist((current) => (current.some((item) => item.track_id === track.track_id) ? current : [...current, track]));
   }
@@ -58,7 +58,7 @@ export function useSearchPlaylist({ onActivity, onSeedLimit, onPlaylistRemoval }
     const removed = playlist[index];
     if (removed) {
       onPlaylistRemoval?.(removed, index);
-      onActivity?.("warn", "Убран из сета", displayTrack(removed));
+      onActivity?.("warn", "Removed from the set", displayTrack(removed));
     }
     setPlaylist((current) => current.filter((track) => track.track_id !== trackId));
   }

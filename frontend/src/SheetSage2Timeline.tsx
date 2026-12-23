@@ -29,19 +29,19 @@ export function SheetSage2Timeline(props: TimelineProps) {
     void api.sheetsage2Timeline({ catalog_uuid, track_uuid, track_id }, controller.signal).then(data => {
       if (controller.signal.aborted) return;
       if (data.catalog_uuid !== catalog_uuid || data.track_uuid !== track_uuid || data.track_id !== track_id) {
-        setState({ identity, error: "Библиотека или трек изменились. Откройте карточку заново." });
+        setState({ identity, error: "The library or the track has changed. Open the card again." });
       } else setState({ identity, data });
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       setState({ identity, missing: error instanceof ApiError && error.status === 404,
-        error: error instanceof Error ? error.message : "Не удалось загрузить SheetSage2 timeline" });
+        error: error instanceof Error ? error.message : "Could not load the SheetSage2 timeline" });
     });
     return () => controller.abort();
   }, [catalog_uuid, track_uuid, track_id, identity, retry]);
-  return <section className="sheetsage-timeline" aria-label="Структура трека SheetSage2">
-    {state?.identity !== identity || (!state.data && !state.error) ? <p className="metadata-empty-state" role="status">Загрузка структуры трека…</p>
-      : state.missing ? <p className="metadata-empty-state">SheetSage2 timeline ещё не рассчитан</p>
-      : state.error ? <div className="sheetsage-timeline-error" role="alert">{state.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Повторить</button></div>
+  return <section className="sheetsage-timeline" aria-label="SheetSage2 track structure">
+    {state?.identity !== identity || (!state.data && !state.error) ? <p className="metadata-empty-state" role="status">Loading the track structure…</p>
+      : state.missing ? <p className="metadata-empty-state">The SheetSage2 timeline has not been calculated yet</p>
+      : state.error ? <div className="sheetsage-timeline-error" role="alert">{state.error} <button type="button" onClick={() => setRetry(value => value + 1)}>Try again</button></div>
       : state.data ? <TimelineView key={identity} data={state.data} expanded={props.expanded} onSeek={props.onSeek} /> : null}
   </section>;
 }
@@ -97,10 +97,10 @@ function TimelineHover({ data, geometry: g, start, end, notes, yPitch, yTempo }:
         y={Math.max(2, Math.min(g.height - 116, hover.y - 120))} width={width} height={116}>
         <div className="sheetsage-hover" role="tooltip">
           <strong>{hover.name}{hover.bpm !== undefined ? ` · ${hover.bpm.toFixed(3).replace(/\.?0+$/, "")} BPM` : ""}</strong>
-          {hover.time !== undefined && <span>Позиция: {preciseTime(hover.time)}</span>}
-          <span>Начало: {preciseTime(hover.start)}</span>
-          <span>Конец: {preciseTime(hover.end)}</span>
-          <span>Длительность: {Number((hover.end - hover.start).toFixed(3))} с{hover.bars ? ` · тактов: ${hover.bars}` : ""}</span>
+          {hover.time !== undefined && <span>Position: {preciseTime(hover.time)}</span>}
+          <span>Start: {preciseTime(hover.start)}</span>
+          <span>End: {preciseTime(hover.end)}</span>
+          <span>Duration: {Number((hover.end - hover.start).toFixed(3))} s{hover.bars ? ` · bars: ${hover.bars}` : ""}</span>
         </div>
       </foreignObject>
     </g>}
@@ -155,8 +155,8 @@ const TimelineMarks = memo(function TimelineMarks({ data, geometry: g, start, en
       })}
       {(["vocal", "instrumental"] as const).map(part => <path key={part} className={`sheetsage-note sheetsage-note-${part}`} d={notes.filter(note => note.source_track === part).map(note => `M${x(note.start_s)},${yPitch(note.pitch_midi)}H${x(note.end_s)}`).join(" ")} />)}
     </g>
-    {!visibleTempo.length && <text x={g.left + 8} y={g.tops[1] + g.heights[1] / 2} className="sheetsage-axis-label">Нет данных темпа</text>}
-    {!notes.length && <text x={g.left + 8} y={g.tops[3] + g.heights[3] / 2} className="sheetsage-axis-label">Нет нот в участке</text>}
+    {!visibleTempo.length && <text x={g.left + 8} y={g.tops[1] + g.heights[1] / 2} className="sheetsage-axis-label">No tempo data</text>}
+    {!notes.length && <text x={g.left + 8} y={g.tops[3] + g.heights[3] / 2} className="sheetsage-axis-label">No notes in this range</text>}
     <TimelineHover key={`${start}:${end}:${source}`} data={data} geometry={g} start={start} end={end} notes={notes} yPitch={yPitch} yTempo={yTempo} />
   </>;
 });
@@ -200,36 +200,36 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
     meter = item.label;
   }
   return <>
-    <div className="sheetsage-toolbar"><strong>Структура трека</strong><div className="feature-badges">
-      <button type="button" className="feature-badge" onClick={() => zoom(.5)} disabled={span <= Math.min(1, duration)} aria-label="Приблизить участок">+</button>
-      <button type="button" className="feature-badge" onClick={() => zoom(2)} disabled={span >= duration} aria-label="Отдалить участок">−</button>
-      <button type="button" className="feature-badge" onClick={() => setWindow([0, duration])}>Весь трек</button>
+    <div className="sheetsage-toolbar"><strong>Track structure</strong><div className="feature-badges">
+      <button type="button" className="feature-badge" onClick={() => zoom(.5)} disabled={span <= Math.min(1, duration)} aria-label="Zoom in">+</button>
+      <button type="button" className="feature-badge" onClick={() => zoom(2)} disabled={span >= duration} aria-label="Zoom out">−</button>
+      <button type="button" className="feature-badge" onClick={() => setWindow([0, duration])}>Whole track</button>
       <span>{clock(start)}–{clock(end)}</span>
     </div></div>
     {(expanded || span < duration) && <div className="sheetsage-overview">
-      <span>Весь трек · {clock(duration)}</span>
-      <svg width="100%" height={26} viewBox="0 0 1000 26" preserveAspectRatio="none" role="img" aria-label="Обзор секций и видимого участка" onClick={event => {
+      <span>Whole track · {clock(duration)}</span>
+      <svg width="100%" height={26} viewBox="0 0 1000 26" preserveAspectRatio="none" role="img" aria-label="Overview of sections and the visible range" onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
         const nextStart = Math.min(duration - span, Math.max(0, (event.clientX - rect.left) / rect.width * duration - span / 2));
         setWindow([nextStart, nextStart + span]);
       }}>
-        {data.structure.map((item, index) => <rect key={index} x={item.start / duration * 1000} y={4} width={(item.end - item.start) / duration * 1000} height={18} className="sheetsage-overview-section" data-tone={sectionTone(item.label)}><title>{`${item.label}\nНачало: ${preciseTime(item.start)}\nКонец: ${preciseTime(item.end)}\nДлительность: ${Number((item.end - item.start).toFixed(3))} с`}</title></rect>)}
+        {data.structure.map((item, index) => <rect key={index} x={item.start / duration * 1000} y={4} width={(item.end - item.start) / duration * 1000} height={18} className="sheetsage-overview-section" data-tone={sectionTone(item.label)}><title>{`${item.label}\nStart: ${preciseTime(item.start)}\nEnd: ${preciseTime(item.end)}\nDuration: ${Number((item.end - item.start).toFixed(3))} s`}</title></rect>)}
         <rect x={start / duration * 1000} y={1} width={span / duration * 1000} height={24} className="sheetsage-overview-window" />
       </svg>
     </div>}
     <div className="sheetsage-window-controls">
-      <label>Начало, с <input type="number" min={0} max={Math.max(0, end - .1)} step={.1} value={Number(start.toFixed(2))} onChange={event => {
+      <label>Start, s <input type="number" min={0} max={Math.max(0, end - .1)} step={.1} value={Number(start.toFixed(2))} onChange={event => {
         const value = event.target.valueAsNumber;
         if (Number.isFinite(value)) setWindow([Math.max(0, Math.min(end - .1, value)), end]);
       }} /></label>
-      <label>Конец, с <input type="number" min={start + .1} max={duration} step={.1} value={Number(end.toFixed(2))} onChange={event => {
+      <label>End, s <input type="number" min={start + .1} max={duration} step={.1} value={Number(end.toFixed(2))} onChange={event => {
         const value = event.target.valueAsNumber;
         if (Number.isFinite(value)) setWindow([start, Math.min(duration, Math.max(start + .1, value))]);
       }} /></label>
-      {span < duration && <label className="sheetsage-pan">Перемещение <input type="range" aria-label="Перемещение видимого участка" min={0} max={duration - span} step={.1} value={start} onChange={event => { const value = Number(event.target.value); setWindow([value, value + span]); }} /></label>}
+      {span < duration && <label className="sheetsage-pan">Pan <input type="range" aria-label="Pan the visible range" min={0} max={duration - span} step={.1} value={start} onChange={event => { const value = Number(event.target.value); setWindow([value, value + span]); }} /></label>}
     </div>
     <div ref={box} className="sheetsage-chart">
-      <svg width={geometry.width} height={geometry.height} role="img" aria-label="Structure, Tempo в BPM, Rhythm, Melody в MIDI и Key на общей шкале времени" onClick={event => {
+      <svg width={geometry.width} height={geometry.height} role="img" aria-label="Structure, Tempo in BPM, Rhythm, Melody in MIDI and Key on a shared time axis" onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
         const local = event.clientX - rect.left;
         if (local >= geometry.left) onSeek(Math.min(end, Math.max(start, start + (local - geometry.left) / geometry.plot * span)));
@@ -238,11 +238,11 @@ function TimelineView({ data: response, expanded, onSeek }: { data: SheetSage2Ti
         {position.trackId === response.track_id && current >= start && current <= end && <line x1={x(current)} x2={x(current)} y1={28} y2={geometry.height - 8} className="sheetsage-cursor" />}
       </svg>
     </div>
-    <div className="sheetsage-toolbar"><div className="feature-badges" role="group" aria-label="Мелодическая партия на карте"><span>Melody</span>
+    <div className="sheetsage-toolbar"><div className="feature-badges" role="group" aria-label="Melody part on the map"><span>Melody</span>
       {(["all", "vocal", "instrumental"] as const).map(part => <button type="button" className="feature-badge" key={part} aria-pressed={source === part} onClick={() => setSource(part)}>{part === "all" ? "All" : part === "vocal" ? "Vocal" : "Instrumental"}</button>)}
     </div><span className="sheetsage-legend"><span>━ Vocal</span><span>┄ Instrumental</span></span></div>
-    <label className="sheetsage-position">Позиция {clock(current)}<input type="range" min={0} max={duration} step={.1} value={current} aria-label="Позиция на временной шкале" onChange={event => onSeek(Number(event.target.value))} /></label>
-    <div className="sheetsage-selection"><strong>{section?.label ?? "Нет секции"}</strong><span>{section ? `${clock(section.start)}–${clock(section.end)}` : "–"}</span><span>{key ? sheetSage2KeyLabel(key.label) : "Нет тональности"}</span><span>{meter ?? "–"}</span></div>
-    {response.warnings.length > 0 && <details className="sheetsage-warnings"><summary>Предупреждения анализа ({response.warnings.length})</summary><ul>{response.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
+    <label className="sheetsage-position">Position {clock(current)}<input type="range" min={0} max={duration} step={.1} value={current} aria-label="Position on the timeline" onChange={event => onSeek(Number(event.target.value))} /></label>
+    <div className="sheetsage-selection"><strong>{section?.label ?? "No section"}</strong><span>{section ? `${clock(section.start)}–${clock(section.end)}` : "–"}</span><span>{key ? sheetSage2KeyLabel(key.label) : "No key"}</span><span>{meter ?? "–"}</span></div>
+    {response.warnings.length > 0 && <details className="sheetsage-warnings"><summary>Analysis warnings ({response.warnings.length})</summary><ul>{response.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>}
   </>;
 }

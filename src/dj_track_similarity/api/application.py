@@ -62,7 +62,7 @@ def open_folder_dialog() -> Path | None:
     try:
         root.attributes("-topmost", True)
         root.update()
-        selected = filedialog.askdirectory(parent=root, title="Выберите папку с музыкой", mustexist=True)
+        selected = filedialog.askdirectory(parent=root, title="Choose the music folder", mustexist=True)
     finally:
         root.destroy()
     return Path(selected) if selected else None
@@ -82,7 +82,7 @@ def open_database_file_dialog() -> Path | None:
         root.update()
         selected = filedialog.asksaveasfilename(
             parent=root,
-            title="Выберите SQLite базу",
+            title="Choose a SQLite database",
             defaultextension=".sqlite",
             filetypes=[("SQLite database", "*.sqlite"), ("All files", "*.*")],
             confirmoverwrite=False,

@@ -52,7 +52,7 @@ export function ScanImportDialog({
       className={`scan-import-format-chip ${selected ? "selected" : ""}`}
       aria-pressed={selected}
       disabled={disabled}
-      title={`${selected ? "Исключить" : "Включить"} ${format.label}`}
+      title={`${selected ? "Exclude" : "Include"} ${format.label}`}
       onClick={() => toggleFormat(format.key)}
       type="button"
     >{format.label}</button>;
@@ -65,62 +65,62 @@ export function ScanImportDialog({
       <section className="scan-import-dialog" role="dialog" aria-modal="true" aria-labelledby="scan-import-title">
         <header className="dialog-title scan-import-title">
           <div className="scan-import-title-copy">
-            <h2 id="scan-import-title">Настройка параметров загрузки треков в базу</h2>
-            <span>Папка, форматы и длительность треков, которые попадут в базу.</span>
+            <h2 id="scan-import-title">Track import settings</h2>
+            <span>The folder, formats and duration of the tracks that enter the database.</span>
           </div>
-          <button className="icon-button scan-import-close-button" title="Закрыть" aria-label="Закрыть" disabled={disabled} onClick={onClose} type="button"><X size={16} /></button>
+          <button className="icon-button scan-import-close-button" title="Close" aria-label="Close" disabled={disabled} onClick={onClose} type="button"><X size={16} /></button>
         </header>
         <div className="scan-import-body">
           <section className="settings-row" aria-labelledby="scan-root-title">
             <div className="settings-row-text">
-              <h3 className="settings-row-title" id="scan-root-title">Папка с треками</h3>
-              <p className="settings-row-description">Выберите папку с музыкой, из которой треки будут загружаться в базу. Сканирование рекурсивное: учитываются все вложенные папки.</p>
+              <h3 className="settings-row-title" id="scan-root-title">Music folder</h3>
+              <p className="settings-row-description">Choose the music folder to load tracks from. The scan is recursive: all subfolders are included.</p>
             </div>
             <div className="settings-row-controls">
               <div className="path-row">
-                <input name="scan-root" value={settings.root} readOnly placeholder="Папка не выбрана" aria-label="Папка с треками" title={settings.root || undefined} />
-                <button className="icon-button folder-picker scan-import-folder-button" title="Выбрать папку" aria-label="Выбрать папку" disabled={disabled} onClick={() => void chooseFolder()} type="button"><FolderOpen size={17} /></button>
+                <input name="scan-root" value={settings.root} readOnly placeholder="No folder selected" aria-label="Music folder" title={settings.root || undefined} />
+                <button className="icon-button folder-picker scan-import-folder-button" title="Choose folder" aria-label="Choose folder" disabled={disabled} onClick={() => void chooseFolder()} type="button"><FolderOpen size={17} /></button>
               </div>
             </div>
           </section>
           <section className="settings-row" aria-labelledby="scan-formats-title">
             <div className="settings-row-text">
               <h3 className="settings-row-title" id="scan-formats-title">
-                Форматы файлов
-                <span className="settings-row-aside">{selectedFormatCount} из {scanFormats.length}</span>
+                File formats
+                <span className="settings-row-aside">{selectedFormatCount} of {scanFormats.length}</span>
               </h3>
-              <p className="settings-row-description">Выберите форматы файлов, которые будут загружаться в базу. Файлы остальных форматов при сканировании пропускаются.</p>
+              <p className="settings-row-description">Choose the file formats to load into the database. The scan skips files in any other format.</p>
             </div>
             <div className="settings-row-controls">
-              <div className="scan-import-formats" role="group" aria-label="Форматы файлов">
+              <div className="scan-import-formats" role="group" aria-label="File formats">
                 {scanFormats.map(formatChip)}
               </div>
             </div>
           </section>
           <section className="settings-row" aria-labelledby="scan-duration-title">
             <div className="settings-row-text">
-              <h3 className="settings-row-title" id="scan-duration-title">Длительность</h3>
-              <p className="settings-row-description">Задайте минимальную и максимальную длительность треков в секундах. Файлы короче или длиннее, например джинглы или записи целых миксов, в базу не попадут.</p>
+              <h3 className="settings-row-title" id="scan-duration-title">Duration</h3>
+              <p className="settings-row-description">Set the minimum and maximum track duration in seconds. Shorter or longer files, such as jingles or recordings of whole mixes, are left out of the database.</p>
             </div>
             <div className="settings-row-controls">
               <div className="scan-import-settings">
-                <label>Min, сек<input name="scan-min-duration" type="number" min={1} value={settings.minDurationSeconds} disabled={disabled} onChange={(event) => onSettingsChange({ ...settings, minDurationSeconds: event.target.value })} /></label>
-                <label>Max, сек<input name="scan-max-duration" type="number" min={1} value={settings.maxDurationSeconds} disabled={disabled} onChange={(event) => onSettingsChange({ ...settings, maxDurationSeconds: event.target.value })} /></label>
+                <label>Min, sec<input name="scan-min-duration" type="number" min={1} value={settings.minDurationSeconds} disabled={disabled} onChange={(event) => onSettingsChange({ ...settings, minDurationSeconds: event.target.value })} /></label>
+                <label>Max, sec<input name="scan-max-duration" type="number" min={1} value={settings.maxDurationSeconds} disabled={disabled} onChange={(event) => onSettingsChange({ ...settings, maxDurationSeconds: event.target.value })} /></label>
               </div>
             </div>
           </section>
           <section className="settings-row" aria-labelledby="scan-speed-title">
             <div className="settings-row-text">
-              <h3 className="settings-row-title" id="scan-speed-title">Скорость сканирования</h3>
-              <p className="settings-row-description">Выберите, сколько файлов читается параллельно. Больше параллельных чтений ускоряет загрузку, особенно с SSD; на HDD выигрыш обычно меньше.</p>
+              <h3 className="settings-row-title" id="scan-speed-title">Scan speed</h3>
+              <p className="settings-row-description">Choose how many files are read in parallel. More parallel reads speed up loading, especially from an SSD; on an HDD the gain is usually smaller.</p>
             </div>
             <div className="settings-row-controls">
-              <NumberStepper label="Workers" hint="Сколько файлов читается параллельно" value={settings.workers} minimum={1} maximum={maxWorkers} disabled={disabled} classPrefix="scan-import-workers" onChange={(workers) => onSettingsChange({ ...settings, workers })} />
+              <NumberStepper label="Workers" hint="How many files are read in parallel" value={settings.workers} minimum={1} maximum={maxWorkers} disabled={disabled} classPrefix="scan-import-workers" onChange={(workers) => onSettingsChange({ ...settings, workers })} />
             </div>
           </section>
         </div>
         <footer className="scan-import-footer">
-          <button className="scan-import-ok-button" title="Закрыть" disabled={disabled} onClick={onClose} type="button">OK</button>
+          <button className="scan-import-ok-button" title="Close" disabled={disabled} onClick={onClose} type="button">OK</button>
         </footer>
       </section>
     </div>

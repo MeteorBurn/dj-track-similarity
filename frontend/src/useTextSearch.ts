@@ -94,7 +94,7 @@ export function useTextSearch({ databasePath, databaseCatalogUuid,
   }
 
   async function handleTextSearch(requests: SearchRequestLifecycle) {
-    if (!textQuery.trim()) { setNotice({ kind: "error", text: "Выберите метку для поиска" }); return; }
+    if (!textQuery.trim()) { setNotice({ kind: "error", text: "Choose a label to search for" }); return; }
     const runGeneration = ++generation.current;
     likedTrackUpdates.current.clear();
     const ticket = requests.beginGenericSearchRequest();
@@ -105,14 +105,14 @@ export function useTextSearch({ databasePath, databaseCatalogUuid,
     setTextComparison(textCompareModels ? arms : null); setExecutions({}); setTextFeedbackVerdicts({});
     revisions.current = {}; touched.current.clear(); pending.current.clear(); setFeedbackPending({}); setFeedbackReady({});
     requests.commitGenericSearchResults(ticket, "text", []);
-    appendActivity("info", "Text search запущен", textCompareModels ? "A/B" : textEmbeddingFamily);
+    appendActivity("info", "Text search started", textCompareModels ? "A/B" : textEmbeddingFamily);
     try {
       // Keep model loading sequential, but commit each arm independently.
       for (const arm of [...arms]) {
         if (!isCurrent()) return;
         setTextModelLoadingLabel(arm.label);
         try {
-          if (embeddingCounts && embeddingCounts[arm.family] === 0) throw new Error(`${arm.label}: нет сохранённых embeddings, требуется анализ.`);
+          if (embeddingCounts && embeddingCounts[arm.family] === 0) throw new Error(`${arm.label}: no stored embeddings, analysis is needed.`);
           const response = await api.textSearch(arm.payload, { signal: ticket.controller.signal });
           if (!isCurrent()) return;
           arms = settleTextSearchArm(arms, { family: arm.family, response });
@@ -135,7 +135,7 @@ export function useTextSearch({ databasePath, databaseCatalogUuid,
                 return { ...previous, [arm.family]: familyVerdicts };
               });
             }).catch(() => {
-              if (isCurrent()) setNotice({ kind: "error", text: "Не удалось прочитать оценки запроса. Повторите поиск перед новой оценкой." });
+              if (isCurrent()) setNotice({ kind: "error", text: "Could not read the ratings of this query. Repeat the search before rating again." });
             });
           }
         } catch (error) {
@@ -152,7 +152,7 @@ export function useTextSearch({ databasePath, databaseCatalogUuid,
       const successes = arms.filter((arm) => arm.status === "success");
       const message = arms.map((arm) => `${arm.label}: ${arm.status === "success" ? arm.results.length : arm.error}`).join(" · ");
       setNotice({ kind: successes.length ? "ok" : "error", text: message });
-      appendActivity(successes.length ? "ok" : "error", "Text search завершён", message);
+      appendActivity(successes.length ? "ok" : "error", "Text search finished", message);
     } finally {
       if (isCurrent()) setTextModelLoadingLabel(null);
       requests.finishGenericSearchRequest(ticket);
@@ -180,8 +180,8 @@ export function useTextSearch({ databasePath, databaseCatalogUuid,
     } catch (error) {
       if (generation.current !== runGeneration) return;
       const message = errorText(error);
-      setNotice({ kind: "error", text: `${message}. Повторите поиск, чтобы обновить контекст оценок.` });
-      appendActivity("error", "Оценка запроса не записана", message);
+      setNotice({ kind: "error", text: `${message}. Repeat the search to refresh the rating context.` });
+      appendActivity("error", "Query rating not saved", message);
       // A stale revision or expired context must be refreshed by a new search.
       setExecutions((old) => { const updated = { ...old }; delete updated[family]; return updated; });
     } finally {

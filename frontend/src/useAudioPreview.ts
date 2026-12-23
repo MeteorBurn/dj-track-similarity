@@ -77,7 +77,7 @@ export function useAudioPreview(options: {
     const audio = value.audio;
     value.audio = null;
     releaseAudio(audio);
-    latest.current.onError(`Не удалось воспроизвести трек: ${value.selection.metadataError ?? errorText(error)}`);
+    latest.current.onError(`Could not play the track: ${value.selection.metadataError ?? errorText(error)}`);
   }
 
   function play(value: Stream) {
@@ -159,7 +159,7 @@ export function useAudioPreview(options: {
       if (!active || !isCurrent(active) || active.selection !== selection || isAbortError(error)) return;
       selection.metadataError = errorText(error);
       const message = active.failed
-        ? "Не удалось воспроизвести трек" : "Не удалось определить длительность трека";
+        ? "Could not play the track" : "Could not determine the track duration";
       latest.current.onError(`${message}: ${selection.metadataError}`);
     });
   }
@@ -235,7 +235,7 @@ export function useAudioPreview(options: {
         setPlaybackState("paused");
       },
       ended: () => finish(stream),
-      error: () => failPlayback(stream, audio.error?.message || "Не удалось прочитать аудиопоток"),
+      error: () => failPlayback(stream, audio.error?.message || "Could not read the audio stream"),
     };
     for (const [name, handler] of Object.entries(events)) audio.addEventListener(name, handler);
     play(stream);

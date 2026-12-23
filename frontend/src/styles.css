@@ -6511,7 +6511,7 @@ th.cluster-map-number { text-align: right; }
   padding-inline: 8px;
 }
 
-/* Reserved even while empty, so choosing «слот» does not move the buttons. */
+/* Reserved even while empty, so choosing "slot" does not move the buttons. */
 .djset-reference-slot {
   flex: 0 0 56px;
 }

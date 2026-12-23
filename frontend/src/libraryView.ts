@@ -73,8 +73,8 @@ export function libraryPageOffsetForNumber(pageNumber: number, total: number, pa
 
 export function likedTracksFilterTitle(likedOnly: boolean, likedCount: number) {
   return likedOnly
-    ? `Вернуться ко всей библиотеке. Лайкнутых треков: ${likedCount}.`
-    : `Показать только лайкнутые треки. Доступно: ${likedCount}.`;
+    ? `Back to the whole library. Liked tracks: ${likedCount}.`
+    : `Show only liked tracks. Available: ${likedCount}.`;
 }
 
 export type CollapsiblePanel = "setup" | "library" | "search";

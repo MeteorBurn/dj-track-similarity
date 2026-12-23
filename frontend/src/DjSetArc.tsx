@@ -77,8 +77,8 @@ export function DjSetArc({ preset, stages, plan, result, playingTrackId, onInten
       }];
     }
     return [
-      { stage: index, x: slotX(first, count), value: stage.intensity_start, label: `${label}, вход`, apply: (value) => ({ intensity_start: value }) },
-      { stage: index, x: slotX(first + size - 1, count), value: stage.intensity_end, label: `${label}, выход`, apply: (value) => ({ intensity_end: value }) },
+      { stage: index, x: slotX(first, count), value: stage.intensity_start, label: `${label}, entry`, apply: (value) => ({ intensity_start: value }) },
+      { stage: index, x: slotX(first + size - 1, count), value: stage.intensity_end, label: `${label}, exit`, apply: (value) => ({ intensity_end: value }) },
     ];
   });
 
@@ -113,8 +113,8 @@ export function DjSetArc({ preset, stages, plan, result, playingTrackId, onInten
         ))}
       </div>
       <div className="djset-arc-plot">
-        <span className="djset-arc-axis djset-arc-axis-top">плотно</span>
-        <span className="djset-arc-axis djset-arc-axis-bottom">спокойно</span>
+        <span className="djset-arc-axis djset-arc-axis-top">dense</span>
+        <span className="djset-arc-axis djset-arc-axis-bottom">calm</span>
         <span className="djset-arc-axis djset-arc-axis-bpm-top">{Math.round(bpmHigh)} BPM</span>
         <span className="djset-arc-axis djset-arc-axis-bpm-bottom">{Math.round(bpmLow)}</span>
         <div className="djset-arc-canvas" ref={canvasRef}>
@@ -155,8 +155,8 @@ export function DjSetArc({ preset, stages, plan, result, playingTrackId, onInten
                 key={slot.slot}
                 className={classes}
                 style={{ left: `${actual[index][0]}%`, top: `${actual[index][1]}%` }}
-                title={`${about}${slot.out_of_tolerance ? " · темп вне допуска" : ""}`}
-                aria-label={`${playing ? "Пауза" : "Слушать"}: ${about}`}
+                title={`${about}${slot.out_of_tolerance ? " · tempo out of tolerance" : ""}`}
+                aria-label={`${playing ? "Pause" : "Play"}: ${about}`}
                 aria-pressed={playing}
                 onClick={() => onSlotSelect(slot)}
                 type="button"
@@ -167,8 +167,8 @@ export function DjSetArc({ preset, stages, plan, result, playingTrackId, onInten
               key={`${handle.stage}:${handle.label}`}
               className="djset-arc-handle"
               style={{ left: `${handle.x}%`, top: `${intensityY(handle.value)}%` }}
-              title={`${handle.label}: интенсивность ${handle.value.toFixed(2)}. Тяните вверх или вниз; стрелки меняют на 0,01, с Shift — на 0,05.`}
-              aria-label={`Интенсивность, ${handle.label}`}
+              title={`${handle.label}: intensity ${handle.value.toFixed(2)}. Drag up or down; arrow keys change it by 0.01, with Shift by 0.05.`}
+              aria-label={`Intensity, ${handle.label}`}
               aria-valuemin={0}
               aria-valuemax={1}
               aria-valuenow={Number(handle.value.toFixed(2))}
@@ -183,30 +183,30 @@ export function DjSetArc({ preset, stages, plan, result, playingTrackId, onInten
         </div>
       </div>
       <div className="djset-arc-legend">
-        <span className="djset-arc-key djset-arc-key-intensity">интенсивность</span>
-        <span className="djset-arc-key djset-arc-key-tempo">темп</span>
-        {showSet ? <span className="djset-arc-key djset-arc-key-track">треки сета</span> : null}
-        <div className="segmented djset-arc-mode" role="group" aria-label="Что показывает график">
+        <span className="djset-arc-key djset-arc-key-intensity">intensity</span>
+        <span className="djset-arc-key djset-arc-key-tempo">tempo</span>
+        {showSet ? <span className="djset-arc-key djset-arc-key-track">set tracks</span> : null}
+        <div className="segmented djset-arc-mode" role="group" aria-label="What the chart shows">
           <button
             className={showSet ? "" : "active"}
             aria-pressed={!showSet}
-            title="Показать форму сета. Точки на кривой тянутся мышью или стрелками и меняют интенсивность этапов."
+            title="Show the shape of the set. Drag the points on the curve with the mouse or move them with the arrow keys to change the intensity of the stages."
             onClick={() => setMode("shape")}
             type="button"
           >
-            Форма
+            Shape
           </button>
           <button
             className={showSet ? "active" : ""}
             aria-pressed={showSet}
             disabled={!builtSlots.length}
             title={builtSlots.length
-              ? "Показать собранный сет поверх формы. Точка — трек; нажмите, чтобы его послушать."
-              : "Сначала соберите сет: его треки лягут на эту кривую."}
+              ? "Show the built set over the shape. Each point is a track; click it to listen."
+              : "Build a set first: its tracks are placed on this curve."}
             onClick={() => setMode("set")}
             type="button"
           >
-            Сет
+            Set
           </button>
         </div>
       </div>

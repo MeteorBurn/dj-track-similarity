@@ -357,7 +357,7 @@ export function TrackMetadataDialog({
         className={`metadata-dialog${featuresExpanded ? " metadata-dialog-features-expanded" : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Теги и анализ трека"
+        aria-label="Track tags and analysis"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="metadata-dialog-title">
@@ -367,8 +367,8 @@ export function TrackMetadataDialog({
               playingTrackId={playingTrackId} pendingTrackId={pendingTrackId} onPreview={onPreview} />
             <button
               className="icon-button intent-remove metadata-delete-button"
-              title="Удалить из базы"
-              aria-label={`Удалить ${displayTrack(track)} из базы`}
+              title="Delete from the database"
+              aria-label={`Delete ${displayTrack(track)} from the database`}
               onClick={() => onDelete(track)}
               type="button"
             >
@@ -378,8 +378,8 @@ export function TrackMetadataDialog({
           <div className="metadata-dialog-close-actions">
             <button
               className="icon-button close-metadata-dialog-button"
-              title="Закрыть"
-              aria-label="Закрыть"
+              title="Close"
+              aria-label="Close"
               onClick={onClose}
               type="button"
             >
@@ -482,7 +482,7 @@ export function TrackMetadataDialog({
         <div className="sonara-block metadata-features-block">
           <div className="feature-heading">
             <div className="feature-identity"><strong>Features</strong>
-              <div className="feature-badges" role="group" aria-label="Модель анализа">
+              <div className="feature-badges" role="group" aria-label="Analysis model">
                 {(["sonara", "sheetsage2"] as const).map(model => <button
                   type="button" className="feature-badge" key={model}
                   aria-pressed={featureModel === model} aria-controls="metadata-features-content"
@@ -490,8 +490,8 @@ export function TrackMetadataDialog({
                 >{model === "sonara" ? "SONARA" : "SheetSage2"}</button>)}
               </div>
               <button type="button" className="icon-button feature-expand-button" aria-expanded={featuresExpanded}
-                title={featuresExpanded ? "Свернуть" : "Развернуть"}
-                aria-label={featuresExpanded ? "Свернуть" : "Развернуть"}
+                title={featuresExpanded ? "Collapse" : "Expand"}
+                aria-label={featuresExpanded ? "Collapse" : "Expand"}
                 onClick={() => setFeaturesExpanded(!featuresExpanded)}>
                 {featuresExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
@@ -522,7 +522,7 @@ export function TrackMetadataDialog({
               ))}
             </div>
           ) : (
-            <span className="metadata-empty-state">SONARA данные ещё не рассчитаны</span>
+            <span className="metadata-empty-state">SONARA data has not been calculated yet</span>
           )}
           </div>
         </div>
@@ -536,7 +536,7 @@ export function TrackMetadataDialog({
               ))}
             </dl>
           ) : (
-            <span className="metadata-empty-state">Classifier scores ещё не рассчитаны</span>
+            <span className="metadata-empty-state">Classifier scores have not been calculated yet</span>
           )}
         </div>
 
@@ -565,7 +565,7 @@ export function TrackMetadataDialog({
                 ))}
               </dl>
             ) : (
-            <span className="metadata-empty-state">SONARA features ещё не рассчитаны</span>
+            <span className="metadata-empty-state">SONARA features have not been calculated yet</span>
             )}
           </section>
           <section className="metadata-scan-analyses-section">
@@ -580,7 +580,7 @@ export function TrackMetadataDialog({
               ))}
             </dl>
           ) : (
-            <span className="metadata-empty-state">Embedding-анализы ещё не рассчитаны</span>
+            <span className="metadata-empty-state">Embedding analyses have not been calculated yet</span>
           )}
           </section>
           <section className="metadata-scan-analyses-section">
@@ -595,7 +595,7 @@ export function TrackMetadataDialog({
                 ))}
               </dl>
             ) : (
-              <span className="metadata-empty-state">Classifier analyses ещё не рассчитаны</span>
+              <span className="metadata-empty-state">Classifier analyses have not been calculated yet</span>
             )}
           </section>
         </details>

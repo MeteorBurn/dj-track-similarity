@@ -26,10 +26,10 @@ function bankRows(text: string, min: number, max: number) {
 // Which model hears a label better, recorded by ear in A/B with one click and
 // repeated as a badge on the label in the picker.
 const modelDecisionOptions: { model: PromptModelDecision; label: string; badge: string; meaning: string }[] = [
-  { model: "clap", label: "CLAP", badge: "C", meaning: "CLAP слышит эту метку лучше" },
-  { model: "mulan", label: "MuQ-MuLan", badge: "M", meaning: "MuQ-MuLan слышит эту метку лучше" },
-  { model: "both", label: "Обе", badge: "C+M", meaning: "Обе модели слышат эту метку хорошо" },
-  { model: "neither", label: "Обе плохо", badge: "✕", meaning: "Обе модели слышат эту метку плохо" },
+  { model: "clap", label: "CLAP", badge: "C", meaning: "CLAP hears this label better" },
+  { model: "mulan", label: "MuQ-MuLan", badge: "M", meaning: "MuQ-MuLan hears this label better" },
+  { model: "both", label: "Both", badge: "C+M", meaning: "Both models hear this label well" },
+  { model: "neither", label: "Both poor", badge: "✕", meaning: "Both models hear this label poorly" },
 ];
 
 export function TextSearchTab({
@@ -103,7 +103,7 @@ export function TextSearchTab({
   const overlaps = selectedPromptOverlaps(selectedPresetKeys);
   const overlapNotice = overlaps.length ? (
     <div className="text-preset-overlap" role="status">
-      <strong>Возможное пересечение лейблов</strong>
+      <strong>Labels may overlap</strong>
       <ul>
         {overlaps.map((overlap) => (
           <li key={overlap.keys.join("|")}>
@@ -115,11 +115,11 @@ export function TextSearchTab({
                   : key;
               }).join(" + ")}
             </strong>
-            {" — "}{overlap.description}
+            {": "}{overlap.description}
           </li>
         ))}
       </ul>
-      <span>Выбор можно оставить.</span>
+      <span>You can keep this choice.</span>
     </div>
   ) : null;
   const previewPreset = useMemo(
@@ -232,8 +232,8 @@ export function TextSearchTab({
           <button
             className={`text-preset-button ${presetMenuOpen ? "active" : ""}`}
             ref={presetButtonRef}
-            title="Выбрать метки: не больше одной на каждой оси. Новая метка заменяет выбранную на той же оси."
-            aria-label="Выбрать prompt preset"
+            title="Choose labels: at most one per axis. A new label replaces the one chosen on the same axis."
+            aria-label="Choose a prompt preset"
             aria-expanded={presetMenuOpen}
             aria-haspopup="true"
             onClick={() => presetMenuOpen ? closePresetMenu() : setPresetMenuOpen(true)}
@@ -242,7 +242,7 @@ export function TextSearchTab({
             <ListFilter size={16} />
             <span className="text-preset-button-label">Presets</span>
             <span className="text-preset-button-state">
-              {selectedPresets.length ? `${selectedPresets.length} выбрано` : "не выбрано"}
+              {selectedPresets.length ? `${selectedPresets.length} selected` : "none selected"}
             </span>
             <ChevronDown className="text-preset-button-caret" size={15} />
           </button>
@@ -254,7 +254,7 @@ export function TextSearchTab({
                   data-axis={preset.axis}
                   key={preset.key}
                   title={preset.hint}
-                  aria-label={`Убрать метку ${axisByKey(preset.axis)?.label ?? preset.axis}: ${preset.label}`}
+                  aria-label={`Remove label ${axisByKey(preset.axis)?.label ?? preset.axis}: ${preset.label}`}
                   onClick={() => onTogglePreset(preset.key)}
                   type="button"
                 >
@@ -271,7 +271,7 @@ export function TextSearchTab({
               ))}
               <button
                 className="text-preset-chip-clear"
-                title="Убрать все метки и очистить банк"
+                title="Remove all labels and clear the bank"
                 onClick={onClearPresets}
                 type="button"
               >
@@ -286,14 +286,14 @@ export function TextSearchTab({
                 <span className="text-preset-menu-title">Prompt presets</span>
                 <span
                   className="text-preset-menu-count"
-                  title={`Выбрано меток из ${promptPresets.length} в словаре. Каждая добавляет свои строки в банк.`}
+                  title={`Labels selected out of ${promptPresets.length} in the vocabulary. Each adds its lines to the bank.`}
                 >
                   {selectedPresets.length} / {promptPresets.length}
                 </span>
                 <button
                   className="text-preset-menu-close"
-                  title="Закрыть выбор меток"
-                  aria-label="Закрыть выбор меток"
+                  title="Close the label picker"
+                  aria-label="Close the label picker"
                   onClick={() => {
                     closePresetMenu();
                     presetButtonRef.current?.focus();
@@ -343,7 +343,7 @@ export function TextSearchTab({
                                   ) : null}
                                   {preset.label}
                                   {decided ? (
-                                    <span className="text-preset-tally" title={`Решение A/B: ${decided.meaning}`}>
+                                    <span className="text-preset-tally" title={`A/B decision: ${decided.meaning}`}>
                                       {decided.badge}
                                     </span>
                                   ) : null}
@@ -366,7 +366,7 @@ export function TextSearchTab({
                     <div className="text-preset-preview-columns">
                       <div className="text-preset-preview-column">
                         <span className="text-preset-preview-heading">
-                          Positive · строк: {previewPositive.length}
+                          Positive · lines: {previewPositive.length}
                         </span>
                         <ul>
                           {previewPositive.map((line) => (
@@ -377,7 +377,7 @@ export function TextSearchTab({
                       <div className="text-preset-preview-column">
                         <span className="text-preset-preview-heading">
                           {previewNegative.length
-                            ? `Negative · вес ${previewNegativeWeight.toFixed(2)}`
+                            ? `Negative · weight ${previewNegativeWeight.toFixed(2)}`
                             : "Negative"}
                         </span>
                         {previewNegative.length ? (
@@ -388,7 +388,7 @@ export function TextSearchTab({
                           </ul>
                         ) : (
                           <p className="text-preset-preview-empty">
-                            У этой метки нет негативных промптов для {textModelLabel}.
+                            This label has no negative prompts for {textModelLabel}.
                           </p>
                         )}
                       </div>
@@ -396,20 +396,20 @@ export function TextSearchTab({
                   </>
                 ) : (
                   <div className="text-preset-preview-idle">
-                    Наведи на метку — покажет строки, которые она добавит в банк для {textModelLabel}.
+                    Hover over a label to see the lines it adds to the {textModelLabel} bank.
                   </div>
                 )}
               </div>
             </div>
           ) : null}
         </div>
-        <div className="text-prompt-hint">Банк выбранных меток · {textModelLabel}</div>
+        <div className="text-prompt-hint">Bank of the chosen labels · {textModelLabel}</div>
         <label className="text-prompt-field" title={textPromptHelp}>
           <span className="text-field-head">
             Prompt bank
             <span
               className="text-field-count"
-              title="Сколько непустых строк уйдёт в банк. Строки усредняются в один вектор."
+              title="How many non-empty lines go into the bank. The lines are averaged into one vector."
             >
               {promptLineCount}
             </span>
@@ -420,12 +420,12 @@ export function TextSearchTab({
             rows={bankRows(textQuery, 8, 18)}
             value={textQuery}
             readOnly
-            placeholder="Выберите метку, чтобы увидеть банк промптов."
+            placeholder="Choose a label to see its prompt bank."
             title={textPromptHelp}
           />
         </label>
         <div className="text-prompt-hint">
-          Каждая строка — отдельный промпт. Их эмбеддинги усредняются внутри выбранной модели.
+          Each line is a separate prompt. Their embeddings are averaged within the chosen model.
         </div>
         {/* Switching negatives off leaves the selected labels unchanged. */}
         <div className="text-negative-section">
@@ -433,7 +433,7 @@ export function TextSearchTab({
             className={`text-negative-toggle ${textUseNegativePrompt ? "active" : ""}`}
             role="switch"
             aria-checked={textUseNegativePrompt}
-            title="Применять Negative как hard-negative запросы. Когда выключено, текст сохраняется, но в поиск не уходит."
+            title="Apply Negative as hard-negative queries. When off, the text is kept but not used in the search."
             onClick={() => onTextUseNegativePromptChange(!textUseNegativePrompt)}
             type="button"
           >
@@ -444,25 +444,25 @@ export function TextSearchTab({
             <span className="text-negative-toggle-state">
               {textUseNegativePrompt
                 ? negativeLineCount
-                  ? `строк: ${negativeLineCount} · вес ${appliedNegativeWeight.toFixed(2)}`
-                  : "строк: 0"
-                : "выключены"}
+                  ? `lines: ${negativeLineCount} · weight ${appliedNegativeWeight.toFixed(2)}`
+                  : "lines: 0"
+                : "off"}
             </span>
           </button>
           {textUseNegativePrompt ? (
             <textarea
               className="text-negative-input"
               name="text-negative-bank"
-              aria-label="Hard-negative банк"
+              aria-label="Hard-negative bank"
               rows={bankRows(textNegativeQuery, 5, 12)}
               value={textNegativeQuery}
               readOnly
-              placeholder="У выбранных меток нет негативных промптов."
-              title="Негативные промпты выбранных меток. Вес определяется автоматически для каждой модели."
+              placeholder="The chosen labels have no negative prompts."
+              title="Negative prompts of the chosen labels. The weight is set automatically for each model."
             />
           ) : negativeLineCount ? (
             <div className="text-negative-parked">
-              Негативы выключены. Сохранено строк: {negativeLineCount} — вернутся вместе с тумблером.
+              Negatives are off. Lines kept: {negativeLineCount}. They return when you switch negatives on.
             </div>
           ) : null}
         </div>
@@ -477,7 +477,7 @@ export function TextSearchTab({
         className={`text-compare-toggle ${textCompareModels ? "active" : ""}`}
         role="switch"
         aria-checked={textCompareModels}
-        title="Искать обеими моделями и показать две выдачи рядом. Каждая получает свой вариант банка; оценки этого запроса в A/B не учитываются, их применяет поиск одной моделью."
+        title="Search with both models and show the two result lists side by side. Each gets its own version of the bank; A/B ignores the ratings of this query, only a single-model search applies them."
         onClick={() => onTextCompareModelsChange(!textCompareModels)}
         type="button"
       >
@@ -486,11 +486,11 @@ export function TextSearchTab({
         </span>
         <span className="text-compare-label">A/B</span>
         <span className="text-compare-state">
-          {textCompareModels ? "MuQ-MuLan и CLAP" : "одна модель"}
+          {textCompareModels ? "MuQ-MuLan and CLAP" : "one model"}
         </span>
       </button>
       <div className="search-filter-grid text-search-filter-grid text-group-labels">
-        <label title={textCompareModels ? "В режиме A/B ищут обе модели; выбор задаёт, чей вариант банка показан в поле" : "Embedding family used for text-to-track retrieval"}>Model
+        <label title={textCompareModels ? "In A/B mode both models search; this choice sets whose version of the bank the field shows" : "Embedding family used for text-to-track retrieval"}>Model
           <select
             name="text-embedding-family"
             value={textEmbeddingFamily}
@@ -505,7 +505,7 @@ export function TextSearchTab({
       {!hasStoredTextEmbeddings ? <span className="text-search-requirement">Requires stored {textModelLabel} embeddings. Run {textModelLabel} analysis first.</span> : null}
       {textModelLoadingLabel ? (
         <span className="text-warmup-state" role="status">
-          {textModelLoadingLabel} выполняет поиск…
+          {textModelLoadingLabel} is searching…
         </span>
       ) : null}
       <button className="text-search-button" title={textSearchTitle} disabled={busy || !textQuery.trim() || !hasStoredTextEmbeddings} onClick={handleTextSearch} type="button">
@@ -518,7 +518,7 @@ export function TextSearchTab({
             className="text-model-decision"
             role="group"
             aria-busy={decisionPending}
-            aria-label={`Какая модель лучше слышит метку ${presetByKey(decisionPresetKey)?.label ?? decisionPresetKey}`}
+            aria-label={`Which model hears this label better: ${presetByKey(decisionPresetKey)?.label ?? decisionPresetKey}`}
           >
             {modelDecisionOptions.map((option) => {
               const active = decisions?.[decisionPresetKey]?.model === option.model;
@@ -528,7 +528,7 @@ export function TextSearchTab({
                   key={option.model}
                   aria-pressed={active}
                   disabled={!decisions || decisionPending}
-                  title={active ? `${option.meaning}. Нажмите ещё раз, чтобы снять решение.` : option.meaning}
+                  title={active ? `${option.meaning}. Click again to clear the decision.` : option.meaning}
                   onClick={() => void decideModel(decisionPresetKey, option.model)}
                   type="button"
                 >

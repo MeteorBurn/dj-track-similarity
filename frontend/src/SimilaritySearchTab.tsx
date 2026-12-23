@@ -66,16 +66,16 @@ export function SimilaritySearchTab({
           ? "No SONARA analysis is available in the selected catalog. Run SONARA analysis first."
           : `No current ${label}${layerState.label !== null ? ` ${layerState.label}` : ""} embeddings are available in the selected catalog. Run ${label} analysis first.`;
   const requestTitle = missingReason || (showSonara
-    ? "Найти похожие треки через SONARA по выбранным seed-трекам"
+    ? "Find similar tracks with SONARA from the chosen seed tracks"
     : `Find acoustically similar tracks with current ${label} embeddings.`);
   const randomTrackTitle = missingReason || (showSonara
-    ? "Добавить случайный SONARA-ready трек из базы в seed"
+    ? "Add a random SONARA-ready track from the database as a seed"
     : `Add a random track with a current ${label} embedding as a seed.`);
   // A built or building map opens whatever else is running; a new build waits for the search.
   const clusterMapBlocked = clusterMap.reason
     || missingReason
     || ((clusterMap.status === "idle" || clusterMap.status === "error") && (busy || pending)
-      ? "Дождитесь окончания текущего поиска."
+      ? "Wait for the current search to finish."
       : "");
   const clusterMapTitle = clusterMapBlocked || clusterMapButtonTitle(clusterMap, label, layerState.label);
   const mixerControls: Array<{ key: keyof SonaraMixerWeights; label: string; title: string }> = [
@@ -166,16 +166,16 @@ export function SimilaritySearchTab({
         <div className="sonara-search-settings">
           <div className="sonara-control-bar">
             <button type="button" aria-expanded={mixerOpen} aria-controls="sonara-mixer"
-              title="Настроить вес каждого вида сходства" onClick={() => setMixerOpen(!mixerOpen)}>
+              title="Set the weight of each kind of similarity" onClick={() => setMixerOpen(!mixerOpen)}>
               Mixer <span>{mixerControls.filter(({ key }) => filters.sonaraMixer[key] > 0).length}/{mixerControls.length}</span>
               <ChevronDown size={14} />
             </button>
             <button type="button" aria-expanded={modifiersOpen} aria-controls="sonara-modifiers"
-              title="Настроить, чем кандидаты должны отличаться от референсов" onClick={() => setModifiersOpen(!modifiersOpen)}>
+              title="Set how the candidates should differ from the references" onClick={() => setModifiersOpen(!modifiersOpen)}>
               Modifiers <span>{modifierControls.filter(({ key }) => filters.sonaraModifiers[key] !== 0).length}/{modifierControls.length}</span>
               <ChevronDown size={14} />
             </button>
-            <button className="sonara-mixer-reset-button" title="Сбросить SONARA mixer и modifiers" type="button" onClick={resetSonaraControls}>Reset</button>
+            <button className="sonara-mixer-reset-button" title="Reset the SONARA mixer and modifiers" type="button" onClick={resetSonaraControls}>Reset</button>
           </div>
           <div className="range-grid mixer-grid" id="sonara-mixer" hidden={!mixerOpen}>
             {mixerControls.map((control) => {
@@ -225,10 +225,10 @@ export function SimilaritySearchTab({
                     onChange={(event) => setSonaraModifierValue(control.key, Number(event.target.value))}
                   />
                   <button
-                    aria-label={`Сбросить ${control.label}`}
+                    aria-label={`Reset ${control.label}`}
                     className="sonara-control-off sonara-modifier-reset-button"
                     disabled={isOff}
-                    title={`Сбросить ${control.label}`}
+                    title={`Reset ${control.label}`}
                     type="button"
                     onClick={() => setSonaraModifierValue(control.key, 0)}
                   >
@@ -272,10 +272,10 @@ export function SimilaritySearchTab({
 }
 
 function clusterMapButtonTitle({ status, entry }: ClusterMapState, label: string, layerLabel: string | null) {
-  if (status === "loading") return "Строим карту выдачи по измерениям SONARA. Откройте, чтобы следить за ходом.";
-  if (status === "ready") return "Открыть построенную карту выдачи; она живёт, пока не сменятся библиотека, модель, слой, референсы или лимит.";
-  if (status === "error") return `Карта не построилась: ${(entry?.error ?? "").replace(/[.\s]+$/, "")}. Нажмите, чтобы попробовать снова.`;
-  return `Карта выдачи ${label}${layerLabel !== null ? ` ${layerLabel}` : ""}: какие свойства SONARA она сохраняет и чем кандидаты отличаются от референсов.`;
+  if (status === "loading") return "Building the results map from SONARA measurements. Open it to follow the progress.";
+  if (status === "ready") return "Open the finished results map; it lasts until the library, model, layer, references or limit change.";
+  if (status === "error") return `The map could not be built: ${(entry?.error ?? "").replace(/[.\s]+$/, "")}. Click to try again.`;
+  return `Map of the ${label}${layerLabel !== null ? ` ${layerLabel}` : ""} results: which SONARA properties they keep and how the candidates differ from the references.`;
 }
 
 function formatSigned(value: number) {

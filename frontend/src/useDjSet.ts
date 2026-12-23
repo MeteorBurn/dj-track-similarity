@@ -103,7 +103,7 @@ export function useDjSet({ databaseIdentity, catalogRemoval, seedTracks, embeddi
     ? "ready"
     : presetsUnavailable ? "unavailable" : "loading";
   const request = buildRequest(settings, references, hasReference, poolModel, preset?.key ?? null, stages);
-  const problem = databaseIdentity ? request.problem : "Сначала откройте библиотеку.";
+  const problem = databaseIdentity ? request.problem : "Open a library first.";
   const result = built !== null && built.databaseIdentity === databaseIdentity ? built.response : null;
 
   useEffect(() => {
@@ -290,11 +290,11 @@ function buildRequest(
   if (preset !== null && drafts !== null) {
     stages = [];
     for (const draft of drafts) {
-      const name = `Этап «${djSetStageLabel(preset, draft.key)}»`;
+      const name = `Stage “${djSetStageLabel(preset, draft.key)}”`;
       const { share, intensity_start, intensity_end, bpm_start, bpm_end } = draft;
-      if (share === null || share <= 0 || share > 100) stageProblem = `${name}: доля больше 0 и не больше 100.`;
-      else if (!inRange(intensity_start, 0, 1) || !inRange(intensity_end, 0, 1)) stageProblem = `${name}: интенсивность от 0 до 1.`;
-      else if (!inRange(bpm_start, 60, 200) || !inRange(bpm_end, 60, 200)) stageProblem = `${name}: BPM от 60 до 200.`;
+      if (share === null || share <= 0 || share > 100) stageProblem = `${name}: the share must be above 0 and no more than 100.`;
+      else if (!inRange(intensity_start, 0, 1) || !inRange(intensity_end, 0, 1)) stageProblem = `${name}: intensity must be from 0 to 1.`;
+      else if (!inRange(bpm_start, 60, 200) || !inRange(bpm_end, 60, 200)) stageProblem = `${name}: BPM must be from 60 to 200.`;
       else {
         stages.push({ ...draft, share, intensity_start, intensity_end, bpm_start, bpm_end });
         continue;
@@ -308,18 +308,18 @@ function buildRequest(
     : null;
   const fail = (problem: string) => ({ payload: null, problem, plan });
 
-  if (!tracksValid) return fail("Треков: целое число от 5 до 60.");
+  if (!tracksValid) return fail("Tracks: an integer from 5 to 60.");
   if (stageProblem) return fail(stageProblem);
   if (stages !== null && preset !== null && tracks < stages.length) {
-    return fail(`Треков меньше, чем этапов в «${djSetPresetName(preset)}»: нужно хотя бы ${stages.length}.`);
+    return fail(`Fewer tracks than stages in “${djSetPresetName(preset)}”: at least ${stages.length} are needed.`);
   }
-  if (seed !== null && !inRange(seed, 0, 4294967295, true)) return fail("Зерно: целое число от 0 до 4294967295 или пусто.");
+  if (seed !== null && !inRange(seed, 0, 4294967295, true)) return fail("Random seed: an integer from 0 to 4294967295, or empty.");
 
   const takenSlots = new Set<number>();
   for (const { track, role, slot } of references) {
     if (role !== "slot") continue;
-    if (!inRange(slot, 1, tracks, true)) return fail(`Слот для «${displayTrack(track)}»: целое число от 1 до ${tracks}.`);
-    if (takenSlots.has(slot)) return fail(`Слот ${slot} назначен двум референсам.`);
+    if (!inRange(slot, 1, tracks, true)) return fail(`Slot for “${displayTrack(track)}”: an integer from 1 to ${tracks}.`);
+    if (takenSlots.has(slot)) return fail(`Slot ${slot} is assigned to two references.`);
     takenSlots.add(slot);
   }
 
@@ -328,11 +328,11 @@ function buildRequest(
   let pool: { model: EmbeddingSource; size: number } = { model: poolModel ?? "mert_v2", size: DEFAULT_POOL_SIZE };
   let direction: DjSetBuildPayload["direction"] = null;
   if (hasReference) {
-    if (poolModel === null) return fail("Ориентиру нужны эмбеддинги: запустите ML-анализ библиотеки или смените роль референса.");
-    if (!inRange(settings.poolSize, 100, 20000, true)) return fail("Пул: целое число от 100 до 20000.");
+    if (poolModel === null) return fail("A guide needs embeddings: run ML analysis on the library or change the role of the reference.");
+    if (!inRange(settings.poolSize, 100, 20000, true)) return fail("Pool: an integer from 100 to 20000.");
     pool = { model: poolModel, size: settings.poolSize };
     if (settings.directionAxis !== null) {
-      if (!inRange(settings.directionMargin, 0, 50)) return fail("Запас смещения: от 0 до 50.");
+      if (!inRange(settings.directionMargin, 0, 50)) return fail("Shift margin: from 0 to 50.");
       direction = {
         axis: settings.directionAxis,
         relation: settings.directionRelation,

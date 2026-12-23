@@ -8,8 +8,8 @@ import type { PlaybackState } from "./useAudioPreview";
 import type { PreviewTarget } from "./useSearchPlaylist";
 
 const stateLabel: Record<PlaybackState, string> = {
-  idle: "", loading: "Загрузка…", buffering: "Буферизация…", playing: "Играет",
-  paused: "Пауза", ended: "Завершено", error: "Ошибка воспроизведения",
+  idle: "", loading: "Loading…", buffering: "Buffering…", playing: "Playing",
+  paused: "Paused", ended: "Finished", error: "Playback error",
 };
 
 export function PlayerDock({
@@ -40,10 +40,10 @@ export function PlayerDock({
   }, [audioRef, sourceKey, volume]);
   const track = preview && "file_path" in preview ? preview as Track : null;
   const fileInfo = formatTrackFileInfo(track);
-  const name = track ? displayTrack(track) : preview ? `Трек ${preview.track_id}` : "Выберите трек";
+  const name = track ? displayTrack(track) : preview ? `Track ${preview.track_id}` : "Choose a track";
   const pending = playbackState === "loading" || playbackState === "buffering";
   const playing = playbackState === "playing";
-  const playLabel = playing || pending ? "Приостановить" : "Воспроизвести";
+  const playLabel = playing || pending ? "Pause" : "Play";
 
   useEffect(() => {
     if (!preview || dragging) return;
@@ -77,7 +77,7 @@ export function PlayerDock({
   }, [preview, track, dragging, onToggle, onSeek, onAddToPlaylist, onToggleLiked]);
 
   return (
-    <footer className="player-dock" aria-label="Плеер">
+    <footer className="player-dock" aria-label="Player">
       <div className="player-artwork" aria-hidden="true"><AudioLines size={30} /></div>
       <div className="player-track-info">
         <strong title={track ? name : undefined} tabIndex={track ? 0 : undefined}>{name}</strong>
@@ -86,26 +86,26 @@ export function PlayerDock({
           {track && <span className="player-file" title={fileInfo.title}>{fileInfo.text}</span>}
         </div>
       </div>
-      <button type="button" className="icon-button player-skip-button" disabled={!onPrevious} onClick={() => onPrevious?.()} title="Предыдущий трек" aria-label="Предыдущий трек">
+      <button type="button" className="icon-button player-skip-button" disabled={!onPrevious} onClick={() => onPrevious?.()} title="Previous track" aria-label="Previous track">
         <SkipBack size={20} fill="currentColor" />
       </button>
       <button type="button" className="player-play" disabled={!preview} onClick={() => preview && onToggle(preview)}
         aria-label={playLabel} aria-busy={pending || undefined} aria-keyshortcuts="Space"
-        title="Пробел — воспроизведение или пауза · ← и → — 5 с · L — лайк · + — в сет">
+        title="Space: play or pause · ← and →: 5 s · L: like · +: add to set">
         {pending ? <LoaderCircle size={25} /> : playing ? <Pause size={25} fill="currentColor" /> : <Play size={25} fill="currentColor" />}
       </button>
-      <button type="button" className="icon-button player-skip-button" disabled={!onNext} onClick={() => onNext?.()} title="Следующий трек" aria-label="Следующий трек">
+      <button type="button" className="icon-button player-skip-button" disabled={!onNext} onClick={() => onNext?.()} title="Next track" aria-label="Next track">
         <SkipForward size={20} fill="currentColor" />
       </button>
       <div className="player-timeline">
-        <input {...slider} name="player-position" aria-label="Позиция воспроизведения" />
+        <input {...slider} name="player-position" aria-label="Playback position" />
         <span>{timeLabel}</span>
       </div>
       <button
         type="button"
         className={`icon-button player-repeat-button ${repeat ? "active" : ""}`}
-        title={repeat ? "Выключить повтор трека" : "Повторять трек"}
-        aria-label={repeat ? "Выключить повтор трека" : "Повторять текущий трек"}
+        title={repeat ? "Turn off track repeat" : "Repeat track"}
+        aria-label={repeat ? "Turn off track repeat" : "Repeat the current track"}
         aria-pressed={repeat}
         onClick={onToggleRepeat}
       >
@@ -115,9 +115,9 @@ export function PlayerDock({
         type="button"
         className={`icon-button track-liked-button ${track?.liked ? "active" : ""}`}
         disabled={!track}
-        title={track?.liked ? "Убрать лайк (L)" : "Лайкнуть (L)"}
+        title={track?.liked ? "Remove like (L)" : "Like (L)"}
         aria-keyshortcuts="L"
-        aria-label={track?.liked ? "Убрать лайк с текущего трека" : "Лайкнуть текущий трек"}
+        aria-label={track?.liked ? "Remove the like from the current track" : "Like the current track"}
         aria-pressed={Boolean(track?.liked)}
         onClick={() => track && onToggleLiked(track)}
       >
@@ -127,8 +127,8 @@ export function PlayerDock({
         type="button"
         className="icon-button track-metadata-button"
         disabled={!track}
-        title="Теги и жанры"
-        aria-label="Теги и жанры текущего трека"
+        title="Tags and genres"
+        aria-label="Tags and genres of the current track"
         onClick={() => track && onDetails(track)}
       >
         <Tags size={21} />
@@ -137,15 +137,15 @@ export function PlayerDock({
         type="button"
         className={`icon-button track-seed-button ${isSeed ? "active" : ""}`}
         disabled={!track}
-        title="Добавить в Seed"
-        aria-label="Добавить текущий трек в Seed"
+        title="Add to Seed"
+        aria-label="Add the current track to Seed"
         onClick={() => track && onSeed(track)}
       >
         <Search size={21} />
       </button>
       <div className="player-bpm"><strong>{track?.sonara_bpm?.toFixed(2) ?? "—"}</strong><span>BPM</span></div>
       <div className="player-key"><strong>{track?.sonara_key_camelot || "—"}</strong><span>KEY</span></div>
-      <label className="player-volume"><Volume2 size={19} /><input name="player-volume" type="range" aria-label="Громкость" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
+      <label className="player-volume"><Volume2 size={19} /><input name="player-volume" type="range" aria-label="Volume" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
     </footer>
   );
 }

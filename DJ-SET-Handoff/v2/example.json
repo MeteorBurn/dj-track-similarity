@@ -1,0 +1,316 @@
+{
+  "request": {
+    "version": 2,
+    "demo": true,
+    "pool": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "count": 6,
+    "spanBars": 8,
+    "pin": -1,
+    "points": [
+      0.12,
+      0.47,
+      0.89,
+      0.69,
+      0.36
+    ],
+    "settings": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "locks": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "rules": [
+      {
+        "where": 2,
+        "when": 0,
+        "what": 0,
+        "v": 1,
+        "hard": 0
+      },
+      {
+        "where": 3,
+        "when": 0,
+        "what": 2,
+        "v": 0,
+        "hard": 0
+      }
+    ],
+    "mono": false,
+    "tempoRule": false,
+    "joinRule": false,
+    "relative": 0,
+    "strict": 0,
+    "mix": 1,
+    "lab": [],
+    "variant": 1
+  },
+  "rows": [
+    {
+      "position": 1,
+      "track": "Blue Hour",
+      "id": 7,
+      "arcGoal": 0.12,
+      "actual": 0.143,
+      "score": {
+        "arc": 0.023,
+        "controls": 0,
+        "rules": 0,
+        "transition": 0,
+        "lab": 0,
+        "total": 0.023
+      },
+      "transition": null
+    },
+    {
+      "position": 2,
+      "track": "Drift Signal",
+      "id": 2,
+      "arcGoal": 0.4,
+      "actual": 0.429,
+      "score": {
+        "arc": 0.029,
+        "controls": 0,
+        "rules": 0,
+        "transition": 0.679,
+        "lab": 0,
+        "total": 0.707
+      },
+      "transition": {
+        "from": "Blue Hour",
+        "exit": [
+          102.377,
+          118.515
+        ],
+        "entry": [
+          1.022,
+          17.02
+        ],
+        "speedB": 0.992,
+        "rawLU": 5.339,
+        "relativeLU": 0.541,
+        "gridMs": 21,
+        "attackDifference": [
+          4,
+          3,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
+        "terms": {
+          "level": 1.78,
+          "pulse": 0.646,
+          "speed": 0.25,
+          "grid": 0.21,
+          "trim": 0.2
+        }
+      }
+    },
+    {
+      "position": 3,
+      "track": "Night Fold",
+      "id": 3,
+      "arcGoal": 0.722,
+      "actual": 0.714,
+      "score": {
+        "arc": 0.008,
+        "controls": 0,
+        "rules": 0,
+        "transition": 0.371,
+        "lab": 0,
+        "total": 0.379
+      },
+      "transition": {
+        "from": "Drift Signal",
+        "exit": [
+          103.027,
+          119.026
+        ],
+        "entry": [
+          0.023,
+          15.766
+        ],
+        "speedB": 0.984,
+        "rawLU": 1.388,
+        "relativeLU": -1.932,
+        "gridMs": 19,
+        "attackDifference": [
+          3,
+          0,
+          4,
+          2,
+          1,
+          2,
+          1,
+          3
+        ],
+        "terms": {
+          "level": 0.463,
+          "pulse": 0.333,
+          "speed": 0.5,
+          "grid": 0.19,
+          "trim": 0.2
+        }
+      }
+    },
+    {
+      "position": 4,
+      "track": "Arc Light",
+      "id": 4,
+      "arcGoal": 0.81,
+      "actual": 1,
+      "score": {
+        "arc": 0.19,
+        "controls": 0,
+        "rules": 0,
+        "transition": 0.41,
+        "lab": 0,
+        "total": 0.6
+      },
+      "transition": {
+        "from": "Night Fold",
+        "exit": [
+          112.152,
+          127.896
+        ],
+        "entry": [
+          1.463,
+          16.951
+        ],
+        "speedB": 0.984,
+        "rawLU": 1.937,
+        "relativeLU": -0.005,
+        "gridMs": 24,
+        "attackDifference": [
+          4,
+          3,
+          2,
+          2,
+          3,
+          4,
+          3,
+          2
+        ],
+        "terms": {
+          "level": 0.646,
+          "pulse": 0.479,
+          "speed": 0.5,
+          "grid": 0.24,
+          "trim": 0
+        }
+      }
+    },
+    {
+      "position": 5,
+      "track": "Soft Focus",
+      "id": 6,
+      "arcGoal": 0.624,
+      "actual": 0.571,
+      "score": {
+        "arc": 0.053,
+        "controls": 0,
+        "rules": 0.75,
+        "transition": 0.37,
+        "lab": 0,
+        "total": 1.172
+      },
+      "transition": {
+        "from": "Arc Light",
+        "exit": [
+          111.804,
+          127.269
+        ],
+        "entry": [
+          7.825,
+          23.429
+        ],
+        "speedB": 1.008,
+        "rawLU": -1.431,
+        "relativeLU": 0.604,
+        "gridMs": 19,
+        "attackDifference": [
+          3,
+          4,
+          4,
+          3,
+          3,
+          4,
+          3,
+          3
+        ],
+        "terms": {
+          "level": 0.477,
+          "pulse": 0.563,
+          "speed": 0.25,
+          "grid": 0.19,
+          "trim": 0.2
+        }
+      }
+    },
+    {
+      "position": 6,
+      "track": "Glass Steps",
+      "id": 1,
+      "arcGoal": 0.36,
+      "actual": 0.286,
+      "score": {
+        "arc": 0.074,
+        "controls": 0,
+        "rules": 0,
+        "transition": 0.75,
+        "lab": 0,
+        "total": 0.824
+      },
+      "transition": {
+        "from": "Soft Focus",
+        "exit": [
+          111.247,
+          126.851
+        ],
+        "entry": [
+          4.598,
+          20.875
+        ],
+        "speedB": 1.042,
+        "rawLU": -5.006,
+        "relativeLU": 2.558,
+        "gridMs": 14,
+        "attackDifference": [
+          3,
+          1,
+          3,
+          2,
+          0,
+          2,
+          0,
+          1
+        ],
+        "terms": {
+          "level": 1.669,
+          "pulse": 0.25,
+          "speed": 1.25,
+          "grid": 0.14,
+          "trim": 0.1
+        }
+      }
+    }
+  ],
+  "total": 3.705
+}

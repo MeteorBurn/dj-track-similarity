@@ -1,0 +1,5 @@
+OK · 3024 window comparisons, weak grid, impossible paths and opener
+4 bars · Blue Hour → Drift Signal → Night Fold → Arc Light → Soft Focus → Glass Steps
+8 bars · Blue Hour → Drift Signal → Night Fold → Arc Light → Soft Focus → Glass Steps
+16 bars · Blue Hour → Drift Signal → Night Fold → Arc Light → Soft Focus → Glass Steps
+OK · route cost, no repeats, pin and hard rule

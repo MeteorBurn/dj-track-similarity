@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "entry": "HANDOFF.md",
+  "prompt": "NEXT_AGENT.md",
+  "next": "0_read_only_inventory",
+  "permission_to_modify_djts": false,
+  "branch": "rework-stage1",
+  "revisions": {
+    "djts": "d804fc34df2633f5c5eaca944ff54c568ea1eb4d",
+    "sonara": "2b1cc5c77baed1b7854e70d71cb218a20df8f2b1",
+    "prototype_archive": "39f0bd8e65775c7b601b68625e3f84352a6c5870"
+  },
+  "archive_v2_sha256": "4ca88c2d1fe7ddd574d367fb5f8735ff15d356d1e4ed7d3179a53b05e3ad382f",
+  "demo": {
+    "synthetic": true,
+    "tracks": 8,
+    "seconds": 128,
+    "sonara_fields": 24,
+    "ml_inputs": "illustrative",
+    "windows_checked": 3024
+  },
+  "spec": "spec/README.md",
+  "prototype": "v2/index.html",
+  "listening_sessions": 0,
+  "user_database_available": false
+}

@@ -1,0 +1,123 @@
+{
+  "schema": "djset.design/1",
+  "example_only": true,
+  "seed": 42,
+  "tracks": 10,
+  "mode": "sonara_plus_profiles",
+  "references": {
+    "A": "example-track-A"
+  },
+  "pinned": {
+    "1": "A"
+  },
+  "transition": {
+    "bars": [
+      16
+    ],
+    "level": "relative",
+    "hard_max_abs_lu": 3,
+    "allow_shorter": false
+  },
+  "rules": [
+    {
+      "positions": [
+        2,
+        10
+      ],
+      "priority": "soft",
+      "weight": 3,
+      "profile": "atmosphere@trial1",
+      "scope": "pair",
+      "anchor": "A",
+      "min": 70
+    },
+    {
+      "positions": [
+        4,
+        8
+      ],
+      "priority": "soft",
+      "weight": 3,
+      "profile": "rhythm/breakbeat@trial1",
+      "scope": "track",
+      "target": [
+        [
+          4,
+          15
+        ],
+        [
+          6,
+          50
+        ],
+        [
+          8,
+          85
+        ]
+      ]
+    },
+    {
+      "positions": [
+        4,
+        8
+      ],
+      "priority": "soft",
+      "weight": 1,
+      "profile": "bass/rolling@trial1",
+      "scope": "track",
+      "target": [
+        [
+          4,
+          30
+        ],
+        [
+          8,
+          75
+        ]
+      ]
+    },
+    {
+      "positions": [
+        2,
+        10
+      ],
+      "priority": "soft",
+      "weight": 2,
+      "profile": "bass_balance@1",
+      "scope": "track",
+      "relative_to": "A",
+      "range": [
+        -10,
+        10
+      ]
+    },
+    {
+      "positions": [
+        2,
+        10
+      ],
+      "priority": "soft",
+      "weight": 2,
+      "profile": "palette@trial1",
+      "scope": "pair",
+      "anchor": "A",
+      "target": [
+        [
+          2,
+          80
+        ],
+        [
+          6,
+          60
+        ],
+        [
+          10,
+          85
+        ]
+      ]
+    }
+  ],
+  "output": {
+    "variants": 3,
+    "explain": true
+  }
+}

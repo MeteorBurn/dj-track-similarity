@@ -5,7 +5,7 @@ import sqlite3
 import struct
 import wave
 from contextlib import closing
-from dataclasses import fields, replace
+from dataclasses import fields
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -648,67 +648,6 @@ def test_track_detail_endpoint_returns_full_typed_tags(
         assert response.json()["analysis_coverage"]["sheetsage2"] is False
         assert response.json()["sheetsage2_features"] is None
         assert client.get(timeline_url, params=timeline_params).status_code == 404
-
-
-def test_sonara_structure_endpoint_returns_parts_of_the_identified_track_only(
-    monkeypatch, tmp_path: Path,
-) -> None:
-    db_path = tmp_path / "library.sqlite"
-    database = LibraryDatabase(db_path)
-    identity = _add_track(database, tmp_path / "alpha.wav", artist="Artist", title="Alpha")
-    client = _client(monkeypatch, db_path)
-    url = f"/api/tracks/{identity.track_id}/sonara-structure"
-    params = {"catalog_uuid": identity.catalog_uuid, "track_uuid": identity.track_uuid}
-    assert client.get(url, params=params).status_code == 404
-
-    values = {field.name: None for field in fields(SonaraRow)}
-    values.update(
-        track_id=identity.track_id,
-        analyzed_duration_seconds=60.0,
-        intro_end_seconds=15.0,
-        outro_start_seconds=45.0,
-        mfcc_mean_blob=bytes(13 * 4),
-        chroma_mean_blob=bytes(12 * 4),
-        spectral_contrast_mean_blob=bytes(7 * 4),
-        mel_bands_mean_blob=bytes(128 * 4),
-        analysis_schema_version=6,
-        analyzed_at="2026-12-22T00:00:00Z",
-    )
-    write = complete_sonara_write(
-        AnalysisTarget(identity.catalog_uuid, identity.track_id, identity.track_uuid),
-        SonaraRow(**values),
-    )
-    # The last part has no strength key, as rows from older SONARA wheels do.
-    write = replace(write, timeline=replace(write.timeline, payload={
-        **write.timeline.payload,
-        "segments": [
-            {"start_sec": 0.0, "end_sec": 15.0, "energy": 0.2, "strength": None},
-            {"start_sec": 15.0, "end_sec": 45.0, "energy": 0.8, "strength": 0.75},
-            {"start_sec": 45.0, "end_sec": 60.0, "energy": 0.3},
-        ],
-    }))
-    saved = save_sonara_writes(database, (write,))
-    assert saved[0].ok, saved[0].error
-
-    response = client.get(url, params=params)
-    assert response.status_code == 200
-    assert response.json() == {
-        **params,
-        "track_id": identity.track_id,
-        "intro_end_s": 15.0,
-        "outro_start_s": 45.0,
-        "segments": [
-            {"start_s": 0.0, "end_s": 15.0, "strength": None},
-            {"start_s": 15.0, "end_s": 45.0, "strength": 0.75},
-            {"start_s": 45.0, "end_s": 60.0, "strength": None},
-        ],
-    }
-    for identity_field in params:
-        assert client.get(url, params={**params, identity_field: "stale"}).status_code == 409
-    # A row left by another track identity is not this track's structure.
-    with closing(database.connect()) as connection, connection:
-        connection.execute("UPDATE sonara_timeline SET track_uuid = 'stale'")
-    assert client.get(url, params=params).status_code == 404
 
 
 def test_track_detail_endpoint_exposes_structural_analysis_metadata_only(

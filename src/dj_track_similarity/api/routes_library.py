@@ -27,7 +27,7 @@ from .schemas import (
 )
 from .state import AppDatabaseState, DatabaseBusy
 from ..analysis_models import EMBEDDING_LAYER_BLENDS, EMBEDDING_LAYER_HINTS, EMBEDDING_LAYERS
-from ..library_models import SheetSage2Timeline, SonaraStructure
+from ..library_models import SheetSage2Timeline
 from ..track_models import TrackIdentity
 
 
@@ -171,23 +171,6 @@ def register_library_routes(
             raise HTTPException(status_code=409, detail=str(error)) from error
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-
-    @app.get("/api/tracks/{track_id}/sonara-structure", response_model=SonaraStructure)
-    def sonara_structure(
-        track_id: int,
-        catalog_uuid: str = Query(min_length=1),
-        track_uuid: str = Query(min_length=1),
-    ) -> SonaraStructure:
-        database, generation = state.capture_db()
-        try:
-            with state.captured_db(database, generation):
-                return database.get_sonara_structure(TrackIdentity(
-                    catalog_uuid=catalog_uuid, track_id=track_id, track_uuid=track_uuid,
-                ))
-        except KeyError as error:
-            raise HTTPException(status_code=404, detail=str(error)) from error
-        except (DatabaseBusy, RuntimeError) as error:
-            raise HTTPException(status_code=409, detail=str(error)) from error
 
     @app.post("/api/tracks/{track_id}/reveal")
     def reveal_track_location(track_id: int):

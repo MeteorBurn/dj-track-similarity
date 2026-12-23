@@ -232,26 +232,6 @@ class TrackSummary:
 
 
 @dataclass(frozen=True)
-class SonaraSegment:
-    start_s: float
-    end_s: float
-    # Change of the music at start_s, 0-1; SONARA leaves it out near the track's edges.
-    strength: float | None
-
-
-@dataclass(frozen=True)
-class SonaraStructure:
-    """Parts of one track as SONARA cut them: gapless, from 0 to the track's end."""
-
-    catalog_uuid: str
-    track_id: int
-    track_uuid: str
-    intro_end_s: float | None
-    outro_start_s: float | None
-    segments: tuple[SonaraSegment, ...]
-
-
-@dataclass(frozen=True)
 class SheetSage2Interval:
     label: str
     end_s: float

@@ -46,7 +46,7 @@ dev = [
 av = [
   { path = "libs/wheels/av-19.0.2-1audio-cp312-abi3-win_amd64.whl", marker = "python_version == '3.12' and sys_platform == 'win32' and platform_machine == 'AMD64'" },
 ]
-sonara = { path = "libs/wheels/sonara-0.3.8.dev1-20261222c-cp310-abi3-win_amd64.whl" }
+sonara = { path = "libs/wheels/sonara-0.3.8.dev1-20261223b-cp310-abi3-win_amd64.whl" }
 torch = [
   { index = "pytorch-cu130", marker = "python_version == '3.12' and sys_platform == 'win32' and platform_machine == 'AMD64'" },
 ]

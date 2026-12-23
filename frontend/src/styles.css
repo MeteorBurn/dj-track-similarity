@@ -3240,16 +3240,14 @@ h2 {
      940px cap is what a tall screen may spend on the list: sixteen axes are
      worth the vertical room, and the viewport term still bounds a short one. */
   max-height: max(340px, min(940px, calc(100vh - 230px)));
-  /* The search panel is the narrow right-hand column, and label chips need
-     width to wrap into rows rather than one per line. The menu is anchored to
-     the panel's right edge and grows leftwards over the library instead. */
-  min-width: 100%;
+  /* The search panel scrolls, so it clips anything wider than itself: the menu
+     takes the panel's width and the label chips wrap inside it. */
   padding: 12px;
   position: absolute;
   right: 0;
   /* Selected chips grow below the trigger without moving the open menu. */
   top: calc(var(--preset-trigger-height) + 6px);
-  width: min(560px, calc(100vw - 24px));
+  width: 100%;
   z-index: 30;
 }
 
@@ -5874,7 +5872,6 @@ button.dedup-play-button {
     position: fixed;
     inset: 70px 12px auto;
     width: auto;
-    min-width: 0;
     max-height: calc(100dvh - 170px);
     z-index: 40;
   }

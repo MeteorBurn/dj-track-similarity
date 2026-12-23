@@ -1,8 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "entry": "HANDOFF.md",
   "prompt": "NEXT_AGENT.md",
-  "next": "0_read_only_inventory",
+  "next": "hermes_sonara_only_listening",
   "permission_to_modify_djts": false,
   "branch": "rework-stage1",
   "revisions": {
@@ -22,5 +22,15 @@
   "spec": "spec/README.md",
   "prototype": "v2/index.html",
   "listening_sessions": 0,
-  "user_database_available": false
+  "user_database_available": false,
+  "runtime": "CPU",
+  "ml_enabled": false,
+  "permission_to_modify_sonara": false,
+  "collection_target": [
+    200,
+    300
+  ],
+  "source": "owner_provided_telegram_groups_or_local_audio",
+  "builder_inputs": "original_six_sonara_groups",
+  "first_result": "blind_A_to_X_vs_A_to_Y"
 }

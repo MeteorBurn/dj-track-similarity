@@ -100,12 +100,12 @@ are relative to this file. These guides are read by task, not imported as a batc
   update check; report its version only when relevant to the result. Keep `[tool.ruff]` and the
   native root `.ruff_cache/`; do not add Ruff as a Python dependency or invoke
   `python -m ruff`. SQLite Toolkit uses its own external installation.
-- Graphify is installed only for this repository in `.tools/graphify/`, separate
-  from the application's `.venv`. Invoke `.\.tools\graphify\bin\graphify.exe`;
-  its Python is `.tools/graphify/graphifyy/Scripts/python.exe`. For authorized
-  package maintenance, set `UV_TOOL_DIR` to this repository's `.tools/graphify`
-  and `UV_TOOL_BIN_DIR` to its `bin` child for that process only. Never add it to
-  user/system PATH or install/register Graphify globally.
+- Graphify is one shared copy in `C:\Utils\tools\graphify`, used by several
+  projects and separate from the application's `.venv`. Its CLI,
+  `C:\Utils\tools\graphify\bin\graphify.exe`, is on the user PATH; its Python is
+  `C:\Utils\tools\graphify\cli\graphifyy\Scripts\python.exe`. Never install its
+  skills globally. Upgrades follow the
+  [agent-layer guide](agent-layer.md#graphify-package-and-skill-upgrades).
 
 ## COMMANDS
 

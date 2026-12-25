@@ -66,37 +66,47 @@ are relative to this file. These guides are read by task, not imported as a batc
 
 ### Graphify integration and hooks
 
-- Graphify is mandatory and installed per project, never globally. Its skills
-  are the unmodified upstream ones, installed only with the project-scoped
-  installer from the repository root:
-  `.\.tools\graphify\bin\graphify.exe install --project --platform windows`
+- Graphify is mandatory. The package is one shared copy
+  ([Environment](environment.md#shared-development-tools)); its skills are
+  installed per project, never globally. They are the unmodified upstream ones,
+  installed only with the project-scoped installer from the repository root:
+  `graphify install --project --platform windows`
   (Claude: `.claude/skills/graphify/`) and `... --platform codex`
-  (`.codex/skills/graphify/`); `hook install` sets the Git hooks. A global
-  `graphify install` is forbidden. The `.djts` plugin carries no Graphify skill.
+  (`.codex/skills/graphify/`); `graphify hook install` sets the Git hooks and
+  the merge driver, pinning the shared Python. `graphify hook status` ignores
+  the pinned path: check `_PINNED` in the hooks and
+  `git config merge.graphify.driver`. A global `graphify install` is forbidden.
+  The `.djts` plugin carries no Graphify skill.
   Do not register a Graphify MCP server.
 - After every project install, `CLAUDE.md` stays only the `@AGENTS.md`
   pointer: move anything the installer added to `CLAUDE.md` or
   `.claude/CLAUDE.md` into the `graphify` section of `AGENTS.md` (the Codex
   install writes that section) and remove it there.
-- The installer writes hook commands as bare `graphify`, which is not on PATH;
-  replace that with this checkout's `.tools/graphify/bin/graphify.exe` by
-  absolute path with forward slashes and keep the installer's events and
-  matchers. Claude (`.claude/settings.json`): PreToolUse `Bash|Grep` and
-  `PowerShell` run `hook-guard search`, `Read|Glob` runs `hook-guard read`,
-  SessionStart `compact` runs `hook-guard compact`; bootstrap writes only the
-  marketplace and plugin enablement there. Codex (`.codex/hooks.json`) keeps
-  the installer's `hook-check` no-op; its graph guidance comes from the
+- Keep `GRAPHIFY_OUT=S:/dj-track-similarity/graphify-out` in both
+  `.claude/settings.json` (`env`) and `.codex/config.toml`
+  (`[shell_environment_policy.set]`). Its effect on updates and on other
+  repositories is in the
+  [Graphify guide](graphify.md#freshness-and-working-memory).
+- The installer writes hook commands as bare `graphify`; replace that with the
+  absolute path `C:/Utils/tools/graphify/bin/graphify.exe` and keep the
+  installer's events and matchers. Claude (`.claude/settings.json`):
+  PreToolUse `Bash|Grep` and `PowerShell` run `hook-guard search`,
+  `Read|Glob` runs `hook-guard read`, SessionStart `compact` runs
+  `hook-guard compact`; bootstrap writes only the marketplace and plugin
+  enablement there. Codex (`.codex/hooks.json`) keeps the installer's
+  `hook-check` no-op; its graph guidance comes from the
   `AGENTS.md` section. New or changed Codex hooks require native trust review;
   configuration alone does not prove activation.
 
 ### Graphify package and skill upgrades
 
-- Upgrade the package in `.tools/graphify` with `uv tool install
-  graphifyy==<version> --force`, setting `UV_TOOL_DIR` and `UV_TOOL_BIN_DIR`
-  for that process only (see [Environment](environment.md)). Then rerun both
-  project installs and `hook install`, and apply the `CLAUDE.md` and hook-path
-  steps above. Verify that the CLI version matches each installed skill's
-  `.graphify_version`.
+- An upgrade affects every project that uses the shared copy. With Claude
+  sessions closed, set `UV_TOOL_DIR=C:\Utils\tools\graphify\cli` and
+  `UV_TOOL_BIN_DIR=C:\Utils\tools\graphify\bin` for that process only and run
+  `uv tool install "graphifyy[mcp]==<version>" --with graspologic-native`. Then
+  rerun both project installs and `graphify hook install`, and apply the
+  `CLAUDE.md` and hook-path steps above. Verify that the CLI version matches
+  each installed skill's `.graphify_version`.
 
 ### Local workspace state
 

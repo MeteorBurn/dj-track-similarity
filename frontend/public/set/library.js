@@ -4,13 +4,13 @@
 async function api(path, body) {
   let r;
   try { r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
-  catch { throw new Error("Сервер DJTS не отвечает."); }
+  catch { throw new Error("The DJTS server is not responding."); }
   if (r.ok) return r;
   const detail = await r.json().then((x) => x.detail, () => "");
-  if (r.status === 404 && detail === "Not Found") throw new Error("Сервер DJTS запущен до появления SET. Перезапусти его.");
-  if (r.status === 400) throw new Error("База не выбрана. Выбери её в ANALYZE.");
-  if (r.status === 502 || r.status === 500 && !detail) throw new Error("Сервер DJTS не отвечает.");
-  throw new Error(typeof detail === "string" && detail ? detail : `Ошибка сервера ${r.status}`);
+  if (r.status === 404 && detail === "Not Found") throw new Error("The DJTS server was started before SET was added. Restart it.");
+  if (r.status === 400) throw new Error("No database selected. Choose one in ANALYZE.");
+  if (r.status === 502 || r.status === 500 && !detail) throw new Error("The DJTS server is not responding.");
+  throw new Error(typeof detail === "string" && detail ? detail : `Server error ${r.status}`);
 }
 const Library = {
   db: Engine.load({ tracks: [], total: 0 }), stamp: "", catalog: "",

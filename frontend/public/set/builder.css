@@ -75,6 +75,8 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 .sb-check input { accent-color: var(--accent); margin: 2px 0 0; }
 .sb-foot { padding-top: 10px; display: grid; gap: 7px; }
 .sb-foot .stage-start-button { width: 100%; }
+.sb-version { flex-wrap: nowrap; }
+.sb-version button:last-child { flex: 1; justify-content: center; }
 .sb-stale { color: var(--warning-text); font-size: 12px; }
 /* Линия развития */
 .sb-chart { position: relative; }

@@ -11,11 +11,12 @@
     dense: 9, denseOk: 8,          // общих атак в секунду
     keyRise: 27, keyJump: 0.9, keyPlan: 0.45, keyList: 90,   // тональность: пунктов линии на шаг, цена скачка, цена отхода от плана
     grid: 0.35, gridOk: 0.6,           // совпадение сетки с атаками сверх случайного
+    share: 0.2, few: 200,              // версии сета: доля треков, из которых собирается одна; меньше few не берём, если есть из чего
   };
   const undelta = (a) => { let s = 0; return a.map((v) => (s += v) / 100); };
   const median = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN; };
   const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-  const num = (v, d) => v.toFixed(d).replace(".", ",");
+  const num = (v, d) => v.toFixed(d);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   /* Характер: пять осей, каждая считается один раз. crest_factor_db сюда не входит: повторяет LUFS. */
@@ -24,7 +25,7 @@
 
   function load(data) {
     const tracks = data.tracks.map((t) => ({
-      ...t, name: `${t.a ? t.a + " - " : ""}${t.t || "Без названия"}`,
+      ...t, name: `${t.a ? t.a + " - " : ""}${t.t || "Untitled"}`,
       bass: t.low == null ? null : +(t.low - t.mid).toFixed(2),
       lc: t.lc || [], onsets: undelta(t.O || []), beats: undelta(t.B || []), downs: undelta(t.W || []), ready: !!t.lc,
       start: t.s0 || 0, end: t.dur - (t.s1 || 0), pct: {},
@@ -125,7 +126,7 @@
     const key = `${a.id}>${b.id}:${bars}:${shift ?? "auto"}`;
     if (db.seams.has(key)) return db.seams.get(key);
     if (a.bpm == null || b.bpm == null || !a.lc.length || !b.lc.length) {
-      const r = { verdict: "unsure", checks: [{ key: "data", state: "unsure", value: "нет данных", text: "Нет темпа или кривой громкости. Запусти анализ SONARA." }], a: a.id, b: b.id, missing: true };
+      const r = { verdict: "unsure", checks: [{ key: "data", state: "unsure", value: "no data", text: "Tempo or loudness curve is missing. Run SONARA analysis." }], a: a.id, b: b.id, missing: true };
       return r;
     }
     const options = exits(a, (bars * 240) / a.bpm);
@@ -142,9 +143,9 @@
     const add = (key, state, value, text) => checks.push({ key, state, value, text });
 
     const p = Math.abs(s.tempo.percent), sign = s.tempo.percent >= 0 ? "+" : "−";
-    const foldText = s.tempo.fold === 1 ? "" : " Темпы отличаются вдвое, сведено через ×2.";
-    add("tempo", p <= T.tempoGood ? "good" : p <= T.tempoOk ? "ok" : "bad", `${p < 0.05 ? "" : sign}${num(p, 1)} %`,
-      (p <= T.tempoGood ? "Подстройка темпа почти не слышна." : p <= T.tempoOk ? "Темп придётся заметно подвинуть, тональность уйдёт без Key Lock." : "Слишком большой шаг темпа.") + foldText);
+    const foldText = s.tempo.fold === 1 ? "" : " One tempo is about double the other, so they are matched at half/double time.";
+    add("tempo", p <= T.tempoGood ? "good" : p <= T.tempoOk ? "ok" : "bad", `${p < 0.05 ? "" : sign}${num(p, 1)}%`,
+      (p <= T.tempoGood ? "The tempo change is barely audible." : p <= T.tempoOk ? "The tempo has to shift noticeably, and the key will drift without Key Lock." : "The tempo gap is too wide.") + foldText);
 
     const down = s.step < 0, m = Math.abs(s.step);
     const stepState = m <= T.stepGood ? "good" : m <= T.stepOk ? "ok" : "bad";
@@ -152,23 +153,23 @@
     const byHole = holeState !== "good" && RANK[holeState] > RANK[stepState];
     add("shape", byHole ? holeState : stepState, byHole ? `−${num(Math.abs(s.hole), 1)} LU` : `${m < 0.05 ? "" : down ? "−" : "+"}${num(m, 1)} LU`,
       byHole
-        ? `Посередине провал: оба трека на ${Math.abs(s.hole).toFixed(0)} LU тише своего обычного уровня.`
-        : m <= T.stepGood ? "После сведения уровень тот же, что был до него."
-        : down ? "После сведения станет тише, чем было: напор просядет. Попробуй сведение длиннее." : "После сведения станет громче, чем было: получится рывок вверх.");
+        ? `The level dips mid-transition: both tracks sit ${Math.abs(s.hole).toFixed(0)} LU below their usual loudness.`
+        : m <= T.stepGood ? "The level after the transition matches the level before it."
+        : down ? "The set gets quieter after the transition and loses drive. Try a longer transition." : "The set gets louder after the transition: expect a sudden jump.");
 
     const oa = inside(a.onsets, s.from, end).map((v) => v - s.from);
     const ob = inside(b.onsets, s.into, s.into + s.seconds * rate).map((v) => (v - s.into) / rate);
     s.rateA = oa.length / s.seconds; s.rateB = ob.length / s.seconds; s.union = unionRate(oa, ob, s.seconds);
-    add("onsets", s.union > T.dense ? "bad" : s.union > T.denseOk ? "ok" : "good", `${num(s.union, 1)} в с`,
-      s.union > T.dense ? "Вместе атак слишком много: ритмы слипнутся." : s.union > T.denseOk ? "Плотно: прибери верх или перкуссию у одного из треков."
-        : s.union < 2 ? "Атак почти нет: сводить можно по атмосфере, без ритма." : "Атакам двух треков хватает места.");
+    add("onsets", s.union > T.dense ? "bad" : s.union > T.denseOk ? "ok" : "good", `${num(s.union, 1)}/s`,
+      s.union > T.dense ? "Too many onsets together: the rhythms will blur." : s.union > T.denseOk ? "Busy: cut the highs or the percussion on one of the tracks."
+        : s.union < 2 ? "Hardly any onsets: you can blend the atmospheres without matching the rhythm." : "There is room for the onsets of both tracks.");
 
     const ga = gridTrust(a, s.from, end), gb = gridTrust(b, s.into, s.into + s.seconds * rate);
     s.gridA = ga; s.gridB = gb;
-    const g = Math.min(ga ?? 0, gb ?? 0), weak = (ga ?? 0) <= (gb ?? 0) ? "первого" : "второго";
-    add("grid", g < T.grid ? "unsure" : g < T.gridOk ? "ok" : "good", `${Math.round(g * 100)} %`,
-      g < T.grid ? `На стыке у ${weak} трека мало ровных ударов, опереться при сведении не на что. Своди на слух.`
-        : g < T.gridOk ? `У ${weak} трека сетка держится слабо. Проверь первую долю на слух.` : "Сетка ложится на атаки в обоих треках.");
+    const g = Math.min(ga ?? 0, gb ?? 0), weak = (ga ?? 0) <= (gb ?? 0) ? "first" : "second";
+    add("grid", g < T.grid ? "unsure" : g < T.gridOk ? "ok" : "good", `${Math.round(g * 100)}%`,
+      g < T.grid ? `The ${weak} track has too few steady beats here to mix by. Mix it by ear.`
+        : g < T.gridOk ? `The beatgrid of the ${weak} track is loose here. Check the downbeat by ear.` : "The beatgrid lines up with the onsets in both tracks.");
     checks.sort((x, y) => RANK[y.state] - RANK[x.state]);
     const worst = checks[0].state;
     const r = { ...s, a: a.id, b: b.id, verdict: worst, checks, option: index, options: options.length, whole: wholeNotes(a, b) };
@@ -178,27 +179,27 @@
   /* По этим полям нет хода во времени: только подсказки, на вывод о стыке не влияют. */
   function wholeNotes(a, b) {
     const out = [], d = (k) => (a.pct[k] == null || b.pct[k] == null ? 0 : b.pct[k] - a.pct[k]);
-    if (Math.abs(d("cent")) > 35) out.push(d("cent") > 0 ? "Второй трек заметно ярче." : "Второй трек заметно темнее.");
-    if (Math.abs(d("bass")) > 35) out.push(d("bass") > 0 ? "У второго больше низа." : "У второго меньше низа.");
-    if (Math.abs(d("perc")) > 40) out.push(d("perc") > 0 ? "Второй заметно ударнее." : "Второй заметно мелодичнее.");
-    for (const [t, n] of [[a, "первого"], [b, "второго"]]) {
-      if (t.p05 != null && t.p05 < 0) out.push(`У ${n} местами противофаза: проверь в моно.`);
-      if (t.sideLow != null && t.sideLow > 0.05) out.push(`У ${n} широкий низ: на клубной системе бас ослабнет.`);
+    if (Math.abs(d("cent")) > 35) out.push(d("cent") > 0 ? "The second track is noticeably brighter." : "The second track is noticeably darker.");
+    if (Math.abs(d("bass")) > 35) out.push(d("bass") > 0 ? "The second track has more low end." : "The second track has less low end.");
+    if (Math.abs(d("perc")) > 40) out.push(d("perc") > 0 ? "The second track is noticeably more percussive." : "The second track is noticeably more melodic.");
+    for (const [t, n] of [[a, "first"], [b, "second"]]) {
+      if (t.p05 != null && t.p05 < 0) out.push(`The ${n} track is out of phase in places: check it in mono.`);
+      if (t.sideLow != null && t.sideLow > 0.05) out.push(`The ${n} track has a wide low end: the bass will weaken on a club system.`);
     }
     return out;
   }
 
   const SHAPES = {
-    rise: { name: "Подъём", points: [25, 40, 58, 76, 88], hint: "От спокойного к плотному" },
-    arc: { name: "Арка", points: [30, 58, 85, 72, 42], hint: "Разгон, пик, выход" },
-    waves: { name: "Волны", points: [35, 70, 45, 82, 60], hint: "Два подъёма с передышкой" },
-    plateau: { name: "Ровно", points: [55, 58, 60, 60, 58], hint: "Один уровень весь сет" },
-    fall: { name: "Спад", points: [82, 70, 55, 40, 25], hint: "Закрытие ночи" },
+    rise: { name: "Build-up", points: [25, 40, 58, 76, 88], hint: "From calm to dense" },
+    arc: { name: "Arc", points: [30, 58, 85, 72, 42], hint: "Build, peak, come down" },
+    waves: { name: "Waves", points: [35, 70, 45, 82, 60], hint: "Two rises with a breather between them" },
+    plateau: { name: "Steady", points: [55, 58, 60, 60, 58], hint: "One level for the whole set" },
+    fall: { name: "Wind-down", points: [82, 70, 55, 40, 25], hint: "Closing the night" },
   };
   const COLORS = {
-    none: { name: "Ничего" }, bright: { name: "Становится ярче", key: "cent", by: 40 }, dark: { name: "Становится темнее", key: "cent", by: -40 },
-    perc: { name: "Становится ударнее", key: "perc", by: 40 }, melodic: { name: "Становится мелодичнее", key: "perc", by: -40 },
-    wide: { name: "Становится шире", key: "side", by: 40 },
+    none: { name: "Nothing" }, bright: { name: "Gets brighter", key: "cent", by: 40 }, dark: { name: "Gets darker", key: "cent", by: -40 },
+    perc: { name: "Gets more percussive", key: "perc", by: 40 }, melodic: { name: "Gets more melodic", key: "perc", by: -40 },
+    wide: { name: "Gets wider", key: "side", by: 40 },
   };
   function sample(points, i, n) {
     const x = n < 2 ? 0 : (i / (n - 1)) * (points.length - 1), k = Math.min(points.length - 2, Math.floor(x));
@@ -271,6 +272,19 @@
   const SEAM_COST = { good: 0, ok: 0.5, unsure: 1.6, bad: 3 };
   const artist = (t) => (t.a || "").toLowerCase().split(/,|&| feat| ft\.| vs| x /)[0].trim();
 
+  /* Версия 1 выбирает из всех треков, каждая следующая из своей случайной части. Жребий у трека один на весь сет:
+     с отдельным жребием на каждое место одни и те же треки возвращались почти в каждую версию. */
+  function lot(id, version) {
+    let x = Math.imul(id, 0x9e3779b1) ^ Math.imul(version, 0x85ebca6b);
+    x = Math.imul(x ^ (x >>> 16), 0x7feb352d); x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+    return (x ^ (x >>> 16)) >>> 0;
+  }
+  function draw(list, version) {
+    if (version === 1) return list;
+    const keep = Math.ceil(Math.max(list.length * T.share, Math.min(T.few, list.length / 2)));
+    return list.map((t) => [lot(t.id, version), t]).sort((x, y) => x[0] - y[0]).slice(0, keep).map((x) => x[1]);
+  }
+
   /* Луч: сначала меньше неподходящих стыков, потом сумма отклонений. Генератор, чтобы показывать ход расчёта. */
   /* Всё, что известно до проверки стыков: места, закреплённые треки, кандидаты. */
   function prepare(db, r) {
@@ -287,10 +301,10 @@
       if (free.length) fixed.set(free.sort((p, q) => fit(t, p, r).total - fit(t, q, r).total)[0].i, x.id);
     }
     slots = plan(db, r, fixed); const tune = keyPlan(db, r, fixed), want = (i, home) => (!tune ? null : tune.keys ? tune.keys[i] : home ? shift(home, tune.steps[i]) : null);
-    for (const id of fixed.values()) if (!usable(db.byId.get(id))) throw new Error(`Трек «${db.byId.get(id).name}» ещё не проанализирован SONARA`);
+    for (const id of fixed.values()) if (!usable(db.byId.get(id))) throw new Error(`“${db.byId.get(id).name}” has not been analyzed with SONARA yet`);
     const guides = new Set(r.refs.filter((x) => x.role === "guide").map((x) => x.id)), held = new Set(fixed.values());
     const ranked = (s) => fixed.has(s.i) ? [{ t: db.byId.get(fixed.get(s.i)), f: fit(db.byId.get(fixed.get(s.i)), s, r) }]
-        : pool.filter((t) => !held.has(t.id) && !guides.has(t.id) && tempoOff(t, s) <= r.step).map((t) => ({ t, f: fit(t, s, r) })).sort((x, y) => x.f.total - y.f.total).slice(0, tune ? 240 : 90);
+        : draw(pool.filter((t) => !held.has(t.id) && !guides.has(t.id) && tempoOff(t, s) <= r.step), r.version).map((t) => ({ t, f: fit(t, s, r) })).sort((x, y) => x.f.total - y.f.total).slice(0, tune ? 240 : 90);
     return { slots, fixed, pool, tune, want, ranked };
   }
   /* Треки, чьи кривые понадобятся сборке. */
@@ -313,7 +327,7 @@
           next.push({ path: [...state.path, t.id], bad: state.bad + (j && j.verdict === "bad" ? 1 : 0), cost: state.cost + f.total + k + again + (j ? SEAM_COST[j.verdict] * r.strict : 0) });
         }
       }
-      if (!next.length) throw new Error(`Для места ${s.i + 1} не осталось свободных треков с темпом ${Math.round(s.bpm)} BPM ±${r.step} %. Измени темп или разреши больший отход от него.`);
+      if (!next.length) throw new Error(`No tracks are left for slot ${s.i + 1} at ${Math.round(s.bpm)} BPM ±${r.step}%. Change the tempo or raise the tempo tolerance.`);
       next.sort((x, y) => x.bad - y.bad || x.cost - y.cost);
       beam = next.slice(0, 24);
       yield { slot: s.i + 1, of: n };
@@ -342,7 +356,7 @@
         return { id: x.id, a, b, cost: f.total + (SEAM_COST[a] + SEAM_COST[b]) * r.strict + (set.keys ? keyCost(prev, x, set.keys[i]) + (next ? keyCost(x, next, null) : 0) : 0) };
       }).sort((x, y) => x.cost - y.cost).slice(0, 4);
     return { slot: s, track: t, line: lineOff(t, s), kin: kinOff(t, s), kinRank: Math.round((all.filter((x) => kinOff(x, s) > kinOff(t, s)).length / all.length) * 100),
-      tempo: tempoOff(t, s), want: set.keys?.[i] ?? null, jump: prev && set.keys ? keyDistance(prev.key, t.key) : null, prevKey: prev?.key ?? null, funnel: [["Готовы к подбору", all.length], ["Темп подходит", tempo.length], ["Попадают в линию", line.length], ["Близки по характеру", kin.length], ["Стыкуются с соседями", seams.length], ...(set.keys && prev ? [["Из них рядом по тональности", seams.filter((x) => (keyDistance(prev.key, x.key) ?? 9) <= 1).length]] : [])], alternatives, pinned: set.fixed.includes(i) };
+      tempo: tempoOff(t, s), want: set.keys?.[i] ?? null, jump: prev && set.keys ? keyDistance(prev.key, t.key) : null, prevKey: prev?.key ?? null, funnel: [["Available tracks", all.length], ["Tempo fits", tempo.length], ["On the curve", line.length], ["Similar character", kin.length], ["Mix with both neighbors", seams.length], ...(set.keys && prev ? [["Of those, close in key", seams.filter((x) => (keyDistance(prev.key, x.key) ?? 9) <= 1).length]] : [])], alternatives, pinned: set.fixed.includes(i) };
   }
   root.Engine = { T, KIN, SHAPES, COLORS, load, fromLibrary, attach, shortlist, whyIds, loud, seam, build, buildNow, why, plan, gridTrust, exits, keyDistance, keyPlan, inside, median, usable, clamp };
 })(typeof window === "undefined" ? globalThis : window);

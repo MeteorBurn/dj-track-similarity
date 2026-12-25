@@ -6,7 +6,7 @@ const F = {
   side: ["%", (v) => n1(v * 100)], sideLow: ["%", (v) => n1(v * 100, 2)], corr: ["", (v) => n1(v, 2)], p05: ["", (v) => n1(v, 2)], cent: ["Гц", (v) => Math.round(v)], flat: ["", (v) => n1(v, 3)], bass: ["дБ", (v) => n1(v)], high: ["дБ", (v) => n1(v)], ons: ["в с", (v) => n1(v)], perc: ["%", (v) => Math.round(v * 100)], conf: ["", (v) => n1(v, 2)], bpm: ["BPM", (v) => n1(v)],
 };
 const q = (k, p) => { const a = db.sorted[k]; return a[Math.round(p * (a.length - 1))]; };
-const TEXT = { conf: "не читаем", key: "1A … 12A, 1B … 12B", kn: "слово", kc: "0 … 1, список", pc: "слово", cc: "1,2 … <b>1,7</b> … 2,0 в с", ds: "0,013 … <b>0,018</b> … 0,028" };
+const TEXT = { conf: "не читаем", key: "1A … 12A, 1B … 12B", kn: "слово", kc: "0 … 1, список", pc: "слово", cc: "1,0 … <b>1,7</b> … 2,0 в с", ds: "0,012 … <b>0,019</b> … 0,029" };
 const scaleText = (k) => k in TEXT ? TEXT[k] : k in F ? `${F[k][1](q(k, 0.05))} … <b>${F[k][1](q(k, 0.5))}</b> … ${F[k][1](q(k, 0.95))} ${F[k][0]}` : "по времени";
 // [ключ, поле, на слух, роль, влияет, пусто / слабый темп]
 // заголовок блока и что слышно на низком, среднем и высоком
@@ -21,21 +21,21 @@ const LISTEN = {
   bass: ["Сколько низа относительно середины","Низкое: впереди синты, аккорды, голос. Среднее: бас и середина на равных. Высокое: ведут бас и бочка."],
   flat: ["Шумность","Низкое: чистые тоны, шипения почти нет. Среднее: ноты и шорох вместе. Высокое: много шипения или перегруза."],
   ons: ["Частота атак","Низкое: просторно, каждый звук отдельно. Среднее: обычный танцевальный рисунок. Высокое: суетно, мелкая перкуссия заполняет паузы."],
-  perc: ["Доля ударного","Низкое: трек держится на тянущемся: бас, пэд, гул. Среднее: поровну. Высокое: держится на стуке, щелчках и хэтах."],
+  perc: ["Доля ударного","Сравнивай не число ударных, а какие они: хвост гулкой бочки считается тянущимся звуком. Низкое: гулко и слитно, бочка и бас тянутся. Среднее: поровну. Высокое: сухо, впереди короткие удары, щелчки и хэты."],
   bpm: ["Темп","Низкое: шаг спокойнее. Среднее: привычный клубный шаг. Высокое: шаг заметно торопит. Постучи в такт и сверь число."],
 };
 const G = [
   ["g1", "1. Громкость", "Насколько громким трек кажется целиком и как эта громкость идёт по времени.", [
     ["lufs", "integrated_loudness_lufs", "Тише и мягче или громче и напористее, трек целиком", "Настройка: ось линии развития. Ещё подсказка по гейну", "Развитие сета, гейн на стыке", "Пусто: трек сам не предлагается"],
     ["lc", "loudness_curve", "Где трек дышит: вступление, брейк, спад в конце", "Переход", "Точка вывода, ступенька и провал на стыке, график в карточке", "Пусто: стык получает «нет данных»"],
-    ["stm", "loudness_short_term_max_db", "Самое громкое место за 3 с", "Справка. Повторяет LUFS (0,96)", "Ни на что", "Не показываем"],
-    ["mom", "max_momentary_loudness_lufs", "Самый громкий миг за 0,4 с", "Справка. Повторяет LUFS (0,92)", "Ни на что", "Не показываем"],
-    ["tp", "true_peak_dbtp", "На слух не определить", "Справка: у половины треков выше 0", "Ни на что", "Не показываем"]],
+    ["stm", "loudness_short_term_max_db", "Самое громкое место за 3 с", "Справка. Повторяет LUFS (0,95)", "Ни на что", "Не показываем"],
+    ["mom", "max_momentary_loudness_lufs", "Самый громкий миг за 0,4 с", "Справка. Повторяет LUFS (0,89)", "Ни на что", "Не показываем"],
+    ["tp", "true_peak_dbtp", "На слух не определить", "Справка: у 85 % треков выше 0", "Ни на что", "Не показываем"]],
     ["lufs"]],
   ["g2", "2. Динамика", "Есть ли у ударов место, чтобы выстрелить, и сильно ли отличаются тихие и громкие части.", [
     ["crestF", "crest_factor_frame_mean_db", "Низкое: плотная стена. Высокое: щелчки и бочка выпирают из фона", "Скрытый расчёт: ось характера «Пики»", "Выбор трека", "Пусто: ось пропускаем, решают остальные четыре"],
     ["lra", "loudness_range_lu", "Низкое: трек идёт ровно. Высокое: есть глубокий брейк или долгий разгон", "Признак для Rhythm Lab и строка в справке о треке", "Не выбирает трек. Где перепад, видно на кривой", "Пусто: строки нет"],
-    ["crest", "crest_factor_db", "То же, что громкость, только наоборот", "Не используем: повторяет LUFS (−0,89)", "Ни на что", "Не показываем"]],
+    ["crest", "crest_factor_db", "То же, что громкость, только наоборот", "Не используем: повторяет LUFS (−0,81)", "Ни на что", "Не показываем"]],
     ["crestF","lra"]],
   ["g3", "3. Стерео", "Насколько звук раскрыт в стороны и что с ним станет в моно.", [
     ["side", "stereo_side_ratio", "0: всё в центре. Больше: пэды и эффекты расходятся в стороны", "Скрытый расчёт: ось характера «Ширина»", "Выбор трека", "Пусто: ось пропускаем"],
@@ -46,8 +46,8 @@ const G = [
   ["g4", "4. Тембр", "Тёмный или яркий, чистый или шумный, сколько низа относительно середины.", [
     ["cent", "spectral_centroid_hz", "Низкое: глухо и темно. Высокое: много верха, хэтов, воздуха", "Скрытый расчёт: ось характера «Яркость». Настройка в расширенных: «ярче» или «темнее» к концу", "Выбор трека", "Пусто: ось пропускаем"],
     ["bass", "mel_bands_mean_blob: низ минус середина", "Высокое: бас и бочка впереди. Низкое: впереди голос, синты, аккорды", "Скрытый расчёт: ось характера «Низ»", "Выбор трека", "Пусто: ось пропускаем"],
-    ["high", "mel_bands_mean_blob: верх минус среднее", "Почти то же, что яркость (0,89)", "Признак для Rhythm Lab", "Ни на что", "Не показываем"],
-    ["flat", "spectral_flatness", "Низкое: слышны ноты. Высокое: шорох, шипение, перегруз", "Признак для Rhythm Lab. Повторяет яркость (0,82)", "Ни на что", "Не показываем"]],
+    ["high", "mel_bands_mean_blob: верх минус среднее", "Почти то же, что яркость (0,90)", "Признак для Rhythm Lab", "Ни на что", "Не показываем"],
+    ["flat", "spectral_flatness", "Низкое: слышны ноты. Высокое: шорох, шипение, перегруз", "Признак для Rhythm Lab. Повторяет яркость (0,83)", "Ни на что", "Не показываем"]],
     ["cent","bass","flat"]],
   ["g5", "5. Атаки и ударные", "Как часто что-то начинается и сколько в звуке ударного.", [
     ["ons", "onset_density_per_second", "Низкое: редкие события, много воздуха. Высокое: суета, дробь, мелкая перкуссия", "Настройка: вторая ось линии развития", "Развитие сета", "Пусто: трек сам не предлагается"],
@@ -64,41 +64,98 @@ const G = [
     ["key", "detected_key_camelot", "Соседние коды Camelot, например 8A и 9A, звучат вместе без спора нот", "Настройка: выключить, авто или задать самому", "Выбор трека. В авто идёт за линией сета. Подпись на стыке", "Пусто: трек не отсеивается, но уступает тем, кто рядом"],
     ["kn", "detected_key_name", "То же самое словами: A minor вместо 8A", "Справка. Повторяет Camelot", "Ни на что", "Не показываем"],
     ["kc", "key_confidence, key_candidates_json", "На слух не определить", "Не используем: уверенность может ошибаться при верной тональности", "Ни на что", "Не показываем"],
-    ["pc", "predominant_chord", "Самый частый аккорд", "Не используем: звучит в среднем 24 % времени, тональность трека не описывает", "Ни на что", "Не показываем"],
+    ["pc", "predominant_chord", "Самый частый аккорд", "Не используем: звучит в среднем 24 % времени (старый замер, 1000 треков), тональность трека не описывает", "Ни на что", "Не показываем"],
     ["cc", "chord_changes_per_second", "Как часто меняется гармония", "Не используем: почти у всех треков смена на каждый удар, различать нечего", "Ни на что", "Не показываем"],
     ["ds", "dissonance_score", "Резкость созвучий", "Не используем: разброс крошечный и частично повторяет яркость", "Ни на что", "Не показываем"]],
     []],
 ];
 const ROLECLS = { Настройка: "accent", Предупреждение: "warn" };
-/* Низкое, среднее и высокое значение из текущей базы. Остальные качества ближе к середине, LUFS почти одинаковый. */
-function pick(k, used) {
+/* В этих блоках трек сравнивается сам с собой: тихое место с громким или стерео с моно. */
+const HALVES = new Set(["lra", "p05", "sideLow"]);
+/* Места в библиотеке для низкого, среднего и высокого. Самые края не берём: там странные файлы.
+   Исключение: широкий низ и провал в моно слышны только у края. */
+const GOALS = { sideLow: [10, 50, 100], p05: [1, 50, 90] };
+/* Ближайшие к месту goal треки. Остальные качества ближе к середине, LUFS почти одинаковый. */
+function nearest(k, goal, used, count) {
   const other = ["lufs", "ons", "cent", "bass", "crestF", "perc", "side"].filter((x) => x !== k), mid = db.sorted.lufs[db.sorted.lufs.length >> 1];
-  return ({ sideLow: [10, 50, 97], p05: [4, 50, 90] }[k] || [10, 50, 90]).map((goal) => {
-    const cost = (t) => (used.has(t.id) || t.pct[k] == null || !Engine.usable(t) ? 1e9 : Math.abs(t.pct[k] - goal) * 6 + (k === "lufs" ? 0 : Math.abs(t.lufs - mid) * 25) + other.reduce((s, x) => s + Math.abs((t.pct[x] ?? 50) - 50), 0) * 0.35);
-    const best = db.tracks.reduce((a, t) => (!a || cost(t) < cost(a) ? t : a), null); used.add(best.id); return best.id;
-  });
+  const cost = (t) => (used.has(t.id) || t.pct[k] == null || !Engine.usable(t) ? 1e9 : Math.abs(t.pct[k] - goal) * 6 + (k === "lufs" || HALVES.has(k) ? 0 : Math.abs(t.lufs - mid) * 25) + other.reduce((s, x) => s + Math.abs((t.pct[x] ?? 50) - 50), 0) * 0.35);
+  return db.tracks.map((t) => [cost(t), t]).sort((a, b) => a[0] - b[0]).slice(0, count).map((x) => x[1]);
 }
-const names = ["Низкое", "Среднее", "Высокое"], HALVES = new Set(["lra", "p05", "sideLow"]);
-const listen = (k) => `<div class="demo"><h3 style="margin-top:0">${LISTEN[k][0]}</h3><p>${LISTEN[k][1]}</p>${pick(k, listen.used).map((id, i) => {
-  const r = db.byId.get(id), clip = HALVES.has(k) ? `x${k === "lra" ? "loudness" : "mono"}-${id}` : `b${id}`, name = esc(r.name);
-  return `<div class="trk" data-row="${clip}">${playButton(clip, r.name, HALVES.has(k) ? (k === "lra" ? "10 с тихо, 10 с громко" : "10 с стерео, 10 с моно") : `${LISTEN[k][0]}: ${names[i].toLowerCase()}`)}<span class="sb-hint">${names[i]}</span><span title="${name}">${name}</span><div class="bar" title="${r.pct[k]} из 100"><i style="left:${r.pct[k]}%"></i></div><b>${F[k][1](r[k])} ${F[k][0]}</b></div>`;
+const windows = (a, size) => Array.from({ length: Math.max(0, a.length - size + 1) }, (_, i) => a.slice(i, i + size).reduce((s, v) => s + v, 0) / size / 10);
+/* Разница громкого и тихого места, которые сервер ставит рядом в отрывке. */
+function leap(t) { const v = windows(t.lc, 8).slice(10, -20); return v.length ? Math.max(...v) - Math.min(...v) : 0; }
+/* Где слушать трек: 20 секунд с обычной для него громкостью, чтобы не попасть в брейк. */
+function mainPlace(t) {
+  const from = Math.floor(t.dur * 0.25), v = windows(t.lc, 18).slice(from, Math.max(from + 1, Math.floor(t.dur * 0.8) - 20)).map((x) => Math.abs(x - t.lufs));
+  return v.length ? from + v.indexOf(Math.min(...v)) : t.dur * 0.4;
+}
+async function pick(k, used) {
+  const ids = [];
+  for (const [i, goal] of (GOALS[k] || [3, 50, 97]).entries()) {
+    const list = nearest(k, goal, used, k === "lra" ? 12 : 1);
+    if (k === "lra") {
+      // Одно число перепада обманывает, поэтому решает кривая. Два самых больших скачка пропускаем: это тишина внутри файла.
+      await Library.curves(list.map((t) => t.id));
+      list.sort((a, b) => leap(a) - leap(b));
+    }
+    const { id } = list[Math.floor((list.length - 1) * [0, 0.5, 0.82][i])];
+    used.add(id); ids.push(id);
+  }
+  return ids;
+}
+/* Ещё по два трека на каждое место. На маленькой базе их может не хватить, тогда список короче. */
+async function pickMore(k, used) {
+  const levels = [];
+  for (const [i, goal] of (GOALS[k] || [3, 50, 97]).entries()) {
+    let list = nearest(k, goal, used, k === "lra" ? 12 : 2).filter((t) => !used.has(t.id) && t.pct[k] != null);
+    if (k === "lra") {
+      await Library.curves(list.map((t) => t.id));
+      const from = Math.floor(list.length * [0, 0.45, 0.7][i]);
+      list = list.sort((a, b) => leap(a) - leap(b)).slice(from, from + 2);
+    }
+    list.forEach((t) => used.add(t.id)); levels.push(list.map((t) => t.id));
+  }
+  return levels;
+}
+const names = ["Низкое", "Среднее", "Высокое"];
+const row = (k, id, i, label) => {
+  const r = db.byId.get(id), clip = HALVES.has(k) ? `x${{ lra: "loudness", sideLow: "bass" }[k] || "mono"}-${id}` : `b${id}`, name = esc(r.name);
+  return `<div class="trk" data-row="${clip}">${playButton(clip, r.name, HALVES.has(k) ? (k === "lra" ? "10 с тихо, 10 с громко" : "10 с стерео, 10 с моно") : `${LISTEN[k][0]}: ${names[i].toLowerCase()}`)}${label}<span title="${name}">${name}</span><div class="bar" title="${r.pct[k]} из 100"><i style="left:${r.pct[k]}%"></i></div><b>${F[k][1](r[k])} ${F[k][0]}</b></div>`;
+};
+/* levels: по списку треков на низкое, среднее и высокое. Виден первый, остальные раскрывает кнопка. */
+const listen = (k, levels) => `<div class="demo"><h3 style="margin-top:0">${LISTEN[k][0]}</h3><p>${LISTEN[k][1]}</p>${levels.map(([first, ...rest], i) => {
+  const more = `more-${k}-${i}`;
+  return row(k, first, i, rest.length ? `<button type="button" class="trk-more" data-more="${more}" aria-expanded="false" aria-controls="${more}" aria-label="${names[i]}: ещё примеры" title="Показать ещё ${rest.length}">${names[i]}${icon("chevron-down")}</button>` : `<span class="sb-hint">${names[i]}</span>`)
+    + (rest.length ? `<div id="${more}" hidden>${rest.map((id) => row(k, id, i, "<span></span>")).join("")}</div>` : "");
 }).join("")}</div>`;
 /* Блоки зависят от базы, поэтому рисуются после ответа сервера. */
 async function show() {
   try { await Library.refresh(); } catch (e) { $("#stamp").innerHTML = `<span class="guess">${esc(e.message)}</span>`; return; }
-  db = Library.db; listen.used = new Set();
+  db = Library.db;
   $("#stamp").innerHTML = `Текущая база: ${db.total} треков, с анализом SONARA ${db.tracks.length}. <span class="fact">Измерено</span> означает расчёт по базе, <span class="guess">предварительно</span> означает порог, который надо утвердить на слух.`;
   if (db.tracks.length < 40) { $("#groups").innerHTML = '<div class="empty-state">Для сравнения нужно хотя бы 40 треков с анализом SONARA.</div>'; return; }
+  const chosen = {}, used = new Set();
+  try {
+    const keys = G.flatMap((g) => g[4]);
+    for (const k of keys) chosen[k] = (await pick(k, used)).map((id) => [id]);
+    for (const k of keys) (await pickMore(k, used)).forEach((ids, i) => chosen[k][i].push(...ids));
+    await Library.curves([...used]);
+  }
+  catch (e) { $("#stamp").innerHTML = `<span class="guess">${esc(e.message)}</span>`; return; }
   $("#groups").innerHTML = G.map(([id, title, lead, rows, ex]) => `<h2 id="${id}">${title}</h2><p>${lead}</p><div class="tw"><table><thead><tr><th style="width:21%">Поле</th><th style="width:21%">На слух</th><th style="width:17%">Роль</th><th style="width:14%">Шкала: 5 % … <b>середина</b> … 95 %</th><th style="width:13%">На что влияет</th><th>Если пусто</th></tr></thead><tbody>${rows.map(([k, f, ear, role, on, none]) => `<tr><td><code>${f}</code></td><td>${ear}</td><td><span class="sb-chip ${ROLECLS[role.split(/[ :]/)[0]] || ""}">${role.split(/[:.]/)[0].replace(/ (выше|ниже|для).*/, "")}</span>${role.includes(":") ? `<br>${role.replace(/^[^:]*:\s*/, "").replace(/^./, (c) => c.toUpperCase())}` : role.includes(".") ? `<br>${role.replace(/^[^.]*\.\s*/, "")}` : /^Предупреждение /.test(role) ? `<br>${role.replace("Предупреждение ", "").replace(/^./, (c) => c.toUpperCase())}` : role.startsWith("Признак для Rhythm Lab и") ? "<br>И строка в справке о треке" : ""}</td><td class="sb-num">${scaleText(k)}</td><td>${on}</td><td>${none}</td></tr>`).join("")}</tbody></table></div>
-${ex.map(listen).join("")}`).join("");
+${ex.map((k) => listen(k, chosen[k])).join("")}`).join("");
   if (location.hash) $(location.hash)?.scrollIntoView();
 }
 
 /* Строка нажимается целиком, играет общая дека внизу. */
 Deck.bpm = (clip) => db.byId.get(+clip.match(/\d+$/)[0])?.bpm;
-Player.from = (clip) => (clip[0] === "b" ? db.byId.get(+clip.slice(1)).dur * 0.4 : 0);
-Deck.neighbours = () => { const l = $$(".trk [data-clip]"), i = l.findIndex((b) => b.dataset.clip === Player.clip), go = (b) => (i >= 0 && b ? [b.dataset.clip, b.dataset.name, b.dataset.kind] : null); return [go(l[i - 1]), go(l[i + 1])]; };
-document.addEventListener("click", (e) => { const row = e.target.closest(".trk"); if (row) $("[data-clip]", row).click(); });
+Player.from = (clip) => (clip[0] === "b" ? mainPlace(db.byId.get(+clip.slice(1))) : 0);
+Deck.neighbours = () => { const l = $$(".trk [data-clip]").filter((b) => b.offsetParent || b.dataset.clip === Player.clip), i = l.findIndex((b) => b.dataset.clip === Player.clip), go = (b) => (i >= 0 && b ? [b.dataset.clip, b.dataset.name, b.dataset.kind] : null); return [go(l[i - 1]), go(l[i + 1])]; };
+document.addEventListener("click", (e) => {
+  const more = e.target.closest("[data-more]");
+  if (more) { const list = $("#" + more.dataset.more); list.hidden = !list.hidden; more.setAttribute("aria-expanded", !list.hidden); return; }
+  const row = e.target.closest(".trk"); if (row) $("[data-clip]", row).click();
+});
 document.addEventListener("playersync", () => $$(".trk").forEach((row) => row.classList.toggle("on", row.dataset.row === Player.clip)));
 Host.on({ hidden: () => Player.audio.pause(), shown: () => {} });
 show();

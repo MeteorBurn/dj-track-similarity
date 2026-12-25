@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from .media_preview import PREVIEW_SAMPLE_RATE, AudioPreviewError
 from .schemas import TrackSummaryResponse
-from .set_audio import WAVE_HOP, loudness_comparison, mono_comparison, seam_mix, track_wave, wav_bytes, wave_text
+from .set_audio import WAVE_HOP, bass_comparison, loudness_comparison, mono_comparison, seam_mix, track_wave, wav_bytes, wave_text
 from .state import AppDatabaseState
 from ..analysis_models import AnalysisTarget
 from ..database import LibraryDatabase
@@ -124,7 +124,7 @@ def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
         )
 
     @app.get("/api/set/compare/{track_id}")
-    def set_compare(track_id: int, kind: str = Query(pattern="^(mono|loudness)$")) -> Response:
+    def set_compare(track_id: int, kind: str = Query(pattern="^(mono|bass|loudness)$")) -> Response:
         """Twenty seconds that let one field be heard: stereo against mono, or quiet against loud."""
 
         database = state.require_db()
@@ -134,8 +134,9 @@ def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
         curve = read_track_curves(database.path, [target]).get(target)
         if curve is None or len(curve.loudness_lufs) < 40:
             raise HTTPException(status_code=409, detail="The track has no loudness curve to choose a place from")
-        if kind == "mono":
-            return _wav(lambda: mono_comparison(path, float(curve.loudness_seconds[-1])))
+        if kind != "loudness":
+            compare = bass_comparison if kind == "bass" else mono_comparison
+            return _wav(lambda: compare(path, float(curve.loudness_seconds[-1])))
         level = np.convolve(curve.loudness_lufs, np.ones(8) / 8, mode="valid")
         inner = level[10:-20]
         return _wav(lambda: loudness_comparison(path, float(inner.argmin() + 10), float(inner.argmax() + 10)))

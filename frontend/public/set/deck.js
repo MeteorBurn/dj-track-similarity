@@ -14,14 +14,14 @@ const Deck = {
   },
   build() {
     this.root = document.createElement("footer");
-    this.root.className = "deck"; this.root.hidden = true; this.root.setAttribute("aria-label", "Плеер");
+    this.root.className = "deck"; this.root.hidden = true; this.root.setAttribute("aria-label", "Player");
     this.root.innerHTML = `<div class="deck-in">
-      <button type="button" class="platter" data-deck="play" aria-label="Включить"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/></svg><span></span></button>
-      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Предыдущий трек" aria-label="Предыдущий трек">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Следующий трек" aria-label="Следующий трек">${icon("skip-forward", "fill")}</button><label class="deck-vol" title="Громкость">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" aria-label="Громкость"></label></div></div>
-      <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Позиция"></div></div>
+      <button type="button" class="platter" data-deck="play" aria-label="Play"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/></svg><span></span></button>
+      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Previous track" aria-label="Previous track">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Next track" aria-label="Next track">${icon("skip-forward", "fill")}</button><label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" aria-label="Volume"></label></div></div>
+      <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Position"></div></div>
       <div class="deck-read"><b data-k="time">0:00</b><small data-k="left"></small></div>
       <div class="deck-read deck-bpm"><b data-k="bpm">—</b><small>BPM</small></div>
-      <button type="button" class="icon-button deck-close" data-deck="close" title="Закрыть плеер" aria-label="Закрыть плеер">${icon("x")}</button></div>`;
+      <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button></div>`;
     document.body.append(this.root);
     this.root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-deck]"); if (!b || b.disabled) return;
@@ -41,8 +41,8 @@ const Deck = {
     this.open();
     const on = !Player.audio.paused, put = (k, v) => { $(`[data-k=${k}]`, this.root).textContent = v; }, bpm = this.bpm(Player.clip), [prev, next] = this.neighbours();
     this.root.classList.toggle("playing", on);
-    put("name", Player.name); put("kind", Player.loading ? "Готовлю звук…" : Player.error ? (Player.stream ? "Файл не открылся" : Player.kind) : Player.kind); put("bpm", bpm ? num(bpm) : "—");
-    $(".platter span", this.root).innerHTML = icon(on ? "pause" : "play", "fill"); $(".platter", this.root).setAttribute("aria-label", on ? "Пауза" : "Включить");
+    put("name", Player.name); put("kind", Player.loading ? "Preparing audio…" : Player.error ? (Player.stream ? "Could not open the file" : Player.kind) : Player.kind); put("bpm", bpm ? num(bpm) : "—");
+    $(".platter span", this.root).innerHTML = icon(on ? "pause" : "play", "fill"); $(".platter", this.root).setAttribute("aria-label", on ? "Pause" : "Play");
     $("[data-deck=prev]", this.root).disabled = !prev; $("[data-deck=next]", this.root).disabled = !next;
     cancelAnimationFrame(this.frame); this.draw(); if (on) this.loop();
   },
@@ -68,7 +68,7 @@ const Deck = {
       for (let i = from; i < to; i++) { const h = Math.max(1, v(i, b) * (H - 6) * [1, 0.74, 0.46][b]); g.fillRect(X(i / rate), (H - h) / 2, step - 0.8, h); }
     }
     g.globalAlpha = 1;
-    if (seam) { g.fillStyle = color("--text-strong"); g.font = "600 11px system-ui, sans-serif"; g.fillRect(X(seam[0]), 0, 1, H); g.fillText("входит второй", X(seam[0]) + 6, 12); g.fillRect(X(seam[1]), 0, 1, H); g.fillText("ушёл первый", X(seam[1]) + 6, 12); }
+    if (seam) { g.fillStyle = color("--text-strong"); g.font = "600 11px system-ui, sans-serif"; g.fillRect(X(seam[0]), 0, 1, H); g.fillText("mix in", X(seam[0]) + 6, 12); g.fillRect(X(seam[1]), 0, 1, H); g.fillText("first track out", X(seam[1]) + 6, 12); }
     g.fillStyle = color("--danger-text"); g.fillRect(head - 1, 0, 2, H);
     const [s, w, h] = this.canvas($(".small", this.root));
     for (let x = 0; x < w; x += 2) { const i = Math.min(n - 1, Math.floor((x / w) * n)); if (i < 0) break; const a = Math.max(1, Math.max(v(i, 0), v(i, 1)) * h); s.globalAlpha = x / w <= now / long ? 1 : 0.38; s.fillStyle = bands[v(i, 0) >= v(i, 1) ? 0 : 1]; s.fillRect(x, h - a, 1.4, a); }

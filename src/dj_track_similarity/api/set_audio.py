@@ -26,6 +26,7 @@ WAVE_TOP = np.array([610.0, 290.0, 140.0])
 SEAM_LEAD_SECONDS = 12.0
 SEAM_LEVEL_LUFS = -15.0
 PART_SECONDS = 10.0
+BASS_HZ = (25, 150)
 
 
 def read_samples(path: Path, start: float, seconds: float) -> Samples:
@@ -146,8 +147,31 @@ def mono_comparison(path: Path, duration: float) -> Samples:
     likeness = (left * right).sum(axis=1) / np.sqrt((left**2).sum(axis=1) * (right**2).sum(axis=1) + 1e-9)
     width = max(1, min(len(likeness), round(PART_SECONDS * PREVIEW_SAMPLE_RATE / size)))
     start = int(np.convolve(likeness, np.ones(width) / width, mode="valid").argmin()) * size
-    part = samples[:, start : start + round(PART_SECONDS * PREVIEW_SAMPLE_RATE)]
-    return _joined(part, np.repeat(part.mean(axis=0, keepdims=True), 2, axis=0))
+    return _stereo_then_mono(samples, start)
+
+
+def bass_comparison(path: Path, duration: float) -> Samples:
+    """Ten seconds with the widest bass, in stereo and then in mono.
+
+    Only places where the bass plays count: the widest moments of a track are
+    often breaks without any.
+    """
+
+    samples = read_samples(path, duration * 0.2, duration * 0.6)
+    size = WAVE_WINDOW * 2
+    frames = samples[:, : samples.shape[1] // size * size].reshape(2, -1, size)
+    hertz = np.fft.rfftfreq(size, 1 / PREVIEW_SAMPLE_RATE)
+    band = (hertz > BASS_HZ[0]) & (hertz < BASS_HZ[1])
+    left, right = np.fft.rfft(frames * np.hanning(size).astype(np.float32))[:, :, band]
+    width = max(1, min(len(left), round(PART_SECONDS * PREVIEW_SAMPLE_RATE / size)))
+
+    def over_part(power: Samples) -> npt.NDArray[np.float64]:
+        return np.convolve(power.sum(axis=1), np.ones(width), mode="valid")
+
+    level = over_part((np.abs(left) ** 2 + np.abs(right) ** 2) / 2)
+    lost = over_part(np.abs(left - right) ** 2 / 4)  # what the mono mix cancels
+    playing = level >= np.percentile(level, 90) / 2
+    return _stereo_then_mono(samples, int(np.where(playing, lost, -1.0).argmax()) * size)
 
 
 def loudness_comparison(path: Path, quiet: float, loud: float) -> Samples:
@@ -171,6 +195,11 @@ def _attacks(samples: Samples) -> npt.NDArray[np.float64]:
     level = np.abs(samples.mean(axis=0))
     level = np.sqrt((level[: len(level) // hop * hop].reshape(-1, hop) ** 2).mean(axis=1))
     return np.maximum(0, np.diff(level, prepend=level[:1])).astype(np.float64)
+
+
+def _stereo_then_mono(samples: Samples, start: int) -> Samples:
+    part = samples[:, start : start + round(PART_SECONDS * PREVIEW_SAMPLE_RATE)]
+    return _joined(part, np.repeat(part.mean(axis=0, keepdims=True), 2, axis=0))
 
 
 def _joined(first: Samples, second: Samples) -> Samples:

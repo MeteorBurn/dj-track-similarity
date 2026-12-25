@@ -118,12 +118,18 @@ def seam_mix(
         return np.stack([np.interp(at, grid, channel) for channel in source]).astype(np.float32)
 
     # Beats are stored on 23 ms frames; the best match of the attacks removes that rounding.
+    # Stretched once with room on both sides: every offset is a slice of it.
     overlap = round(seconds * rate)
     attacks = _attacks(one[:, lead : lead + overlap])
-    offset = max(
-        (step / 1000 for step in range(-50, 51, 5)),
-        key=lambda value: float(np.dot(attacks, _attacks(stretched(value)[:, :overlap]))),
-    )
+    room = round(0.05 * rate / ratio) + 1
+    at = (margin + (np.arange(-room, overlap + room) / rate) * ratio) * rate
+    around = np.interp(at, grid, source.mean(axis=0))[None]
+
+    def likeness(offset: float) -> float:
+        first = room + round(offset * rate / ratio)
+        return float(np.dot(attacks, _attacks(around[:, first : first + overlap])))
+
+    offset = max((step / 1000 for step in range(-50, 51, 5)), key=likeness)
     two = np.zeros_like(one)
     two[:, lead:] = stretched(offset)
     x = (np.arange(total) - lead) / overlap

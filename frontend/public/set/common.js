@@ -22,7 +22,7 @@ addEventListener("storage", (e) => { if (e.key === "dj-track-similarity-theme" &
 /* Один проигрыватель на страницу. Кнопка: data-clip="что играть" data-name="подпись".
    Трек сервер отдаёт потоком с нужной секунды, поэтому перемотка начинает новый поток. */
 const Player = {
-  audio: Object.assign(new Audio(), { preload: "none" }), clip: null, name: "", kind: "", error: false, loading: false, base: 0, long: 0, stream: false, turn: 0, blob: null,
+  audio: Object.assign(new Audio(), { preload: "none" }), clip: null, name: "", kind: "", error: false, loading: false, base: 0, long: 0, stream: false, turn: 0, blob: null, waveTimer: 0, waveStop: null,
   from: () => 0,
   now() { return this.base + (this.audio.currentTime || 0); },
   length() { return this.long; },
@@ -36,12 +36,11 @@ const Player = {
     await this.open(this.from(clip));
   },
   async open(at) {
-    const turn = ++this.turn, clip = this.clip; this.error = false; this.loading = true; this.audio.pause(); this.sync();
+    const turn = ++this.turn, clip = this.clip; this.error = false; this.loading = true; this.audio.pause(); clearTimeout(this.waveTimer); this.waveStop?.abort(); this.waveStop = null; this.sync();
     try {
       const s = clipSource(clip); this.stream = !!s.stream;
       if (s.stream) {
         this.long = s.seconds; this.base = Math.min(at, Math.max(0, s.seconds - 1)); this.audio.src = `/media/${s.stream}?start=${this.base.toFixed(3)}`;
-        if (!WAVES[clip]) api(`/api/set/wave/${s.stream}`).then((r) => r.json()).then((w) => { WAVES[clip] = { rate: w.rate, data: w.wave }; Deck.draw(); }, () => {});
       } else {
         if (this.blob?.clip !== clip) {
           this.long = 0; this.base = 0;
@@ -54,6 +53,12 @@ const Player = {
       this.play();
     } catch (e) { if (turn === this.turn) { this.error = true; this.kind = e.message; } }
     if (turn === this.turn) { this.loading = false; this.sync(); }
+  },
+  /* Волну сервер считает секунды, а соединений у браузера шесть. Поэтому сначала звук, и запрос прошлого трека отменяется. */
+  askWave() {
+    const clip = this.clip; if (!this.stream || WAVES[clip] || this.waveStop) return;
+    const stop = this.waveStop = new AbortController();
+    this.waveTimer = setTimeout(() => fetch(`/api/set/wave/${clipSource(clip).stream}`, { signal: stop.signal }).then((r) => (r.ok ? r.json() : Promise.reject())).then((w) => { WAVES[clip] = { rate: w.rate, data: w.wave }; Deck.draw(); }).catch(() => {}), 500);
   },
   play() { this.audio.play().catch((e) => { if (e.name !== "AbortError") { this.error = true; this.sync(); } }); },
   seek(t) {
@@ -69,6 +74,7 @@ const Player = {
 };
 const WAVES = {};
 for (const e of ["play", "pause", "ended", "error", "loadedmetadata"]) Player.audio.addEventListener(e, () => { if (e === "error" && Player.clip) Player.error = true; if (e === "play") Host.send("playing"); Player.sync(); });
+Player.audio.addEventListener("playing", () => Player.askWave());
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-clip]"); if (b && !b.disabled) { e.stopPropagation(); Player.toggle(b.dataset.clip, b.dataset.name, b.dataset.kind || ""); } }, true);
 const playButton = (clip, name, kind, cls = "sb-play") => `<button type="button" class="icon-button ${cls}" data-clip="${clip}" data-name="${esc(name)}" data-kind="${esc(kind)}" aria-label="Play: ${esc(name)}" title="${esc(kind)}" aria-pressed="false">${icon("play", "fill")}</button>`;
 

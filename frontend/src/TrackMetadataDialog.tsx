@@ -638,7 +638,10 @@ function readableAudioData(track: TrackDetail): MetadataEntry[] {
     ["Audio Length", formatAudioLength(duration)],
     ["Sample Rate", formatFrequency(track.file.sample_rate_hz)],
     ["Bit Rate", formatBitRate(track.file.bit_rate_bps)],
-    ["Bit Depth", formatBitDepth(track.file.bit_depth)],
+    // Lossy formats such as MP3 have no bit depth, so there is nothing to show.
+    ...(track.file.bit_depth == null
+      ? []
+      : [["Bit Depth", `${track.file.bit_depth}-bit`] as MetadataEntry]),
     ["Channels", formatChannelCount(track.file.channel_count)],
   ];
 }
@@ -930,11 +933,6 @@ function formatFrequency(value: number | null) {
 function formatBitRate(value: number | null) {
   if (value == null || !Number.isFinite(value)) return "-";
   return `${Math.round(value / 1000)} kbps`;
-}
-
-function formatBitDepth(value: number | null) {
-  if (value == null || !Number.isFinite(value)) return "-";
-  return `${value}-bit`;
 }
 
 function formatChannelCount(value: number | null) {

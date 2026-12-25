@@ -4,6 +4,7 @@ import json
 import struct
 from dataclasses import fields
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from mutagen.id3 import ID3, TCON, TIT2, TPE1
@@ -167,6 +168,17 @@ def test_read_audio_metadata_uses_fixed_tag_whitelist(
         "title": "Warm Pad",
         "year": "2024",
     }
+
+
+@pytest.mark.parametrize(("codec", "bit_depth"), [("mp4a.40.2", None), ("alac", 24)])
+def test_read_audio_metadata_ignores_the_nominal_bit_depth_of_lossy_mp4(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, codec: str, bit_depth: int | None,
+) -> None:
+    info = SimpleNamespace(codec=codec, bits_per_sample=bit_depth or 16)
+    audio = SimpleNamespace(info=info, mime=["audio/mp4"], tags={})
+    monkeypatch.setattr(scanner, "MutagenFile", lambda path: audio)
+
+    assert read_audio_metadata(tmp_path / "track.m4a").get("bit_depth") == bit_depth
 
 
 def test_ffmpeg_duration_reads_container_header_without_decoding(

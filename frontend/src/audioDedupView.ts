@@ -411,11 +411,13 @@ function bitDepthLabel(bits: number | null) {
 export type DedupSpecCell = { key: string; text: string };
 
 export function fileSpecCells(file: AudioDedupFile): DedupSpecCell[] {
+  // Lossy formats such as MP3 have no bit depth, so their line omits it.
+  const bitDepth = bitDepthLabel(file.bit_depth);
   return [
     { key: "format", text: file.audio_format || "—" },
     { key: "bitrate", text: fileBitrateLabel(file) ?? "—" },
     { key: "sample_rate", text: sampleRateLabel(file.sample_rate_hz) ?? "—" },
-    { key: "bit_depth", text: bitDepthLabel(file.bit_depth) ?? "—" },
+    ...(bitDepth === null ? [] : [{ key: "bit_depth", text: bitDepth }]),
     { key: "size", text: formatBytes(file.size) },
     { key: "duration", text: formatSeconds(file.duration) }
   ];
@@ -426,22 +428,23 @@ export function fileSpecCells(file: AudioDedupFile): DedupSpecCell[] {
  *
  * Two copies of one recording agree on most of this line, and reading six
  * identical tokens twice to find the one that differs is the work the review
- * should not ask for. The cards keep every token in the same position and lift
- * only the ones that disagree.
+ * should not ask for. The cards keep the tokens in the same order and lift only
+ * the ones that disagree.
  */
 export function differingSpecKeys(files: AudioDedupFile[]): Set<string> {
   const differing = new Set<string>();
   if (files.length < 2) return differing;
-  const byKey = new Map<string, Set<string>>();
+  const byKey = new Map<string, string[]>();
   for (const file of files) {
     for (const cell of fileSpecCells(file)) {
-      const seen = byKey.get(cell.key) ?? new Set<string>();
-      seen.add(cell.text);
+      const seen = byKey.get(cell.key) ?? [];
+      seen.push(cell.text);
       byKey.set(cell.key, seen);
     }
   }
   for (const [key, values] of byKey) {
-    if (values.size > 1) differing.add(key);
+    // A fact only some copies have separates them too.
+    if (values.length < files.length || new Set(values).size > 1) differing.add(key);
   }
   return differing;
 }

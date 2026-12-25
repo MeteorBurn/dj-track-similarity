@@ -56,6 +56,7 @@ SUPPORTED_AUDIO_EXTENSIONS = {
     ".wma",
     ".wv",
 }
+LOSSY_MP4_CODECS = ("mp4a", "ac-3", "ec-3")
 METADATA_STABILITY_ATTEMPTS = 3
 DISPLAY_AUDIO_FORMATS = {
     ".aac": "AAC",
@@ -476,7 +477,10 @@ def _metadata_from_mutagen(
         getattr(info, "bits_per_sample", None)
         or getattr(info, "sample_size", None)
     )
-    if bit_depth is not None:
+    # MP4 headers carry a nominal 16 for lossy streams, which have no bit depth.
+    if bit_depth is not None and not str(getattr(info, "codec", "")).startswith(
+        LOSSY_MP4_CODECS
+    ):
         metadata["bit_depth"] = bit_depth
 
     if audio_format:

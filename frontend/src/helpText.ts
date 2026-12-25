@@ -10,14 +10,14 @@ export const helpText = {
   writeMaestGenres: "Overwrite the standard Genre/TCON/©gen in the audio files with MAEST genres. Players such as AIMP will see these genres.",
   muqAnalyze: "MuQ builds fp32 audio embeddings from a 24 kHz signal for seed search and compatible classifier feature sets. The backend does the decoding and resampling.",
   clapAnalyze: "CLAP builds music-focused audio embeddings. Text-to-audio search uses the text query separately from the stored audio-to-audio CLAP evidence for compatible classifier feature sets.",
-  audioDedupPathFilter: "Part of a path: “Apply filter” or Enter narrows the list; “Mark folder” marks the matches on the page.",
+  audioDedupPathFilter: "Press Enter or Apply filter to narrow the list. Mark folder selects matches on this page without changing the filter.",
   audioDedupSpectralClean: "“Up to … kHz” is the upper edge of the spectrum in the checked excerpts. The detector found no suspicious band limit. This does not confirm the original bitrate or rule out re-encoding.",
   audioDedupSpectralRecompressed: "The band is narrower than expected for the declared bitrate. This suggests possible re-encoding; mastering can cause a similar roll-off. The bitrate class is an approximate comparison of the spectrum’s shape.",
   audioDedupSpectralTranscoded: "This lossless audio has a sharp drop that looks like a lossy encoder’s limit. It is a suspected transcode, not proof: filtering during mastering can give the same spectrum. The bitrate class is approximate.",
   audioDedupSpectralWall: "The spectrum ends in a wall where an MP3 encoder at this bitrate puts one. This is not the file’s bitrate and not proof of a transcode: a mastering filter leaves the same wall, so the copy is not flagged.",
   audioDedupSpectralUpsampled: "The saved report assumed upsampling because high-frequency energy is missing. Filtering can also leave such a spectrum: it does not establish the original sample rate or the file’s history.",
   audioDedupConfidence: "How well the fingerprints match: high from 0.95, medium from 0.70.",
-  audioDedupFingerprintFloor: "A custom match threshold is available only at the “manual” level.",
+  audioDedupFingerprintFloor: "Choose Manual confidence to set a minimum fingerprint score.",
   audioDedupMarkCandidates: "Mark the extra copies in every group on the page.",
   librarySearch: "Library filter. Format: text. Searches artist, title, album, path and MAEST genres.",
   sonaraMixerTimbre: "Timbre: the character and texture of the sound. The higher the weight, the more the results lean toward a similar sound: warm/cold, soft/harsh, smooth/rough.",
@@ -48,9 +48,9 @@ export const audioDedupModeLabel = {
  */
 export const audioDedupModeDescription = {
   fingerprint_scan:
-    "Compares the audio fingerprints of tracks with similar duration, regardless of names and tags. A more thorough but slower search; it may miss trimmed or extended copies.",
+    "Compares audio fingerprints for tracks of similar length, ignoring names and tags. This slower, thorough scan can miss trimmed or extended copies.",
   fingerprint_lsh:
-    "Quickly picks out similar audio fingerprints, then compares them. It can find copies of different duration but may miss some duplicates that the regular search finds."
+    "Quickly finds similar fingerprints and checks those pairs. It can catch copies of different lengths but may miss matches found by the full scan."
 } as const;
 
 /**
@@ -58,4 +58,4 @@ export const audioDedupModeDescription = {
  * tooltip: it changes both how long the run takes and who survives a group.
  */
 export const audioDedupFakeBitrateDescription =
-  "Compares the frequency band of excerpts from the duplicates found and looks for signs of possible re-encoding. It helps choose the copy to keep, but does not establish the encoding history and makes the check take longer.";
+  "Checks short excerpts for signs of re-encoding to help you choose a copy to keep. This takes longer and can’t prove how the file was encoded.";

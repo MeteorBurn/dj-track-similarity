@@ -4595,52 +4595,81 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-dialog {
-  /* Room for the longer of the two search mode names, so the search row keeps
-     its shape whichever mode is chosen. The surface, border, radius and shadow
-     come from the shared workbench dialog rule. */
-  --dedup-mode-control-width: 160px;
   display: flex;
   flex-direction: column;
-  /* Reviewing duplicates means reading whole groups of files at once, so the
-     dialog takes the screen it is given instead of stopping at a size that fits
-     barely one group on a tall monitor. */
-  height: calc(100vh - 32px);
-  max-width: min(1680px, calc(100vw - 32px));
-  padding: 18px;
-  position: relative;
+  height: 100%;
+  max-width: 1680px;
+  min-width: 0;
+  outline: none;
+  padding: 14px 18px;
   width: 100%;
 }
 
-.dedup-title {
-  border-bottom: 1px solid var(--border-soft);
-  flex: 0 0 auto;
-  padding-bottom: 12px;
-  padding-right: 44px;
+.dedup-dialog.dedup-start {
+  height: auto;
+  max-height: 100%;
+  max-width: 600px;
 }
 
-.dedup-title-copy {
-  display: grid;
-  gap: 3px;
-}
-
-.dedup-title-copy h2 {
+.dedup-title,
+.dedup-title h2,
+.dedup-totals,
+.dedup-totals span {
   align-items: center;
   display: flex;
-  font-size: 17px;
+}
+
+.dedup-title {
+  flex: none;
+  gap: 10px;
+}
+
+.dedup-title h2 {
   gap: 8px;
-  margin: 0;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
 }
 
-.dedup-title-copy > span {
+.dedup-title h2 svg,
+.dedup-run > span svg {
+  color: var(--accent);
+}
+
+.dedup-totals {
+  border-left: 1px solid var(--border);
   color: var(--text-muted);
+  flex: 1;
+  flex-wrap: wrap;
   font-size: 12px;
-  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  gap: 5px 16px;
+  margin-left: 6px;
+  padding-left: 16px;
 }
 
-.dedup-close-button {
-  position: absolute;
-  right: 18px;
-  top: 18px;
+.dedup-totals span {
+  gap: 5px;
+}
+
+.dedup-totals strong {
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.dedup-suspect {
+  color: var(--warning-text);
+}
+
+.dedup-scan-button {
+  background: var(--accent-muted-bg);
+  border-color: var(--accent-muted-border);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dedup-scan-button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
 }
 
 /* One scroller for the whole review: the controls scroll away with the groups
@@ -4653,14 +4682,15 @@ button.feature-badge[aria-pressed="true"] {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 12px;
   margin: 0 -14px 0 -4px;
   min-height: 0;
   overflow-y: auto;
   /* No padding above: a pinned bar keeps clear of its scroller's padding, and
      the groups would show through that strip. The controls bring their own
      distance from the header instead. */
-  padding: 0 4px 12px;
+  padding: 0 4px 4px;
+  scroll-padding-top: 58px;
+  overscroll-behavior: contain;
   /* The offset parent the list's position is read against. */
   position: relative;
   scrollbar-color: var(--border-strong) transparent;
@@ -4668,103 +4698,149 @@ button.feature-badge[aria-pressed="true"] {
   scrollbar-width: thin;
 }
 
-/* The search and the report side by side while each column still holds its
-   fields in one row and at most drops its button to a second: the search takes
-   the width of its own controls and the report gets the rest, most of it for
-   the folder field. Narrower than that the sections stack. */
-.dedup-setup {
-  display: grid;
-  flex: 0 0 auto;
-  gap: 12px;
-  margin-top: 14px;
+.dedup-scan {
+  padding-top: 14px;
 }
 
-@media (min-width: 1100px) {
-  .dedup-setup {
-    grid-template-columns: fit-content(48%) minmax(0, 1fr);
+.dedup-scan-grid {
+  display: grid;
+  gap: 14px 24px;
+}
+
+.dedup-scan-mode h3 {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  line-height: 20px;
+}
+
+.dedup-scan-mode .segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dedup-scan-mode button,
+.dedup-toggle {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+}
+
+.dedup-scan-grid p {
+  color: var(--body-copy);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+  max-width: 80ch;
+}
+
+.dedup-toggle {
+  gap: 8px;
+  width: 100%;
+}
+
+.dedup-toggle > span {
+  background: var(--text-muted);
+  border-radius: 10px;
+  margin-left: auto;
+  padding: 3px;
+  width: 30px;
+}
+
+.dedup-toggle > span::before {
+  background: var(--surface);
+  border-radius: 50%;
+  content: "";
+  display: block;
+  height: 12px;
+  transition: transform 140ms ease;
+  width: 12px;
+}
+
+.dedup-toggle[aria-checked="true"] {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.dedup-toggle[aria-checked="true"] > span {
+  background: var(--accent);
+}
+
+.dedup-toggle[aria-checked="true"] > span::before {
+  transform: translateX(12px);
+}
+
+.dedup-run,
+.dedup-run > span {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.dedup-run {
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.dedup-dialog svg {
+  flex: none;
+}
+
+@media (min-width: 900px) {
+  .dedup-dialog:not(.dedup-start) .dedup-scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dedup-dialog:not(.dedup-start) .dedup-scan-option {
+    padding-top: 28px;
   }
 }
 
-/* The radius and the surface come from the shared workbench rule. Rows start
-   at the top: beside a taller neighbour the section has height to spare, and
-   it belongs under the controls rather than between them. */
 .dedup-section {
-  align-content: start;
   border: 1px solid var(--border-soft);
   display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
+  flex: none;
+  gap: 10px 20px;
+  grid-template-columns: minmax(465px, 1fr) minmax(490px, 1.35fr);
+  margin-top: 12px;
+  padding: 10px 12px;
 }
 
-.dedup-section-title {
-  align-items: center;
-  color: var(--text-muted);
-  display: flex;
-  font-size: 11px;
-  font-weight: 700;
-  gap: 6px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.dedup-section-counter {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0;
-  margin-left: auto;
-  text-transform: none;
-}
-
-.dedup-scan-grid,
 .dedup-report-row,
 .dedup-filter-row {
   align-items: end;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .dedup-control {
   display: grid;
   gap: 4px;
-  min-width: 132px;
+  min-width: 0;
 }
 
-.dedup-control-grow {
-  flex: 1 1 180px;
+.dedup-report-row label,
+.dedup-path {
+  flex: 1;
 }
 
-.dedup-mode-control {
-  flex: 0 0 var(--dedup-mode-control-width);
-  width: var(--dedup-mode-control-width);
+.dedup-filter-row label:not(.dedup-path) {
+  width: 118px;
 }
 
-/* The run button sits in the same row as the mode and the spectral toggle, so
-   it takes the width of its own label rather than mirroring the select. */
-.dedup-run-button {
-  justify-content: center;
-}
-
-/* Wide enough for a band like "0.70 - 0.95", and fixed, so the field keeps its
-   place when the confidence level switches it between a band and an entry. */
-.dedup-fingerprint-control {
-  flex: 0 0 136px;
-  width: 136px;
-}
-
-/* The band a locked level stands for reads as ordinary field text, not as the
-   faint hint a placeholder normally is. */
-.dedup-fingerprint-control input:disabled::placeholder {
+.dedup-control input:disabled::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 .dedup-control > span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -4779,7 +4855,7 @@ button.feature-badge[aria-pressed="true"] {
   color: var(--app-text);
   font-size: 13px;
   height: 34px;
-  min-height: 34px;
+  min-width: 0;
   padding: 0 8px;
   width: 100%;
 }
@@ -4790,8 +4866,6 @@ button.feature-badge[aria-pressed="true"] {
   border-color: var(--accent-border);
 }
 
-/* A filter with no report behind it, or one a running scan is about to
-   replace, has to read as unavailable rather than as an empty field. */
 .dedup-control input:disabled,
 .dedup-control select:disabled {
   background: var(--surface-disabled);
@@ -4800,66 +4874,24 @@ button.feature-badge[aria-pressed="true"] {
   cursor: not-allowed;
 }
 
-.dedup-toggle {
-  align-items: center;
-  background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  font-size: 13px;
-  font-weight: 600;
-  gap: 7px;
-  height: 34px;
-  padding: 0 11px;
-  white-space: nowrap;
-}
-
-.dedup-toggle:hover:not(:disabled) {
-  border-color: var(--accent-border-hover);
-}
-
-.dedup-toggle-checkbox {
-  align-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  display: inline-flex;
-  height: 15px;
-  justify-content: center;
-  width: 15px;
-}
-
-.dedup-toggle.active .dedup-toggle-checkbox {
-  border-color: var(--accent-border);
-}
-
-/* The two scan controls explained under the row that sets them: they differ in
-   what they can find, not only in how long they take, and a tooltip is the
-   wrong place for the choices taken before a long run. */
-.dedup-scan-notes {
-  display: grid;
-  gap: 5px;
-}
-
-.dedup-mode-description {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.45;
-  margin: 0;
-  max-width: 76ch;
-}
-
-/* The control each note belongs to, named at its head. */
-.dedup-mode-description b {
-  color: var(--app-text);
-}
-
-/* What the applied filter caught, stated under the row that applied it. */
 .dedup-filter-summary {
-  color: var(--text-muted);
+  color: var(--accent-active-text);
   font-size: 12px;
+  grid-column: 1 / -1;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedup-remove-report:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.dedup-xlsx-link:hover,
+.dedup-xlsx-link:focus-visible {
+  border-color: var(--accent-border-hover);
+  color: var(--accent-hover);
 }
 
 .dedup-primary-button,
@@ -4872,7 +4904,8 @@ button.feature-badge[aria-pressed="true"] {
   display: flex;
   font-weight: 600;
   gap: 6px;
-  height: 34px;
+  height: var(--workbench-control-height);
+  justify-content: center;
   padding: 0 12px;
   white-space: nowrap;
 }
@@ -4886,13 +4919,13 @@ button.feature-badge[aria-pressed="true"] {
 .dedup-primary-button {
   background: var(--accent-deep-bg);
   border: 1px solid var(--accent-border);
-  color: var(--inverse-text);
+  color: var(--surface);
 }
 
 .dedup-primary-button:hover:not(:disabled) {
   background: var(--accent-deep-hover);
   border-color: var(--accent-border);
-  color: var(--inverse-text);
+  color: var(--surface);
 }
 
 .dedup-secondary-button {
@@ -4908,7 +4941,7 @@ button.feature-badge[aria-pressed="true"] {
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 12px;
-  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
 }
 
@@ -4936,6 +4969,7 @@ button.feature-badge[aria-pressed="true"] {
 
 .dedup-progress {
   display: grid;
+  margin-top: 14px;
   gap: 6px;
 }
 
@@ -4971,7 +5005,8 @@ button.feature-badge[aria-pressed="true"] {
   width: 100%;
 }
 
-.dedup-alert {
+.dedup-alert,
+.dedup-group-warning {
   align-items: center;
   background: var(--danger-soft-bg);
   border: 1px solid var(--danger-soft-border);
@@ -4981,7 +5016,18 @@ button.feature-badge[aria-pressed="true"] {
   font-size: 12px;
   gap: 6px;
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 7px 9px;
+}
+
+.dedup-body > .dedup-alert,
+.dedup-dialog > .dedup-alert {
+  margin-top: 10px;
+}
+
+.dedup-dialog > .dedup-alert {
+  max-height: 25%;
+  overflow-y: auto;
 }
 
 /* The groups and the bar pinned over them. The bar's sticky range is this box,
@@ -5001,21 +5047,15 @@ button.feature-badge[aria-pressed="true"] {
   background: var(--surface);
   border-bottom: 1px solid var(--border-soft);
   box-shadow: -1px 0 var(--surface), 1px 0 var(--surface);
-  display: grid;
-  gap: 8px;
-  padding: 10px 0;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-/* What gets marked on the left, which page it is marked on on the right. */
-.dedup-list-tools {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
   justify-content: space-between;
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .dedup-list-marks {
@@ -5042,6 +5082,7 @@ button.feature-badge[aria-pressed="true"] {
 
 /* The same turning spinner the running process indicators use, so a waiting
    group list looks like every other wait in the app. */
+.dedup-run .lucide-loader-circle,
 .dedup-loading svg {
   animation: spin 1s linear infinite;
 }
@@ -5059,7 +5100,7 @@ button.feature-badge[aria-pressed="true"] {
   border-radius: var(--workbench-radius);
   display: grid;
   gap: 9px;
-  padding: 11px;
+  padding: 9px 11px 11px;
 }
 
 .dedup-group.has-selection {
@@ -5075,27 +5116,16 @@ button.feature-badge[aria-pressed="true"] {
 
 .dedup-group-id {
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 14px;
+  margin: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
-/* Pulled in tighter than the head's gap: the count belongs to the group number
-   beside it, not to the chips that follow. */
 .dedup-group-count {
   color: var(--text-muted);
-  font-size: 11px;
-  margin-left: -3px;
-}
-
-/* A sentence about the group as a whole: the fingerprint verdict is about the
-   pair rather than about either copy. It reads under the group's chips and above
-   the cards, where it does not compete with the group actions for the same row. */
-.dedup-group-fingerprint {
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.4;
-  margin: -3px 0 0;
+  font-size: 12px;
+  margin-right: 4px;
 }
 
 .dedup-group-actions {
@@ -5160,16 +5190,9 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-group-warning {
-  align-items: center;
-  background: var(--danger-soft-bg);
-  border: 1px solid var(--danger-soft-border);
-  border-radius: 6px;
-  color: var(--danger-text);
-  display: flex;
-  font-size: 12px;
-  gap: 6px;
-  margin: 0;
-  padding: 7px 9px;
+  background: var(--warning-soft-bg);
+  border-color: var(--warning-soft-border);
+  color: var(--warning-text);
 }
 
 .dedup-copies {
@@ -5179,24 +5202,24 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-copy {
-  --dedup-copy-rule: var(--border-soft);
+  container: dedup-copy / inline-size;
   background: var(--surface);
   border: 1px solid var(--border-soft);
   border-radius: var(--workbench-radius);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 11px;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
   transition: background 140ms ease, border-color 140ms ease;
 }
 
 .dedup-copy-keeper {
-  --dedup-copy-rule: var(--accent-soft-border);
   border-color: var(--accent-muted-border);
 }
 
 .dedup-copy-doomed {
-  --dedup-copy-rule: var(--danger-muted-border);
   background: var(--danger-muted-bg);
   border-color: var(--danger-border);
 }
@@ -5209,26 +5232,46 @@ button.feature-badge[aria-pressed="true"] {
   border-style: dashed;
 }
 
-.dedup-copy-stale :is(.dedup-copy-name, .dedup-copy-artist, .dedup-spec-main, .dedup-copy-path) {
-  color: var(--text-disabled);
+.dedup-copy-stale :is(.dedup-copy-name, .dedup-copy-artist, .dedup-copy-specs, .dedup-copy-path) {
+  color: var(--text-muted);
 }
 
-/* The head is the ruler the columns line up on: fixed height, closed by a
-   hairline, so the technical lines of two copies start at the same y and can
-   be compared by eye instead of by reading. */
 .dedup-copy-head {
   align-items: center;
-  border-bottom: 1px solid var(--dedup-copy-rule);
   display: flex;
-  gap: 8px;
-  min-height: 42px;
-  padding-bottom: 9px;
+  gap: 9px;
 }
 
 button.dedup-play-button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  width: 32px;
+  background: var(--accent-muted-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent);
+  flex: none;
+  min-height: 36px;
+  width: 36px;
+}
+
+button.dedup-play-button[data-playing] {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.dedup-copy button.metadata-copy-value-button {
+  border-color: transparent;
+  color: var(--text-muted);
+  height: 24px;
+  width: 24px;
+}
+
+.dedup-copy button.metadata-copy-value-button:hover:not(:disabled) {
+  border-color: var(--border);
+  color: var(--accent-hover);
+}
+
+.dedup-copy .metadata-copy-value-button svg {
+  height: 14px;
+  width: 14px;
 }
 
 .dedup-copy-identity {
@@ -5236,9 +5279,7 @@ button.dedup-play-button {
   display: grid;
   flex: 1;
   gap: 1px;
-  /* Two lines of room whether or not tags gave this copy an artist, so a
-     titled copy and an untitled one keep the same head height. */
-  min-height: 32px;
+  min-height: 39px;
   min-width: 0;
 }
 
@@ -5247,10 +5288,6 @@ button.dedup-play-button {
   display: flex;
   gap: 4px;
   min-width: 0;
-}
-
-.dedup-copy > .dedup-copy-file-row {
-  align-items: flex-start;
 }
 
 .dedup-copy-name {
@@ -5272,95 +5309,71 @@ button.dedup-play-button {
   white-space: nowrap;
 }
 
-.dedup-role {
-  align-items: center;
-  border-radius: 4px;
-  display: flex;
-  flex: 0 0 auto;
-  font-size: 10px;
-  font-weight: 700;
-  gap: 3px;
-  letter-spacing: 0.03em;
-  padding: 3px 7px;
-  text-transform: uppercase;
-}
-
-.dedup-role-keep {
-  background: var(--accent-soft-bg);
-  color: var(--accent);
-}
-
-.dedup-role-copy {
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-}
-
 .dedup-copy-path {
   color: var(--text-muted);
   cursor: text;
-  /* The folder alone: the file name is already the card's heading, and two
-     copies of one recording differ by directory. Two lines are reserved in
-     every card and the full path is in the tooltip, so a deep path cannot push
-     one column's technical lines below the other's. */
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   display: -webkit-box;
   font-size: 11px;
   line-height: 1.35;
   margin: 0;
-  min-height: 30px;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
   user-select: text;
 }
 
-/* Stacked, not wrapped into one row: each line answers a different question and
-   they stay comparable between the two copies only when they line up. */
+.dedup-copy > .dedup-copy-file-row {
+  min-height: 30px;
+}
+
 .dedup-copy-specs {
-  display: grid;
-  gap: 5px;
-  justify-items: start;
-}
-
-/* The comparison payload: whichever copy wins, it wins on this line. The six
-   facts sit in fixed tracks rather than flowing, so the bitrate of one copy is
-   directly above the bitrate of the other and the eye compares by position
-   instead of by reading. The tracks fit the widest realistic value of each
-   fact: "1,411 kbps", "192,000 Hz", "1.42 GB". */
-.dedup-spec-main {
+  background: var(--surface-muted);
+  border-radius: var(--workbench-radius);
   color: var(--text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 12px;
+  display: grid;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  gap: 0 6px;
-  letter-spacing: 0.01em;
+  gap: 6px;
+  grid-template-columns: .8fr 1.2fr 1.25fr .9fr .95fr .9fr;
+  margin: 0;
+  padding: 7px 10px;
 }
 
-/* One compact line, the facts separated the way the track details read. */
-.dedup-spec-cell + .dedup-spec-cell::before {
-  color: var(--text-disabled);
-  content: "/";
-  margin-right: 6px;
+.dedup-copy-specs dd {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 2px 0 0;
 }
 
-/* Only the facts that disagree between the copies of this group carry full
-   contrast: the shared ones are context, not the decision. */
-.dedup-spec-cell.differs {
+.dedup-copy-specs .differs dd {
   color: var(--text-strong);
+  font-weight: 700;
+}
+
+@container dedup-copy (max-width: 455px) {
+  .dedup-copy-specs {
+    grid-template-columns: .85fr 1fr 1.15fr;
+  }
 }
 
 .dedup-spec-muted {
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }
 
-/* A block of the card in its own right, sitting under the facts with the
-   card's own 8px rhythm around it. It takes only the width of its reading, so
-   the tint marks the verdict rather than banding the whole column. */
+.dedup-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dedup-role,
 .dedup-spectral {
   align-items: center;
   border: 1px solid transparent;
@@ -5371,6 +5384,12 @@ button.dedup-play-button {
   gap: 4px;
   padding: 3px 7px;
   width: fit-content;
+}
+
+.dedup-role {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent-active-text);
 }
 
 .dedup-spectral-ok {
@@ -5407,115 +5426,134 @@ button.dedup-play-button {
   padding: 4px 7px;
 }
 
-.dedup-copy-stale-note > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
 .dedup-copy-details {
-  color: var(--text-muted);
-  font-size: 11px;
-}
-
-.dedup-copy-details-title {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.dedup-copy-details ul {
-  display: grid;
-  gap: 3px;
+  color: var(--body-copy);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 3px 23px;
   line-height: 1.4;
-  margin: 3px 0 0;
+  margin: 0;
   padding-left: 14px;
 }
 
 .dedup-copy-details li::marker {
-  color: var(--text-faint);
-}
-
-/* The card's closing rule, mirroring the head's. It pins the action to one line
-   across the whole group however much evidence each copy carries, and the space
-   it leaves above reads as the evidence area rather than as a gap. */
-.dedup-copy-foot {
-  border-top: 1px solid var(--dedup-copy-rule);
-  display: grid;
-  margin-top: auto;
-  padding-top: 9px;
+  color: var(--text-muted);
 }
 
 .dedup-copy-action {
-  align-items: center;
-  background: var(--button-bg);
-  border: 1px solid var(--button-border);
-  border-radius: 6px;
   color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
+  flex: none;
   font-size: 12px;
   font-weight: 600;
-  gap: 6px;
-  height: 32px;
-  justify-content: center;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  min-width: 90px;
+  padding: 0 8px;
 }
 
-.dedup-copy-action:hover:not(:disabled) {
-  border-color: var(--danger-border-hover);
-  color: var(--danger-text);
-}
-
-/* On a marked card the button lifts out of the tinted surface instead of
-   blending into it: the card says "going", the control says "press to keep". */
-.dedup-copy-action.selected {
-  background: var(--surface);
+.dedup-copy-action:hover:not(:disabled),
+.dedup-copy-action[aria-pressed="true"] {
+  background: var(--danger-soft-bg);
   border-color: var(--danger-border-hover);
   color: var(--danger-deep-text);
 }
 
-.dedup-copy-action.selected:hover:not(:disabled) {
-  background: var(--surface);
-  border-color: var(--danger-border-hover);
-  color: var(--danger-text-hover);
-}
-
-/* No margin above: the body scrolls right up to this rule, and its own bottom
-   padding is what keeps the last group clear of it. */
 .dedup-footer {
-  align-items: end;
+  align-items: center;
   border-top: 1px solid var(--border-soft);
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 9px;
+  flex: none;
+  font-size: 13px;
+  gap: 10px;
+  margin-top: 6px;
   padding-top: 12px;
 }
 
 .dedup-footer-summary {
-  color: var(--app-text);
-  flex: 1 1 180px;
-  font-size: 13px;
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  flex: 1;
   font-variant-numeric: tabular-nums;
-  padding-bottom: 7px;
+  gap: 10px;
 }
 
 .dedup-footer-summary strong {
   color: var(--danger-deep-text);
-  font-size: 15px;
+  font-weight: 600;
 }
 
-.dedup-footer-idle {
-  color: var(--text-muted);
+.dedup-footer .dedup-control {
+  align-items: center;
+  grid-template-columns: auto minmax(130px, 1fr);
+  gap: 8px;
 }
 
-/* The copies grid needs no breakpoint: auto-fit already drops to one column
-   when two no longer fit, and forcing it earlier wasted half the width. */
-@media (max-width: 900px) {
-  .dedup-group-actions {
-    margin-left: 0;
+@media (max-width: 1130px) {
+  .dedup-section { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 840px) {
+  .dedup-title { flex-wrap: wrap; gap: 6px 8px; }
+  .dedup-totals { border: none; flex-basis: 100%; margin: 0; order: 1; padding: 0; }
+  .dedup-body { scroll-padding-top: 104px; }
+  .dedup-footer { flex-wrap: wrap; }
+  .dedup-footer-summary { flex-basis: 100%; justify-content: space-between; }
+  .dedup-footer .dedup-control { margin-left: auto; }
+}
+
+@media (max-width: 620px) {
+  .dedup-backdrop { padding: 6px; }
+  .dedup-dialog { padding: 10px; }
+  .dedup-body { margin-right: -8px; }
+  .dedup-totals { gap: 4px 12px; }
+  .dedup-run { align-items: stretch; flex-direction: column; }
+  .dedup-scan-mode button { font-size: 12px; padding-inline: 4px; }
+  .dedup-section { padding: 8px; }
+  .dedup-xlsx-link { padding: 0 9px; }
+  .dedup-xlsx-link span { display: none; }
+  .dedup-filter-row { flex-wrap: wrap; }
+  .dedup-filter-row label:not(.dedup-path) { flex: 1 1 45%; }
+  .dedup-path { flex: 1 1 50%; }
+  .dedup-list-marks { width: 100%; gap: 4px; }
+  .dedup-list-marks button { flex: 1; font-size: 12px; padding-inline: 5px; }
+  .dedup-paging { justify-content: end; width: 100%; }
+  .dedup-paging > span { margin-right: auto; }
+  .dedup-group { padding: 8px; }
+  .dedup-group-actions { margin-left: 0; }
+  .dedup-copy { padding: 9px; }
+  .dedup-footer { gap: 6px; padding-top: 8px; }
+  .dedup-footer-summary { font-size: 12px; }
+  .dedup-footer .dedup-control { display: block; flex: 1; }
+  .dedup-footer .dedup-control span { position: absolute; clip-path: inset(50%); }
+  .dedup-delete-button { font-size: 12px; padding-inline: 8px; }
+}
+
+@media (max-width: 475px) {
+  .dedup-list-marks button { white-space: normal; }
+  .dedup-list-marks svg { display: none; }
+  .dedup-scan-button { gap: 4px; padding-inline: 6px; }
+  .dedup-scan-button svg:first-child { display: none; }
+  .dedup-copy-head { gap: 6px; }
+  .dedup-copy-name {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
+  .dedup-copy-action {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 2px;
+    min-height: 44px;
+    min-width: 58px;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-height: 520px) {
+  .dedup-list-bar { position: static; }
+  .dedup-body { scroll-padding-top: 4px; }
 }
 
 /* Reference workbench: near-black surfaces, cyan controls and a fixed transport. */

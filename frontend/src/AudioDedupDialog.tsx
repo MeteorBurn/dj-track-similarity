@@ -2,13 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   AudioLines,
-  Check,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CopyX,
   Download,
-  FileSpreadsheet,
+  FolderCheck,
+  ListChecks,
   Loader2,
   Search,
-  SlidersHorizontal,
+  ShieldCheck,
   Trash2,
   X
 } from "lucide-react";
@@ -33,6 +37,7 @@ import {
   dedupConfidenceOptions,
   fingerprintBandText,
   formatBytes,
+  groupSurvivesSelection,
   plural,
   scanStagePosition,
   selectionSummary
@@ -111,6 +116,7 @@ export function AudioDedupDialog({
   onDeleted: (message: string, deletedTrackIds: number[]) => void;
 }) {
   const dedup = useAudioDedup({ open, databaseIdentity, job, setJob: onJobChange });
+  const [scanExpanded, setScanExpanded] = useState(false);
   const [searchMode, setSearchMode] = useState<AudioDedupSearchMode>(job?.search_mode ?? "fingerprint_scan");
   const [detectFakeBitrate, setDetectFakeBitrate] = useState(job?.detect_fake_bitrate ?? false);
   const displayedSearchMode = jobRunning && job ? job.search_mode : searchMode;
@@ -120,14 +126,46 @@ export function AudioDedupDialog({
   const [nowSeconds, setNowSeconds] = useState(() => Date.now() / 1000);
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } =
     useConfirmation();
+  const dialogRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !confirmation) return;
+    const previous = document.activeElement;
+    dialogRef.current?.querySelector<HTMLButtonElement>(".confirmation-cancel-button")?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [open, confirmation]);
 
   useEffect(() => {
     // A closed dialog owns no key: without this the listener would answer
     // Escape anywhere in the app by closing a dialog that is not on screen.
     if (!open) return;
     function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Tab") {
+        const scope = confirmation ? dialogRef.current?.querySelector(".confirmation-dialog") : dialogRef.current;
+        if (!scope) return;
+        const controls = scope.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, a[href]");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        const active = document.activeElement;
+        if (!scope.contains(active) || active === scope || active === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+        return;
+      }
       if (event.key !== "Escape") return;
       // Escape answers whatever is on top: the delete prompt first, the dialog after.
       if (confirmation) cancelConfirmation();
@@ -141,6 +179,7 @@ export function AudioDedupDialog({
   // the elapsed time keeps its own second instead of stepping in poll-sized jumps.
   useEffect(() => {
     if (!open || !jobRunning) return;
+    setScanExpanded(false);
     setNowSeconds(Date.now() / 1000);
     const timer = window.setInterval(() => setNowSeconds(Date.now() / 1000), 1000);
     return () => window.clearInterval(timer);
@@ -160,6 +199,7 @@ export function AudioDedupDialog({
     () => dedup.reports.find((report) => report.report_id === dedup.reportId) ?? null,
     [dedup.reports, dedup.reportId]
   );
+  const showScan = !activeReport || scanExpanded || jobRunning;
   const summary = useMemo(
     () => selectionSummary(dedup.page?.groups ?? [], dedup.selection),
     [dedup.page, dedup.selection]
@@ -167,18 +207,22 @@ export function AudioDedupDialog({
   // Manual review is the one filter that goes through what the tool would not
   // decide by itself, so it is the one that hands the boundary back.
   const manualConfidence = draftFilters.confidence.includes("review");
-  // Every filter narrows one report, so without a report there is nothing to
-  // narrow, and a running scan is about to replace what the row would read.
-  const filtersDisabled = !activeReport || jobRunning;
   const pageSelectionDisabled = !dedup.page?.groups.length || dedup.loadingGroups || dedup.busy || jobRunning;
   const fingerprintBand = fingerprintBandText(draftFilters.confidence[0] ?? "", activeReport);
-  const canDelete = summary.files > 0 && !dedup.busy;
+  const blockedGroup = dedup.page?.groups.find((group) => {
+    const marked = dedup.selection[group.group_id];
+    return marked && !groupSurvivesSelection(group, marked);
+  });
+  const canDelete = summary.files > 0 && !dedup.busy && !dedup.loadingGroups && !blockedGroup;
   // The filter the page on screen was read under, which is what the counts
   // below it describe. The field may already hold a different draft.
   const appliedPathFilter = dedup.filters.pathContains.trim();
   const selectionText =
     `${summary.files} ${copiesWord(summary.files)}`
-    + ` in ${summary.groups} ${plural(summary.groups, "group", "groups")}`;
+    + ` in ${summary.groups} ${plural(summary.groups, "group", "groups")}`
+    + (summary.files === summary.filesOnPage
+      ? ` · ${formatBytes(summary.bytes)}`
+      : ` · ${summary.files - summary.filesOnPage} outside this page`);
   // Which groups of the filtered report are on screen: the page the marks in
   // the list bar act on.
   const listedGroups = dedup.page?.filtered_groups ?? 0;
@@ -216,7 +260,7 @@ export function AudioDedupDialog({
         `${activeReport.generated_at.replace("T", " ")} · `
         + `${activeReport.group_count} `
         + `${plural(activeReport.group_count, "group", "groups")}. `
-        + "The report files will be deleted: JSON, XLSX and log. The copies themselves stay on disk.",
+        + "This removes the JSON, XLSX and log files. Your audio files stay on disk.",
       onConfirm: () => void dedup.deleteReport()
     });
   }
@@ -228,7 +272,7 @@ export function AudioDedupDialog({
           ? "Move the marked copies to the recycle bin?"
           : "Delete the marked copies permanently?",
       message:
-        `${selectionText} · ${formatBytes(summary.bytes)}. `
+        `${selectionText}. `
         + (deletionMode === "trash"
           ? "The files go to the recycle bin and their rows are deleted from the database."
           : "The files are erased from disk, bypassing the recycle bin, and their rows are deleted from the database."),
@@ -249,193 +293,175 @@ export function AudioDedupDialog({
   return (
     <div className="dedup-backdrop" onClick={onClose} role="presentation">
       <section
-        className="dedup-dialog"
+        ref={dialogRef}
+        className={`dedup-dialog${activeReport ? "" : " dedup-start"}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="dedup-title"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="dedup-title">
-          <div className="dedup-title-copy">
-            <h2 id="dedup-title">
-              <CopyX size={18} />
-              Duplicates
-            </h2>
-            <span>
-              Building a report changes nothing on disk. Copies are deleted only when you select them
-              and confirm.
-            </span>
-          </div>
-          <button
-            className="icon-button dedup-close-button"
-            title="Close"
-            aria-label="Close"
-            type="button"
-            onClick={onClose}
-          >
+        <header className="dedup-title">
+          <h2 id="dedup-title"><CopyX size={19} /> Audio Dedup</h2>
+          {activeReport && (
+            <>
+              <div className="dedup-totals">
+                <span><strong>{activeReport.group_count}</strong> {plural(activeReport.group_count, "group", "groups")}</span>
+                <span><strong>{activeReport.candidate_count}</strong> {copiesWord(activeReport.candidate_count)} to review</span>
+                {activeReport.fake_bitrate_candidate_count > 0 && (
+                  <span className="dedup-suspect">
+                    <AlertTriangle size={13} />
+                    {activeReport.fake_bitrate_candidate_count} possible {plural(activeReport.fake_bitrate_candidate_count, "transcode", "transcodes")}
+                  </span>
+                )}
+              </div>
+              <button
+                className="dedup-scan-button"
+                type="button"
+                aria-expanded={showScan}
+                aria-controls="dedup-scan"
+                disabled={jobRunning}
+                onClick={() => {
+                  setScanExpanded(!scanExpanded);
+                  bodyRef.current?.scrollTo({ top: 0 });
+                }}
+              >
+                <Search size={15} /> {jobRunning ? "Scanning" : "New scan"} <ChevronDown size={14} />
+              </button>
+            </>
+          )}
+          <button className="icon-button" title="Close" aria-label="Close" type="button" onClick={onClose}>
             <X size={16} />
           </button>
-        </div>
+        </header>
 
         <div className="dedup-body" ref={bodyRef}>
-          <div className="dedup-setup">
-            <section className="dedup-section">
-              <div className="dedup-section-title">
-                <Search size={13} />
-                Search
+          <section className="dedup-scan" id="dedup-scan" hidden={!showScan}>
+            <div className="dedup-scan-grid">
+              <div className="dedup-scan-mode">
+                <h3>Search mode</h3>
+                <div className="segmented" role="group" aria-label="Search mode">
+                  {(["fingerprint_scan", "fingerprint_lsh"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      className={displayedSearchMode === mode ? "active" : ""}
+                      name="dedup-search-mode"
+                      type="button"
+                      aria-pressed={displayedSearchMode === mode}
+                      disabled={jobRunning}
+                      onClick={() => setSearchMode(mode)}
+                    >
+                      {audioDedupModeLabel[mode]}
+                    </button>
+                  ))}
+                </div>
+                <p>{audioDedupModeDescription[displayedSearchMode]}</p>
               </div>
-              <div className="dedup-scan-grid">
-                <label className="dedup-control dedup-mode-control">
-                  <span>Mode</span>
-                  <select
-                    name="dedup-search-mode"
-                    value={displayedSearchMode}
-                    disabled={jobRunning}
-                    onChange={(event) => setSearchMode(event.target.value as AudioDedupSearchMode)}
-                  >
-                    <option value="fingerprint_scan">
-                      {audioDedupModeLabel.fingerprint_scan}
-                    </option>
-                    <option value="fingerprint_lsh">
-                      {audioDedupModeLabel.fingerprint_lsh}
-                    </option>
-                  </select>
-                </label>
+              <div className="dedup-scan-option">
                 <button
-                  className={`dedup-toggle ${displayedDetectFakeBitrate ? "active" : ""}`}
+                  className="dedup-toggle"
                   name="dedup-detect-fake-bitrate"
                   role="switch"
                   aria-checked={displayedDetectFakeBitrate}
+                  aria-describedby="dedup-spectral-hint"
                   disabled={jobRunning}
                   onClick={() => setDetectFakeBitrate(!detectFakeBitrate)}
                   type="button"
                 >
-                  <span className="dedup-toggle-checkbox" aria-hidden="true">
-                    {displayedDetectFakeBitrate ? <Check size={11} strokeWidth={2.6} /> : null}
-                  </span>
-                  <AudioLines size={15} />
-                  Spectrogram analysis
+                  <AudioLines size={16} /> Spectrogram analysis
+                  <span aria-hidden="true" />
                 </button>
-                {jobRunning ? (
-                  <button
-                    className="dedup-secondary-button dedup-run-button"
-                    type="button"
-                    onClick={() => void dedup.cancelScan()}
+                <p id="dedup-spectral-hint">{audioDedupFakeBitrateDescription}</p>
+              </div>
+            </div>
+            {job && (
+              <div className="dedup-progress">
+                <div className="dedup-progress-status">
+                  <span>{scanStageText(job, progressPercent)}</span>
+                  <span>{scanMetaText(job, elapsedSeconds, etaSeconds)}</span>
+                </div>
+                {jobRunning && (
+                  <div
+                    className="dedup-progress-track"
+                    role="progressbar"
+                    aria-label={job.current_step || "Preparing scan"}
+                    aria-valuenow={job.total > 0 ? Math.round(progressPercent) : undefined}
                   >
-                    Stop
-                  </button>
-                ) : (
-                  <button
-                    className="dedup-primary-button dedup-run-button"
-                    type="button"
-                    disabled={dedup.busy}
-                    title="Find duplicates across the whole database"
-                    onClick={() =>
-                      void dedup.startScan({
-                        search_mode: searchMode,
-                        detect_fake_bitrate: detectFakeBitrate
-                      })
-                    }
-                  >
-                    <Search size={15} />
-                    Find duplicates
-                  </button>
+                    <div className="dedup-progress-fill" style={{ transform: `scaleX(${progressPercent / 100})` }} />
+                  </div>
                 )}
               </div>
-              {/* What each control actually does, on screen rather than in a
-                  tooltip: these are the two choices made before a long run. */}
-              <div className="dedup-scan-notes">
-                <p className="dedup-mode-description">
-                  <b>{audioDedupModeLabel[displayedSearchMode]}.</b> {audioDedupModeDescription[displayedSearchMode]}
-                </p>
-                {displayedDetectFakeBitrate ? (
-                  <p className="dedup-mode-description">
-                    <b>Spectrogram analysis:</b> {audioDedupFakeBitrateDescription}
-                  </p>
-                ) : null}
-              </div>
-              {/* The status belongs at the bar it describes: the stage the run is
-                  on, how far into that stage, and what it has counted. */}
-              {job ? (
-                <div className="dedup-progress">
-                  <div className="dedup-progress-status">
-                    <span>{scanStageText(job, progressPercent)}</span>
-                    <span>{scanMetaText(job, elapsedSeconds, etaSeconds)}</span>
-                  </div>
-                  {jobRunning ? (
-                    <div className="dedup-progress-track">
-                      <div
-                        className="dedup-progress-fill"
-                        style={{ transform: `scaleX(${progressPercent / 100})` }}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-              {job?.error ? <p className="dedup-alert">{job.error}</p> : null}
-            </section>
+            )}
+            <div className="dedup-run">
+              <span><ShieldCheck size={16} /> Scanning creates a report and leaves your files untouched.</span>
+              {jobRunning ? (
+                <button
+                  className="dedup-secondary-button"
+                  type="button"
+                  disabled={job?.cancel_requested}
+                  onClick={() => void dedup.cancelScan()}
+                >
+                  <Loader2 size={15} /> {job?.cancel_requested ? "Stopping…" : "Stop scan"}
+                </button>
+              ) : (
+                <button
+                  className="dedup-primary-button"
+                  type="button"
+                  disabled={dedup.busy}
+                  title="Find duplicates across the whole database"
+                  onClick={() =>
+                    void dedup.startScan({
+                      search_mode: searchMode,
+                      detect_fake_bitrate: detectFakeBitrate
+                    })
+                  }
+                >
+                  <Search size={15} />
+                  Find duplicates
+                </button>
+              )}
+            </div>
+          </section>
+          {job?.error && <p className="dedup-alert" role="alert">{job.error}</p>}
 
-            <section className="dedup-section">
-              <div className="dedup-section-title">
-                <SlidersHorizontal size={13} />
-                Report and filters
-                {activeReport ? (
-                  <span className="dedup-section-counter">
-                    {activeReport.group_count}{" "}
-                    {plural(activeReport.group_count, "group", "groups")} ·{" "}
-                    {activeReport.candidate_count} {copiesWord(activeReport.candidate_count)} to
-                    review
-                    {activeReport.fake_bitrate_candidate_count > 0
-                      ? ` · fake bitrate ${activeReport.fake_bitrate_candidate_count}`
-                      : ""}
-                  </span>
-                ) : null}
-              </div>
+          {activeReport && (
+            <section className="dedup-section" aria-label="Report and filters">
               <div className="dedup-report-row">
-                <label className="dedup-control dedup-control-grow">
+                <label className="dedup-control">
                   <span>Report</span>
                   <select
                     name="dedup-report"
-                    value={dedup.reportId ?? ""}
-                    disabled={dedup.reports.length === 0}
+                    value={activeReport.report_id}
                     onChange={(event) => dedup.selectReport(event.target.value)}
                   >
-                    {dedup.reports.length === 0 ? (
-                      <option value="">No reports yet, run a search</option>
-                    ) : null}
                     {dedup.reports.map((report) => (
                       <option key={report.report_id} value={report.report_id}>
                         {report.generated_at.replace("T", " ")} ·{" "}
-                        {report.search_mode ? audioDedupModeLabel[report.search_mode] : "unknown mode"} ·{" "}
-                        {report.group_count}{" "}
-                        {plural(report.group_count, "group", "groups")}
+                        {report.search_mode ? audioDedupModeLabel[report.search_mode] : "unknown mode"}
                       </option>
                     ))}
                   </select>
                 </label>
-                {activeReport?.has_xlsx ? (
+                {activeReport.has_xlsx && (
                   <a
                     className="dedup-secondary-button dedup-xlsx-link"
                     href={api.audioDedupXlsxUrl(activeReport.report_id)}
                     title="Download the report as XLSX"
+                    aria-label="Download the report as XLSX"
                   >
-                    <FileSpreadsheet size={15} />
-                    XLSX
-                    <Download size={13} />
+                    <Download size={15} /> <span>XLSX</span>
                   </a>
-                ) : null}
-                {activeReport ? (
-                  <button
-                    className="icon-button intent-remove"
-                    type="button"
-                    disabled={dedup.busy}
-                    title="Delete the report"
-                    aria-label="Delete the report"
-                    onClick={requestReportDelete}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                ) : null}
+                )}
+                <button
+                  className="icon-button dedup-remove-report"
+                  type="button"
+                  disabled={dedup.busy}
+                  title="Delete the report only"
+                  aria-label="Delete the report"
+                  onClick={requestReportDelete}
+                >
+                  <Trash2 size={15} />
+                </button>
               </div>
               <div className="dedup-filter-row">
                 <label className="dedup-control">
@@ -443,7 +469,7 @@ export function AudioDedupDialog({
                   <select
                     name="dedup-confidence"
                     title={helpText.audioDedupConfidence}
-                    disabled={filtersDisabled}
+                    disabled={jobRunning}
                     value={draftFilters.confidence[0] ?? ""}
                     onChange={(event) =>
                       updateFilters({
@@ -452,7 +478,7 @@ export function AudioDedupDialog({
                       })
                     }
                   >
-                    <option value="">any</option>
+                    <option value="">Any</option>
                     {dedupConfidenceOptions.map((value) => (
                       <option key={value} value={value}>
                         {confidenceLabel(value)}
@@ -460,8 +486,8 @@ export function AudioDedupDialog({
                     ))}
                   </select>
                 </label>
-                <label className="dedup-control dedup-fingerprint-control">
-                  <span>Fingerprint</span>
+                <label className="dedup-control">
+                  <span>{manualConfidence ? "Min. fingerprint" : "Fingerprint"}</span>
                   <input
                     name="dedup-min-fingerprint"
                     title={helpText.audioDedupFingerprintFloor}
@@ -470,7 +496,7 @@ export function AudioDedupDialog({
                     max={1}
                     step={0.05}
                     placeholder={fingerprintBand}
-                    disabled={filtersDisabled || !manualConfidence}
+                    disabled={jobRunning || !manualConfidence}
                     value={manualConfidence ? draftFilters.minFingerprint ?? "" : ""}
                     onChange={(event) =>
                       updateFilters({
@@ -480,14 +506,14 @@ export function AudioDedupDialog({
                     }
                   />
                 </label>
-                <label className="dedup-control dedup-control-grow">
-                  <span>Folder root</span>
+                <label className="dedup-control dedup-path">
+                  <span>Path contains</span>
                   <input
                     name="dedup-path-contains"
                     value={draftFilters.pathContains}
                     title={helpText.audioDedupPathFilter}
-                    disabled={filtersDisabled}
-                    placeholder="Part of the folder path: Abstracted or M:\Volumes\Abstracted"
+                    disabled={jobRunning}
+                    placeholder="Folder or file name"
                     onChange={(event) =>
                       setDraftFilters({ ...draftFilters, pathContains: event.target.value })
                     }
@@ -502,48 +528,43 @@ export function AudioDedupDialog({
                   className="dedup-secondary-button"
                   type="button"
                   title={helpText.audioDedupPathFilter}
-                  disabled={filtersDisabled}
+                  disabled={jobRunning}
                   onClick={() => dedup.applyFilters(draftFilters)}
                 >
                   Apply filter
                 </button>
               </div>
-              {/* What the applied filter caught, across the whole report rather
-                  than the page: the reach of "mp3" is worth seeing before
-                  anything is marked. */}
-              {appliedPathFilter && dedup.page ? (
-                <p className="dedup-filter-summary">
-                  Filter “{appliedPathFilter}”: {dedup.page.filtered_copies}{" "}
+              {appliedPathFilter && dedup.page && (
+                <p className="dedup-filter-summary" role="status">
+                  Matching “{appliedPathFilter}” · {dedup.page.filtered_copies}{" "}
                   {copiesWord(dedup.page.filtered_copies)} in {dedup.page.filtered_groups}{" "}
                   {plural(dedup.page.filtered_groups, "group", "groups")}
                 </p>
-              ) : null}
+              )}
             </section>
-          </div>
+          )}
 
-          <div className="dedup-list" ref={listRef}>
-            {/* Pinned while the groups scroll under it: the marks that act on
-                the page, the page itself, and whatever went wrong with either. */}
-            <div className="dedup-list-bar">
-              <div className="dedup-list-tools">
-                <div className="dedup-list-marks">
+          {activeReport && (
+            <div className="dedup-list" ref={listRef}>
+              <div className="dedup-list-bar">
+                <div className="dedup-list-marks" role="group" aria-label="Mark copies on this page">
                   <button
                     className="dedup-secondary-button"
                     type="button"
                     title={helpText.audioDedupMarkCandidates}
-                    disabled={!dedup.page || dedup.page.groups.length === 0}
+                    disabled={pageSelectionDisabled}
                     onClick={dedup.selectSuggestedOnPage}
                   >
-                    Mark candidates
+                    <ListChecks size={16} /> Mark candidates
                   </button>
                   <button
                     className="dedup-secondary-button"
                     type="button"
-                    title="Mark the files on this page whose path contains the “Folder root” text, without changing the filter"
+                    title="Mark copies matching the path entered above on this page, without applying the filter"
                     disabled={pageSelectionDisabled || !draftFilters.pathContains.trim()}
                     onClick={() => dedup.markFolderOnPage(draftFilters.pathContains)}
                   >
-                    Mark folder
+                    <FolderCheck size={15} /> Mark folder
                   </button>
                   <button
                     className="dedup-secondary-button"
@@ -552,123 +573,114 @@ export function AudioDedupDialog({
                     disabled={pageSelectionDisabled}
                     onClick={dedup.invertSelectionOnPage}
                   >
-                    Invert selection
-                  </button>
-                  <button
-                    className="dedup-ghost-button"
-                    type="button"
-                    disabled={summary.files === 0}
-                    onClick={dedup.clearSelection}
-                  >
-                    Clear all
+                    <ArrowLeftRight size={14} /> Invert selection
                   </button>
                 </div>
                 <div className="dedup-paging">
-                  {dedup.loadingGroups ? (
-                    <span className="dedup-loading">
-                      <Loader2 size={14} />
-                      Loading groups…
-                    </span>
-                  ) : pageRangeText ? (
-                    <span>{pageRangeText}</span>
-                  ) : null}
-                  {dedup.page && dedup.page.filtered_groups > dedup.pageSize ? (
+                  <span role="status">
+                    {dedup.loadingGroups ? (
+                      <span className="dedup-loading"><Loader2 size={14} /> Loading groups…</span>
+                    ) : pageRangeText}
+                  </span>
+                  {listedGroups > dedup.pageSize && (
                     <>
                       <button
-                        className="dedup-ghost-button"
+                        className="icon-button"
                         type="button"
-                        disabled={dedup.offset === 0}
+                        aria-label="Previous page"
+                        title="Previous page"
+                        disabled={dedup.offset === 0 || dedup.loadingGroups}
                         onClick={() => dedup.setOffset(Math.max(0, dedup.offset - dedup.pageSize))}
                       >
-                        Back
+                        <ChevronLeft size={16} />
                       </button>
                       <button
-                        className="dedup-ghost-button"
+                        className="icon-button"
                         type="button"
-                        disabled={dedup.offset + dedup.pageSize >= dedup.page.filtered_groups}
+                        aria-label="Next page"
+                        title="Next page"
+                        disabled={dedup.offset + dedup.pageSize >= listedGroups || dedup.loadingGroups}
                         onClick={() => dedup.setOffset(dedup.offset + dedup.pageSize)}
                       >
-                        Forward
+                        <ChevronRight size={16} />
                       </button>
                     </>
-                  ) : null}
+                  )}
                 </div>
               </div>
-              {dedup.error ? (
-                <p className="dedup-alert">
-                  <AlertTriangle size={13} />
-                  {dedup.error}
-                </p>
-              ) : null}
-            </div>
 
-            <div className="dedup-groups">
-              {!dedup.loadingGroups && dedup.page && dedup.page.groups.length === 0 ? (
-                <p className="empty-state">
-                  {dedup.page.total_groups === 0
-                    ? "This report has no duplicate groups."
-                    : "No groups match the filters."}
-                </p>
-              ) : null}
-              {!dedup.loadingGroups && !dedup.page ? (
-                <p className="empty-state">
-                  Choose a report or run a search to start reviewing.
-                </p>
-              ) : null}
-              {dedup.page?.groups.map((group) => (
-                <AudioDedupGroupCard
-                  key={group.group_id}
-                  group={group}
-                  selectedTrackIds={dedup.selection[group.group_id] ?? []}
-                  playingTrackId={playingTrackId}
-                  pendingTrackId={pendingTrackId}
-                  onToggleFile={dedup.toggleFile}
-                  onSetGroup={dedup.setGroup}
-                  onPreview={onPreview}
-                />
-              ))}
+              <div className="dedup-groups" aria-busy={dedup.loadingGroups}>
+                {!dedup.loadingGroups && dedup.page && dedup.page.groups.length === 0 && (
+                  <p className="empty-state" role="status">
+                    {dedup.page.total_groups === 0
+                      ? "No duplicates found in this report."
+                      : "No groups match. Try a different confidence level or clear the path and apply the filter."}
+                  </p>
+                )}
+                {dedup.page?.groups.map((group) => (
+                  <AudioDedupGroupCard
+                    key={group.group_id}
+                    group={group}
+                    selectedTrackIds={dedup.selection[group.group_id] ?? []}
+                    playingTrackId={playingTrackId}
+                    pendingTrackId={pendingTrackId}
+                    onToggleFile={dedup.toggleFile}
+                    onSetGroup={dedup.setGroup}
+                    onPreview={onPreview}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        <footer className="dedup-footer">
-          <div className="dedup-footer-summary">
-            {summary.files > 0 ? (
-              <>
-                <strong>{summary.files}</strong> {copiesWord(summary.files)} in {summary.groups}{" "}
-                {plural(summary.groups, "group", "groups")} ·{" "}
-                {formatBytes(summary.bytes)}
-              </>
-            ) : (
-              <span className="dedup-footer-idle">Nothing is marked for deletion</span>
-            )}
-          </div>
-          <label className="dedup-control">
-            <span>Destination</span>
-            <select
-              name="dedup-deletion-mode"
-              value={deletionMode}
-              onChange={(event) => setDeletionMode(event.target.value as AudioDedupDeletionMode)}
+        {dedup.error && <p className="dedup-alert" role="alert"><AlertTriangle size={15} /> {dedup.error}</p>}
+        {activeReport && (
+          <footer className="dedup-footer">
+            <div className="dedup-footer-summary">
+              <span role="status">
+                {summary.files ? (
+                  <>
+                    <strong>Marked for deletion</strong> · {selectionText}
+                    {blockedGroup && <strong> · Keep at least one copy in group {blockedGroup.group_id}</strong>}
+                  </>
+                ) : (
+                  "Mark copies for deletion. You’ll confirm before files are removed."
+                )}
+              </span>
+              {summary.files > 0 && (
+                <button
+                  className="dedup-ghost-button"
+                  type="button"
+                  title="Clear marks on all pages"
+                  onClick={dedup.clearSelection}
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+            <label className="dedup-control">
+              <span>Destination</span>
+              <select
+                name="dedup-deletion-mode"
+                value={deletionMode}
+                onChange={(event) => setDeletionMode(event.target.value as AudioDedupDeletionMode)}
+              >
+                <option value="trash">Recycle bin</option>
+                <option value="permanent">Permanent</option>
+              </select>
+            </label>
+            <button
+              className="dedup-delete-button"
+              type="button"
+              disabled={!canDelete}
+              onClick={requestDelete}
             >
-              <option value="trash">Recycle bin</option>
-              <option value="permanent">Permanent</option>
-            </select>
-          </label>
-          <button
-            className="dedup-delete-button"
-            type="button"
-            disabled={!canDelete}
-            title={
-              summary.files === 0
-                ? "Mark copies for deletion"
-                : `Delete ${summary.files} ${copiesWord(summary.files)}`
-            }
-            onClick={requestDelete}
-          >
-            <Trash2 size={15} />
-            Delete marked
-          </button>
-        </footer>
+              <Trash2 size={15} />
+              {deletionMode === "trash" ? "Move to bin…" : "Delete permanently…"}
+            </button>
+          </footer>
+        )}
 
         {confirmation && (
           <ConfirmationDialog

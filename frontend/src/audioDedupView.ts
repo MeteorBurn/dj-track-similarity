@@ -241,15 +241,19 @@ export function selectionSummary(groups: AudioDedupGroup[], selection: DedupSele
   const byId = new Map<number, AudioDedupFile>();
   for (const group of groups) for (const file of group.files) byId.set(file.track_id, file);
   let files = 0;
+  let filesOnPage = 0;
   let bytes = 0;
   for (const ids of Object.values(selection)) {
     for (const trackId of ids) {
       files += 1;
       const file = byId.get(trackId);
-      if (file) bytes += file.size;
+      if (file) {
+        filesOnPage += 1;
+        bytes += file.size;
+      }
     }
   }
-  return { files, bytes, groups: selectionGroupCount(selection) };
+  return { files, filesOnPage, bytes, groups: selectionGroupCount(selection) };
 }
 
 export function buildDeleteRequest(
@@ -408,18 +412,17 @@ function bitDepthLabel(bits: number | null) {
  * at 900 kbps next to the WAV it came from at 1411 kbps carries the same
  * 44,100 Hz / 16-bit samples.
  */
-export type DedupSpecCell = { key: string; text: string };
+export type DedupSpecCell = { key: string; label: string; text: string };
 
 export function fileSpecCells(file: AudioDedupFile): DedupSpecCell[] {
-  // Lossy formats such as MP3 have no bit depth, so their line omits it.
-  const bitDepth = bitDepthLabel(file.bit_depth);
+  // Reserve the depth column even for lossy files so size and duration line up.
   return [
-    { key: "format", text: file.audio_format || "—" },
-    { key: "bitrate", text: fileBitrateLabel(file) ?? "—" },
-    { key: "sample_rate", text: sampleRateLabel(file.sample_rate_hz) ?? "—" },
-    ...(bitDepth === null ? [] : [{ key: "bit_depth", text: bitDepth }]),
-    { key: "size", text: formatBytes(file.size) },
-    { key: "duration", text: formatSeconds(file.duration) }
+    { key: "format", label: "Format", text: file.audio_format || "—" },
+    { key: "bitrate", label: "Bitrate", text: fileBitrateLabel(file) ?? "—" },
+    { key: "sample_rate", label: "Sample rate", text: sampleRateLabel(file.sample_rate_hz) ?? "—" },
+    { key: "bit_depth", label: "Bit depth", text: bitDepthLabel(file.bit_depth) ?? "—" },
+    { key: "size", label: "Size", text: formatBytes(file.size) },
+    { key: "duration", label: "Duration", text: formatSeconds(file.duration) }
   ];
 }
 
@@ -443,8 +446,7 @@ export function differingSpecKeys(files: AudioDedupFile[]): Set<string> {
     }
   }
   for (const [key, values] of byKey) {
-    // A fact only some copies have separates them too.
-    if (values.length < files.length || new Set(values).size > 1) differing.add(key);
+    if (new Set(values).size > 1) differing.add(key);
   }
   return differing;
 }
@@ -684,8 +686,8 @@ export function fileSpectralBadge(
 export const dedupConfidenceOptions = ["high", "medium", "review"] as const;
 
 export function confidenceLabel(confidence: string) {
-  if (confidence === "high") return "high";
-  if (confidence === "medium") return "medium";
-  if (confidence === "review") return "manual";
+  if (confidence === "high") return "High";
+  if (confidence === "medium") return "Medium";
+  if (confidence === "review") return "Manual";
   return confidence || "—";
 }

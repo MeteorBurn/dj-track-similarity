@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Copy, Crown, FolderOpen, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Crown, Fingerprint, FolderOpen, Square, SquareCheck } from "lucide-react";
 import { TrackPreviewButton } from "./TrackRows";
 import { useState } from "react";
 import type { AudioDedupFile, AudioDedupGroup } from "./api";
@@ -61,6 +61,7 @@ function FileCard({
   const details = copyDetailReasons(file, groupReasons);
   const spectral = fileSpectralBadge(file, bestCutoffHz);
   const quality = fileQualityLine(file);
+  const artistTitle = [file.artist, file.title].filter(Boolean).join(" — ");
   const isKeeper = file.role === "keeper";
   const className = [
     "dedup-copy",
@@ -95,7 +96,7 @@ function FileCard({
   }
 
   return (
-    <article className={className}>
+    <article className={className} aria-label={file.file_name}>
       <header className="dedup-copy-head">
         <TrackPreviewButton className="dedup-play-button" track={file}
           disabledReason={file.playable ? undefined : "The file cannot be played"}
@@ -115,16 +116,20 @@ function FileCard({
               {fileNameCopied ? <Check size={14} /> : <Copy size={14} />}
             </button>
           </div>
-          {file.artist || file.title ? (
-            <span className="dedup-copy-artist">
-              {[file.artist, file.title].filter(Boolean).join(" — ")}
-            </span>
-          ) : null}
+          {artistTitle && <span className="dedup-copy-artist" title={artistTitle}>{artistTitle}</span>}
         </div>
-        <span className={`dedup-role ${isKeeper ? "dedup-role-keep" : "dedup-role-copy"}`}>
-          {isKeeper ? <Crown size={12} /> : null}
-          {isKeeper ? "keep" : "copy"}
-        </span>
+        <button
+          className="dedup-copy-action"
+          type="button"
+          aria-pressed={selected}
+          aria-label={`Mark for deletion: ${file.path}`}
+          disabled={file.stale && !selected}
+          title={selected ? "Unmark this copy" : "Mark this copy for deletion"}
+          onClick={onToggle}
+        >
+          {selected ? <SquareCheck size={16} /> : <Square size={16} />}
+          {selected ? "Marked" : "Mark"}
+        </button>
       </header>
 
       <div className="dedup-copy-file-row">
@@ -152,63 +157,45 @@ function FileCard({
         </button>
       </div>
 
-      <div className="dedup-copy-specs">
-        {/* One line, the facts in the same order on every card; the tokens
-            that disagree between the copies are the only ones lifted. */}
-        <span className="dedup-spec-main">
-          {fileSpecCells(file).map((cell) => (
-            <span
-              className={`dedup-spec-cell ${differingSpecs.has(cell.key) ? "differs" : ""}`}
-              key={cell.key}
-            >
-              {cell.text}
-            </span>
-          ))}
+      <dl className="dedup-copy-specs">
+        {fileSpecCells(file).map((cell) => (
+          <div className={differingSpecs.has(cell.key) ? "differs" : undefined} key={cell.key}>
+            <dt>{cell.label}</dt>
+            <dd>{cell.text}</dd>
+          </div>
+        ))}
+      </dl>
+      {quality ? <span className="dedup-spec-muted">{quality}</span> : null}
+
+      <div className="dedup-evidence">
+        {isKeeper && !file.stale && (
+          <span className="dedup-role" title="The report recommends keeping this copy">
+            <Crown size={13} /> Suggested to keep
+          </span>
+        )}
+        <span
+          className={`dedup-spectral dedup-spectral-${spectral.tone}`}
+          title={spectral.kind ? spectralHints[spectral.kind] : undefined}
+        >
+          {spectral.tone === "warn" ? <AlertTriangle size={12} /> : null}
+          {spectral.text}
         </span>
-        {quality ? <span className="dedup-spec-muted">{quality}</span> : null}
       </div>
 
-      {/* A verdict about this copy, not a fact to compare against the other
-          one, so it stands with the card's other tinted notices instead of
-          splitting the two rows the eye reads across columns. */}
-      <span
-        className={`dedup-spectral dedup-spectral-${spectral.tone}`}
-        title={spectral.kind ? spectralHints[spectral.kind] : undefined}
-      >
-        {spectral.tone === "warn" ? <AlertTriangle size={12} /> : null}
-        {spectral.text}
-      </span>
-
-      {file.stale && file.stale_reason ? (
+      {file.stale ? (
         <p className="dedup-copy-stale-note">
           <AlertTriangle size={12} />
-          Report is out of date: {staleReasonLabel(file.stale_reason)}
+          Report out of date{file.stale_reason ? ` · ${staleReasonLabel(file.stale_reason)}` : ""}
         </p>
       ) : null}
 
       {details.length > 0 ? (
-        <div className="dedup-copy-details">
-          <span className="dedup-copy-details-title">Details</span>
-          <ul>
-            {details.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-        </div>
+        <ul className="dedup-copy-details">
+          {details.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
       ) : null}
-
-      <footer className="dedup-copy-foot">
-        <button
-          className={`dedup-copy-action ${selected ? "selected" : ""}`}
-          type="button"
-          aria-pressed={selected}
-          title={selected ? "Keep this copy" : "Mark this copy for deletion"}
-          onClick={onToggle}
-        >
-          <Trash2 size={14} />
-          {selected ? "Marked for deletion" : "Mark for deletion"}
-        </button>
-      </footer>
     </article>
   );
 }
@@ -241,7 +228,7 @@ export function AudioDedupGroupCard({
   return (
     <section className={`dedup-group ${selectedTrackIds.length > 0 ? "has-selection" : ""}`}>
       <header className="dedup-group-head">
-        <span className="dedup-group-id">#{group.group_id}</span>
+        <h3 className="dedup-group-id">Group {group.group_id}</h3>
         <span className="dedup-group-count">
           {group.files.length} {copiesWord(group.files.length)}
         </span>
@@ -249,22 +236,22 @@ export function AudioDedupGroupCard({
           className={`dedup-chip dedup-chip-${group.confidence || "review"}`}
           title={helpText.audioDedupConfidence}
         >
-          {confidenceLabel(group.confidence)}
+          {group.confidence === "review" ? "Manual review" : `${confidenceLabel(group.confidence)} confidence`}
         </span>
-        <span className="dedup-chip dedup-chip-score" title="Exact SONARA fingerprint match score">
-          fingerprint {formatSimilarity(group.fingerprint_similarity)}
+        <span className="dedup-chip dedup-chip-score" title={fingerprintLine ?? "SONARA fingerprint match score unavailable"}>
+          <Fingerprint size={13} /> Fingerprint {formatSimilarity(group.fingerprint_similarity)}
         </span>
         {group.suspected_transcode_count > 0 ? (
           <span className="dedup-chip dedup-chip-warn">
             <AlertTriangle size={12} />
-            fake bitrate {group.suspected_transcode_count}
+            Possible transcodes · {group.suspected_transcode_count}
           </span>
         ) : null}
         {/* The outcome of the marks, where the marks are made: how many copies
             leave and how many stay. */}
         {outcome.marked > 0 ? (
           <span className="dedup-chip dedup-chip-outcome">
-            delete {outcome.marked} · keep {outcome.surviving}
+            {outcome.marked} marked · {outcome.surviving} left
           </span>
         ) : null}
         <div className="dedup-group-actions">
@@ -274,7 +261,7 @@ export function AudioDedupGroupCard({
             title="Mark everything except the copy suggested to keep"
             onClick={() => onSetGroup(group.group_id, suggestedGroupSelection(group))}
           >
-            As suggested
+            Use suggestion
           </button>
           <button
             className="dedup-ghost-button"
@@ -288,8 +275,6 @@ export function AudioDedupGroupCard({
         </div>
       </header>
 
-      {fingerprintLine ? <p className="dedup-group-fingerprint">{fingerprintLine}</p> : null}
-
       {/* What holds for the whole group, stated once above the cards rather
           than repeated on each copy it applies to. */}
       {reviewReasons.map((reason) => (
@@ -300,9 +285,9 @@ export function AudioDedupGroupCard({
       ))}
 
       {!survives ? (
-        <p className="dedup-group-warning">
+        <p className="dedup-alert" role="alert">
           <AlertTriangle size={13} />
-          Every copy in the group is marked. Keep at least one, or the deletion will be refused.
+          Unmark at least one copy in this group before deleting.
         </p>
       ) : null}
 

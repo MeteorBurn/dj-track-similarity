@@ -3,6 +3,13 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: { react: ["react", "react-dom/client", "react/jsx-runtime"] }
+      }
+    }
+  },
   server: {
     port: 5173,
     proxy: {

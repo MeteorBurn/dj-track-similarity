@@ -72,8 +72,9 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 ### 🚀 Install the project
 
 1. Open the [dev branch on GitHub](https://github.com/MeteorBurn/dj-track-similarity/tree/dev), choose **Code → Download ZIP**, and extract the archive.
-2. Close running application or server windows. Open the project folder in **PowerShell 7** and run **[install.ps1](install.ps1)**.
-3. Wait for installation to finish, then open **[run_server.cmd](run_server.cmd)** for the Web UI.
+2. Put the SONARA wheel named in [pyproject.toml](pyproject.toml) into `libs/wheels/`. The repository does not include it, and installation stops without it.
+3. Close running application or server windows. Open the project folder in **PowerShell 7** and run **[install.ps1](install.ps1)**.
+4. Wait for installation to finish, then open **[run_server.cmd](run_server.cmd)** for the Web UI.
 
 If PowerShell refuses to run `install.ps1` because it is not digitally signed, Windows has marked the download as coming from the internet. Open the ZIP file's **Properties**, select **Unblock**, and extract it again.
 
@@ -135,7 +136,7 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 SONARA engine extracts audio features such as BPM, key, energy, rhythm, timbre, together with an acoustic fingerprint. CPU analysis provides the track data required before ML processing.
 
-The installer includes **SONARA 0.3.8.dev1**, a pre-release build of the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara) shipped in `libs/wheels/`. The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, measures loudness by EBU R128 on the source channels, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
+The installer installs **SONARA 0.3.8.dev1**, a pre-release build of the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara), from a wheel you place in `libs/wheels/`. The wheel is not part of this repository, and [uv.lock](uv.lock) accepts only that exact build. The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, measures loudness by EBU R128 on the source channels, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
 
 > **📚 Citation:** original [SONARA project by kkollsga](https://github.com/kkollsga/sonara).
 

@@ -727,7 +727,7 @@ function MethodPanel({ response }: { response: ClusterMapResponse }) {
     <section className="cluster-map-section"><h4>How the map is calculated</h4>
       <ol className="cluster-map-method">
         <li><strong>Candidates</strong> are exactly the search results: the model and layer only decide which tracks are included and in what order. Their name and scores do not enter the SONARA calculation.</li>
-        <li><strong>Features</strong> are only SONARA measurements of the whole track: Core and Timeline (beats, onsets, loudness, chords, segments). SONARA Harshness and Tension (sharpness and roughness) are not read.</li>
+        <li><strong>Features</strong> are only SONARA measurements of the whole track: Core and Timeline (beats, onsets, loudness, chords, segments). SONARA Sharpness and Roughness are not read.</li>
         <li><strong>Scales</strong> come from a QuantileTransformer on a fixed sample of {response.background_count.toLocaleString("en-US")} of {response.library_count.toLocaleString("en-US")} library tracks: 1 = one library σ. The results take no part in fitting the scales and cannot confirm themselves.</li>
         <li><strong>Centre</strong> is the median of the references on each feature: with several references, one detection error in one of them does not drag it away.</li>
         <li><strong>Facet</strong> is the weighted mean of the squared Δ of its features; the weight is ∝ 1 / Σρ² of the correlations within the facet, so near-identical features share one vote. The facet is then divided by the value of a typical library track.</li>

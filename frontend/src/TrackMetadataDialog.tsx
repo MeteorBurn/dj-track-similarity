@@ -186,6 +186,13 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     ],
   },
   {
+    title: "Psychoacoustic",
+    features: [
+      feature("aggression_harshness", "Sharpness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value."),
+      feature("aggression_tension", "Roughness", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling."),
+    ],
+  },
+  {
     title: "Statistics",
     features: [
       feature("rms_std", "RMS std", "How much the signal level varies across the track (standard deviation)."),
@@ -213,13 +220,6 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     features: [
       feature("vector_summaries", "Timbral vectors", "Stored short timbral feature vectors."),
       feature("mel_bands_floor_db", "Mel-band floor", "Lowest level a mel band can show for this track: 80 dB below its loudest point."),
-    ],
-  },
-  {
-    title: "Harshness & tension",
-    features: [
-      feature("aggression_harshness", "Harshness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value."),
-      feature("aggression_tension", "Tension", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling."),
     ],
   },
 ];

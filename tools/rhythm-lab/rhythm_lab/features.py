@@ -38,10 +38,6 @@ _SONARA_CORE_SCALAR_FIELDS = (
     "spectral_centroid_mean",
     "zero_crossing_rate",
     "duration_sec",
-    "energy",
-    "danceability",
-    "valence",
-    "acousticness",
     "chord_change_rate",
     "dissonance",
     "spectral_bandwidth_mean",
@@ -53,13 +49,8 @@ _SONARA_CURRENT_EXTRA_SCALAR_FIELDS = (
     "bpm_confidence",
     "tempo_variability",
     "key_confidence",
-    "energy_level",
     "intro_end_sec",
     "outro_start_sec",
-    "energy_curve_min",
-    "energy_curve_max",
-    "energy_curve_mean",
-    "energy_curve_stddev",
     "true_peak_db",
     "replaygain_db",
     "loudness_momentary_max_db",
@@ -69,19 +60,10 @@ _SONARA_CURRENT_EXTRA_SCALAR_FIELDS = (
     "leading_silence_sec",
     "trailing_silence_sec",
 )
-# These are SONARA's deterministic mood summaries, not bundled model outputs.
-_SONARA_MOOD_SCALAR_FIELDS = (
-    "mood_happy",
-    "mood_aggressive",
-    "mood_relaxed",
-    "mood_sad",
-)
-# Keep the baseline independent of SONARA's bundled learned outputs:
-# vocal_probability and the aggression score family are intentionally excluded.
+# The aggression components are intentionally excluded.
 SONARA_SCALAR_FIELDS = (
     *_SONARA_CORE_SCALAR_FIELDS,
     *_SONARA_CURRENT_EXTRA_SCALAR_FIELDS,
-    *_SONARA_MOOD_SCALAR_FIELDS,
 )
 SONARA_VECTOR_FIELDS = {
     name: SONARA_CLASSIFIER_VECTOR_DIMS[stored_name]

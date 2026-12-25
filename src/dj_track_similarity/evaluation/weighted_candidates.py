@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from ..tempo_resolution import resolve_tempo_evidence
-from ..track_resolution import resolve_track_camelot, resolve_track_energy, resolve_track_key
+from ..track_resolution import resolve_track_camelot, resolve_track_key
 from ..transition_diagnostics import (
     TRANSITION_RISK_V2,
     TransitionTrack,
@@ -56,7 +56,6 @@ WEIGHTED_CANDIDATE_COLUMNS = (
     "candidate_album",
     "candidate_bpm",
     "candidate_musical_key",
-    "candidate_energy",
     "source_count",
     "sources_json",
     "score_profile_name",
@@ -139,13 +138,6 @@ class WeightedCandidateRow:
                 ).bpm
             ),
             "candidate_musical_key": _optional_text(candidate_key),
-            "candidate_energy": _optional_number(
-                resolve_track_energy(
-                    self.candidate_track.identity,
-                    candidate,
-                    self.candidate_track.sonara,
-                )
-            ),
             "source_count": self.source_count,
             "sources_json": self.sources_json,
             "score_profile_name": self.score_profile_name,

@@ -121,7 +121,7 @@ def test_staged_ffmpeg_fallback_decodes_copy_and_the_parent_logs_source_identity
 
         @staticmethod
         def analyze_signal(_audio, **_kwargs):
-            return {"energy": 0.5}
+            return {"bpm": 120.0}
 
     monkeypatch.setattr(sonara_features_module, "_import_sonara", lambda: _Sonara)
 
@@ -194,7 +194,7 @@ def test_staged_pipeline_stores_original_identity_and_isolates_failure(
                 results.append(
                     StagedSonaraResult(
                         item=item,
-                        analysis={"energy": 0.5},
+                        analysis={"bpm": 120.0},
                     )
                 )
         return results
@@ -265,7 +265,7 @@ def test_staged_pipeline_continues_when_failed_copy_cleanup_has_expected_windows
                 error=RuntimeError("damaged WAV"),
             )
             if item.candidate.target.track_id == 1
-            else StagedSonaraResult(item=item, analysis={"energy": 0.5})
+            else StagedSonaraResult(item=item, analysis={"bpm": 120.0})
             for item in staged
         ],
         prepare_write=lambda candidate, analysis: candidate.target.track_id,
@@ -306,7 +306,7 @@ def test_staging_release_raises_unrelated_windows_access_errors(
             (_candidate(1, source),),
             config=SonaraStagingConfig(root=tmp_path / "ssd"),
             analyze_group=lambda staged: [
-                StagedSonaraResult(item=staged[0], analysis={"energy": 0.5})
+                StagedSonaraResult(item=staged[0], analysis={"bpm": 120.0})
             ],
             prepare_write=lambda candidate, analysis: candidate.target.track_id,
             store_write=lambda repository, write: None,
@@ -329,7 +329,7 @@ def test_staged_pipeline_never_exceeds_configured_resident_window(
             sum(path.name != ".owner" for path in staged[0].path.parent.iterdir())
         )
         return [
-            StagedSonaraResult(item=item, analysis={"energy": 0.5})
+            StagedSonaraResult(item=item, analysis={"bpm": 120.0})
             for item in staged
         ]
 
@@ -417,7 +417,7 @@ def test_staged_pipeline_replaces_a_crashed_worker_pool_and_finishes_the_queue(
             max_native_batch_size=1,
         ),
         analyze_group=lambda staged: [
-            StagedSonaraResult(item=item, analysis={"energy": 0.5}) for item in staged
+            StagedSonaraResult(item=item, analysis={"bpm": 120.0}) for item in staged
         ],
         prepare_write=lambda candidate, analysis: candidate.target.track_id,
         store_write=lambda repository, write: None,

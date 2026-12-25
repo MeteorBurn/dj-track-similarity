@@ -78,9 +78,9 @@ def test_export_tracks_writes_m3u_and_csv_without_saved_playlist_storage(
         tracks[1].file_path,
     ]
     assert csv_path.read_text(encoding="utf-8").splitlines() == [
-        "artist,title,album,tag_bpm,tag_key,sonara_bpm,sonara_key,sonara_energy,file_path",
-        f"A,One,,124.0,6A,,,,{tracks[0].file_path}",
-        f"B,Two,,126.0,7A,,,,{tracks[1].file_path}",
+        "artist,title,album,tag_bpm,tag_key,sonara_bpm,sonara_key,file_path",
+        f"A,One,,124.0,6A,,,{tracks[0].file_path}",
+        f"B,Two,,126.0,7A,,,{tracks[1].file_path}",
     ]
     assert (first_path.read_bytes(), second_path.read_bytes()) == source_bytes
 

@@ -378,9 +378,6 @@ class SonaraMixerWeights(BaseModel):
 
 
 class SonaraModifiers(BaseModel):
-    energy: float = Field(default=0.0, ge=-1.0, le=1.0)
-    valence: float = Field(default=0.0, ge=-1.0, le=1.0)
-    acousticness: float = Field(default=0.0, ge=-1.0, le=1.0)
     brightness: float = Field(default=0.0, ge=-1.0, le=1.0)
     rhythm_density: float = Field(default=0.0, ge=-1.0, le=1.0)
     dynamic_range: float = Field(default=0.0, ge=-1.0, le=1.0)
@@ -416,9 +413,6 @@ class DjSetDirectionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     axis: Literal[
-        "energy",
-        "valence",
-        "acousticness",
         "brightness",
         "rhythm_density",
         "dynamic_range",
@@ -878,11 +872,6 @@ class SonaraCoreResponse(_ResponseModel):
     predominant_chord: str | None
     chord_changes_per_second: float | None
     key_candidates: list[dict]  # decoded from key_candidates_json
-    energy_score: float | None
-    energy_level: int | None
-    danceability_score: float | None
-    valence_score: float | None
-    acousticness_score: float | None
     dissonance_score: float | None
     spectral_centroid_hz: float | None
     spectral_bandwidth_hz: float | None
@@ -902,21 +891,8 @@ class SonaraCoreResponse(_ResponseModel):
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    energy_curve_hop_seconds: float | None
-    energy_curve_sample_count: int | None
-    energy_curve_min: float | None
-    energy_curve_max: float | None
-    energy_curve_mean: float | None
-    energy_curve_stddev: float | None
-    vocal_probability: float | None
-    mood_happy_score: float | None
-    mood_aggressive_score: float | None
-    mood_relaxed_score: float | None
-    mood_sad_score: float | None
-    aggression_forcefulness: float | None
     aggression_harshness: float | None
     aggression_tension: float | None
-    aggression_rhythm: float | None
     rms_std: float | None
     rms_delta_mean: float | None
     rms_iqr: float | None
@@ -1199,13 +1175,12 @@ class ClusterMapEvidenceResponse(_ResponseModel):
 
 class ClusterMapCurvesResponse(_ResponseModel):
     duration: float | None
-    energy: list[float]
-    energy_hop: float
     loudness: list[float]
     loudness_hop: float
     tempo_times: list[float]
     tempo_values: list[float]
-    segments: list[tuple[float, float, float]]
+    segments: list[tuple[float, float]]
+    breaks: list[tuple[float, float]]
     mode_runs: list[tuple[float, float, bool]]
 
 

@@ -44,19 +44,19 @@ def test_sonara_search_endpoint_uses_stored_sonara_features(
         db,
         tmp_path,
         "seed.wav",
-        {"energy": 0.8, "danceability": 0.8, "valence": 0.25, "acousticness": 0.1},
+        {"integrated_loudness_lufs": -9.0},
     )
     close = _add_sonara_track(
         db,
         tmp_path,
         "close.wav",
-        {"energy": 0.78, "danceability": 0.79, "valence": 0.27, "acousticness": 0.12},
+        {"integrated_loudness_lufs": -9.2},
     )
     far = _add_sonara_track(
         db,
         tmp_path,
         "far.wav",
-        {"energy": 0.15, "danceability": 0.2, "valence": 0.8, "acousticness": 0.65},
+        {"integrated_loudness_lufs": -16.0},
     )
 
     response = TestClient(create_app(db_path)).post(
@@ -173,7 +173,6 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
         "integrated_loudness_lufs": (-9.0, 1.0),
         "loudness_range_lu": (5.0, 1.0),
         "dynamic_range_db": (10.0, 2.0),
-        "energy_curve_stddev": (0.1, 0.02),
         "spectral_centroid_hz": (2000.0, 300.0),
         "spectral_bandwidth_hz": (2500.0, 300.0),
         "spectral_rolloff_hz": (6000.0, 500.0),
@@ -209,9 +208,8 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
     beats = list(range(0, 12_000, 20))
     timeline = {
         "beats": beats, "onsets": [b + offset for b in beats for offset in (0, 10)],
-        "energy_curve": [0.5 + 0.2 * np.sin(i / 20) for i in range(600)], "energy_curve_hop_seconds": 0.5,
         "loudness_curve": [-9.0] * 300, "tempo_curve": [124.0] * len(beats),
-        "segments": [{"start_sec": 0.0, "end_sec": 300.0, "energy": 0.5}],
+        "segments": [{"start_sec": 0.0, "end_sec": 300.0, "strength": None}],
         "chord_events": [{"label": "Am", "start_sec": 0.0, "end_sec": 200.0}, {"label": "C", "start_sec": 200.0, "end_sec": 300.0}],
     }
     profiles: dict[int, dict[str, object]] = {}
@@ -240,8 +238,7 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
     ordinary = [add(f"match-{i}.wav", {1: 0.1, 30 + i: 0.01}, matching) for i in range(17)]
     model_direction = add("different-model-direction.wav", {2: 0.1, 50: 0.01}, matching)
     heuristics_only = add("excluded-heuristics.wav", {1: 0.1, 51: 0.01}, {
-        **matching, "energy_score": 0.0, "danceability_score": 1.0, "mood_sad_score": 1.0,
-        "aggression_harshness": 1.0, "vocal_probability": 1.0,
+        **matching, "aggression_harshness": 3.0, "aggression_tension": 1.0,
     })
     anomaly = add("brighter.wav", {1: 0.1, 52: 0.01}, shifted(matching))
     sonara_output = db.active_analysis_output("sonara", "core")
@@ -361,8 +358,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
         {
             "mfcc_mean": [0.2, 0.4],
             "spectral_centroid_mean": 1600,
-            "valence": 0.4,
-            "energy": 0.5,
+            "integrated_loudness_lufs": -10.0,
         },
     )
     brighter = _add_sonara_track(
@@ -372,8 +368,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
         {
             "mfcc_mean": [0.22, 0.41],
             "spectral_centroid_mean": 1620,
-            "valence": 0.7,
-            "energy": 0.5,
+            "integrated_loudness_lufs": -8.0,
         },
     )
     darker = _add_sonara_track(
@@ -383,8 +378,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
         {
             "mfcc_mean": [0.21, 0.39],
             "spectral_centroid_mean": 1580,
-            "valence": 0.2,
-            "energy": 0.5,
+            "integrated_loudness_lufs": -12.0,
         },
     )
 
@@ -401,7 +395,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
                 "harmonic": 0.0,
                 "tempo": 0.0,
             },
-            "modifiers": {"valence": 1.0, "energy": 0.0},
+            "modifiers": {"loudness": 1.0, "brightness": 0.0},
         },
     )
 
@@ -412,7 +406,7 @@ def test_sonara_search_endpoint_accepts_mixer_and_modifiers(
         darker.track_id,
     ]
     assert "timbre" in payload[0]["score_breakdown"]
-    assert "modifier_valence" in payload[0]["score_breakdown"]
+    assert "modifier_loudness" in payload[0]["score_breakdown"]
 
 
 def test_random_sonara_track_uses_an_unselected_current_sonara_track(
@@ -422,9 +416,9 @@ def test_random_sonara_track_uses_an_unselected_current_sonara_track(
     db_path = tmp_path / "library.sqlite"
     db = _sonara_library(db_path)
     targets = [
-        _add_sonara_track(db, tmp_path, "one.wav", {"energy": 0.2}),
-        _add_sonara_track(db, tmp_path, "two.wav", {"energy": 0.5}),
-        _add_sonara_track(db, tmp_path, "three.wav", {"energy": 0.8}),
+        _add_sonara_track(db, tmp_path, "one.wav", {}),
+        _add_sonara_track(db, tmp_path, "two.wav", {}),
+        _add_sonara_track(db, tmp_path, "three.wav", {}),
     ]
 
     response = TestClient(create_app(db_path)).post(
@@ -569,14 +563,9 @@ def _add_sonara_track(
 ) -> AnalysisTarget:
     target = _track(db, root, name)
     values = {field.name: None for field in fields(SonaraRow)}
-    energy = _float(features.get("energy"))
     values.update(
         {
             "track_id": target.track_id,
-            "energy_score": energy,
-            "danceability_score": _float(features.get("danceability")),
-            "valence_score": _float(features.get("valence")),
-            "acousticness_score": _float(features.get("acousticness")),
             "spectral_centroid_hz": _float(features.get("spectral_centroid_mean")),
             "mfcc_mean_blob": _blob(features.get("mfcc_mean"), 13),
             "chroma_mean_blob": _blob(None, 12),

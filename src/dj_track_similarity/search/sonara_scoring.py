@@ -33,12 +33,9 @@ GROUP_WEIGHTS = {
     "rhythm": {
         "onset_density_per_second": 1.4,
         "zero_crossing_rate": 0.9,
-        "danceability_score": 0.9,
         "chord_changes_per_second": 0.4,
     },
     "dynamics": {
-        "energy_score": 1.2,
-        "energy_level": 0.7,
         "rms_mean": 1.0,
         "rms_max": 0.7,
         "integrated_loudness_lufs": 0.9,
@@ -63,9 +60,6 @@ DEFAULT_MIXER_WEIGHTS = {
     "tempo": 0.35,
 }
 MODIFIER_FIELDS = {
-    "energy": "energy_score",
-    "valence": "valence_score",
-    "acousticness": "acousticness_score",
     "brightness": "spectral_centroid_hz",
     "rhythm_density": "onset_density_per_second",
     "dynamic_range": "dynamic_range_db",
@@ -183,7 +177,7 @@ def score_candidate(
     breakdown: dict[str, float] = {}
 
     # A field driven by an active modifier is scored directionally by that modifier. Exclude it from
-    # group similarity so the two do not fight (e.g. the Energy modifier pushing away from the seed
+    # group similarity so the two do not fight (e.g. the Loudness modifier pushing away from the seed
     # while the Dynamics group pulls toward it), which otherwise cancels the knob out.
     modifier_fields = {
         MODIFIER_FIELDS[name] for name, direction in modifiers.items() if direction != 0

@@ -33,35 +33,30 @@ from ..analysis.model_runners import current_embedding_analysis_output
 from ..analysis_models import AnalysisTarget, SonaraFeatureRow
 from ..search.engine import EmbeddingFamily, SimilaritySearch
 from ..search.sonara import SonaraSimilaritySearch
+from ..search.sonara_descriptors import BREAKDOWN_MIN_LU, loudness_shape
 from ..search.sonara_scoring import MODIFIER_FIELDS
 
 if TYPE_CHECKING:
     from ..database import LibraryDatabase
 
-# A slot this calm prefers quiet masters, one this dense the least danceable push.
+# A slot this calm prefers quiet masters.
 CALM_INTENSITY = 0.30
-CLIMAX_INTENSITY = 0.85
 # A planned tempo step down of this size or more is a "drop & switch".
 DROP_ENTRY_STEP = 0.035
 # Each "push" signal is counted once; percentiles are taken inside the candidate pool.
 INTENSITY_WEIGHTS = {
-    "integrated_loudness_lufs": 0.47,
-    "energy_curve_mean": 0.29,
-    "onset_density_per_second": 0.24,
+    "integrated_loudness_lufs": 0.66,
+    "onset_density_per_second": 0.34,
 }
 REQUIRED_FIELDS = (
     "detected_bpm",
     "bpm_confidence",
     "integrated_loudness_lufs",
-    "energy_curve_mean",
-    "energy_curve_stddev",
     "onset_density_per_second",
-    "danceability_score",
-    "mood_relaxed_score",
     "spectral_centroid_hz",
+    "analyzed_duration_seconds",
     "intro_end_seconds",
     "outro_start_seconds",
-    "energy_score",
     "mfcc_mean_blob",
     "spectral_contrast_mean_blob",
 )
@@ -78,8 +73,6 @@ BEAM_WIDTH = 60
 CHILDREN_PER_STATE = 25
 STEP_TOLERANCE = 0.03
 DROP_STEP_TOLERANCE = 0.07
-BREAKDOWN_MIN_LU = 6.0
-BREAKDOWN_MIN_SECONDS = 12.0
 EDGE_MIN_SECONDS = 16.0
 TAIL_SECONDS = 60.0
 TRANSITION_WEIGHT = 0.5
@@ -358,12 +351,7 @@ class _Pool:
         )
         # The owner hears low LUFS as the calm opening and the fading close, so
         # quiet masters are preferred there on top of the intensity target.
-        self.calm_flavour = (
-            _percentile(self.values["integrated_loudness_lufs"])
-            + _percentile(self.values["energy_curve_stddev"])
-            + (1.0 - _percentile(self.values["mood_relaxed_score"]))
-        )
-        self.climax_flavour = 1.0 - _percentile(self.values["danceability_score"])
+        self.calm_flavour = _percentile(self.values["integrated_loudness_lufs"])
         timbre = np.column_stack(
             [
                 np.array([_vector(row, "mfcc_mean_blob")[1:] for row in rows], dtype=np.float64),
@@ -710,8 +698,6 @@ def _slot_fit(pool: _Pool, slot: _Slot, indexes: Indexes) -> Floats:
     fit += ((pool.bpm[indexes] - slot.bpm_target) / (BPM_FIT_TOLERANCE * slot.bpm_target)) ** 2
     if slot.intensity_target <= CALM_INTENSITY:
         fit += FLAVOUR_WEIGHT * pool.calm_flavour[indexes]
-    elif slot.intensity_target >= CLIMAX_INTENSITY:
-        fit += FLAVOUR_WEIGHT * pool.climax_flavour[indexes]
     return fit
 
 
@@ -768,52 +754,29 @@ def _shortlist_slots(
     return shortlists
 
 
-def _median_filter(values: Floats, width: int = 5) -> Floats:
-    if len(values) < width:
-        return values
-    padded = np.pad(values, width // 2, mode="edge")
-    return np.median(np.lib.stride_tricks.sliding_window_view(padded, width), axis=1)
-
-
 def _track_shape(
     payload: Mapping[str, object],
     frame_seconds: float,
+    duration: float,
     intro_end: float,
     outro_start: float,
 ) -> tuple[float, float, float, float]:
     """Edge-in LUFS, edge-out LUFS, breakdown depth in LU, tail-to-body onset ratio."""
 
-    energy = cast("Sequence[float]", payload["energy_curve"])
-    duration = len(energy) * float(cast("float", payload["energy_curve_hop_seconds"]))
-    loudness = _median_filter(
-        np.asarray(cast("Sequence[float]", payload["loudness_curve"]), dtype=np.float64)
-    )
-    if duration <= 0 or not len(loudness) or not np.isfinite(loudness).all():
-        raise ValueError("timeline has no usable loudness curve")
-    hop = duration / len(loudness)
+    shape = loudness_shape(payload["loudness_curve"], duration, intro_end, outro_start)
+    loudness, hop = shape.loudness, shape.hop_seconds
     times = (np.arange(len(loudness)) + 0.5) * hop
-    in_body = (times >= intro_end) & (times <= outro_start)
-    if in_body.sum() * hop < 30.0:
-        in_body = np.ones(len(loudness), dtype=bool)
-    body = float(np.percentile(loudness[in_body], 80))
     head = times <= max(intro_end, EDGE_MIN_SECONDS)
     tail = times >= duration - max(duration - outro_start, EDGE_MIN_SECONDS)
     edge_in = float(np.median(loudness[head])) if head.any() else float(loudness[0])
     edge_out = float(np.median(loudness[tail])) if tail.any() else float(loudness[-1])
 
-    breakdown_lu, best_length = 0.0, 0.0
-    quiet = np.append(loudness < body - BREAKDOWN_MIN_LU, False)
-    run_start = None
-    for position, is_quiet in enumerate(quiet):
-        if is_quiet and run_start is None:
-            run_start = position
-        elif not is_quiet and run_start is not None:
-            length = (position - run_start) * hop
-            centre = (run_start + position) / 2 * hop / duration
-            if length >= BREAKDOWN_MIN_SECONDS and 0.45 <= centre <= 0.9 and length > best_length:
-                best_length = length
-                breakdown_lu = body - float(np.median(loudness[run_start:position]))
-            run_start = None
+    breakdown_lu, best_length = 0.0, 0
+    for start, end in shape.breaks:
+        centre = (start + end) / 2 / len(loudness)
+        if 0.45 <= centre <= 0.9 and end - start > best_length:
+            best_length = end - start
+            breakdown_lu = shape.body - float(np.median(loudness[start:end]))
 
     onsets = np.asarray(cast("Sequence[float]", payload["onsets"]), dtype=np.float64) * frame_seconds
     body_seconds = max(outro_start - intro_end, 1.0)
@@ -835,6 +798,7 @@ def _load_shapes_and_tags(database: LibraryDatabase, pool: _Pool, indexes: set[i
                 shape = _track_shape(
                     payload,
                     frame_seconds,
+                    float(pool.values["analyzed_duration_seconds"][index]),
                     float(pool.values["intro_end_seconds"][index]),
                     float(pool.values["outro_start_seconds"][index]),
                 )

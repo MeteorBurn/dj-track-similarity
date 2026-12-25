@@ -2936,7 +2936,7 @@ h2 {
 }
 
 .modifier-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .mixer-grid:not([hidden]) + .modifier-grid {

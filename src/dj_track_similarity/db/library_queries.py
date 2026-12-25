@@ -640,7 +640,6 @@ class LibraryQueryRepository:
                             if sonara is None
                             else sonara.detected_key_camelot or sonara.detected_key_name
                         ),
-                        sonara_energy=(None if sonara is None else sonara.energy_score),
                     )
                 )
             return tuple(result)

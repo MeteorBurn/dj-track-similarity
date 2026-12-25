@@ -237,9 +237,6 @@ export function App() {
       tempo: 0.35
     },
     sonaraModifiers: {
-      energy: 0,
-      valence: 0,
-      acousticness: 0,
       brightness: 0,
       rhythm_density: 0,
       dynamic_range: 0,

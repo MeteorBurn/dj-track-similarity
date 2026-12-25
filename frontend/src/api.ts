@@ -135,11 +135,6 @@ export interface SonaraCore {
     predominant_chord: string | null;
     chord_changes_per_second: number | null;
     key_candidates: Record<string, unknown>[];
-    energy_score: number | null;
-    energy_level: number | null;
-    danceability_score: number | null;
-    valence_score: number | null;
-    acousticness_score: number | null;
     dissonance_score: number | null;
     spectral_centroid_hz: number | null;
     spectral_bandwidth_hz: number | null;
@@ -159,21 +154,8 @@ export interface SonaraCore {
     outro_start_seconds: number | null;
     leading_silence_seconds: number | null;
     trailing_silence_seconds: number | null;
-    energy_curve_hop_seconds: number | null;
-    energy_curve_sample_count: number | null;
-    energy_curve_min: number | null;
-    energy_curve_max: number | null;
-    energy_curve_mean: number | null;
-    energy_curve_stddev: number | null;
-    vocal_probability: number | null;
-    mood_happy_score: number | null;
-    mood_aggressive_score: number | null;
-    mood_relaxed_score: number | null;
-    mood_sad_score: number | null;
-    aggression_forcefulness: number | null;
     aggression_harshness: number | null;
     aggression_tension: number | null;
-    aggression_rhythm: number | null;
     rms_std: number | null;
     rms_delta_mean: number | null;
     rms_iqr: number | null;
@@ -363,13 +345,13 @@ export type ClusterMapEvidence = {
 
 export type ClusterMapCurves = {
   duration: number | null;
-  energy: number[];
-  energy_hop: number;
   loudness: number[];
   loudness_hop: number;
   tempo_times: number[];
   tempo_values: number[];
-  segments: [number, number, number][];
+  segments: [number, number][];
+  /** Stretches of at least 12 s at least 6 LU below the track's body level, in seconds. */
+  breaks: [number, number][];
   mode_runs: [number, number, boolean][];
 };
 
@@ -438,8 +420,7 @@ export type EmbeddingRandomTrackPayload = {
 
 /** DJ SET builder, `POST /api/djset/build`. The server rejects unknown fields. */
 export type DjSetDirectionAxis =
-  | "energy" | "valence" | "acousticness" | "brightness"
-  | "rhythm_density" | "dynamic_range" | "loudness";
+  | "brightness" | "rhythm_density" | "dynamic_range" | "loudness";
 export type DjSetDirectionRelation = "lower" | "similar" | "higher";
 /** One stretch of the set: the targets at its first and last slot. */
 export type DjSetStage = {
@@ -551,9 +532,6 @@ export type SonaraMixerWeights = {
 };
 
 export type SonaraModifiers = {
-  energy: number;
-  valence: number;
-  acousticness: number;
   brightness: number;
   rhythm_density: number;
   dynamic_range: number;

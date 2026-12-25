@@ -64,8 +64,8 @@ def test_seed_sample_complete_analysis_filter_can_be_relaxed(
         artist="Partial Artist",
         bpm=124.0,
     )
-    _save_complete_analysis(db, complete, bpm=120.0, energy=0.5, axis=0)
-    _save_sonara_core(db, partial, bpm=124.0, energy=0.6)
+    _save_complete_analysis(db, complete, bpm=120.0, axis=0)
+    _save_sonara_core(db, partial, bpm=124.0)
 
     complete_result = export_seed_sample(
         db,
@@ -101,7 +101,7 @@ def test_seed_sample_keeps_saved_analysis_after_track_scan_update(
         bpm=123.0,
         musical_key="D minor",
     )
-    _save_complete_analysis(db, original, bpm=90.0, energy=0.9, axis=0)
+    _save_complete_analysis(db, original, bpm=90.0, axis=0)
 
     rescanned = tmp_path / "stale.wav"
     rescanned.write_bytes(b"\0" * 11)
@@ -137,7 +137,6 @@ def test_seed_sample_keeps_saved_analysis_after_track_scan_update(
     row = complete.rows[0]
     assert row.sonara_core is True
     assert row.bpm == 90.0
-    assert row.energy == 0.9
 
 
 def test_seed_sample_does_not_reuse_old_columns_after_empty_reanalysis(
@@ -152,8 +151,8 @@ def test_seed_sample_does_not_reuse_old_columns_after_empty_reanalysis(
         bpm=123.0,
         musical_key="D minor",
     )
-    _save_complete_analysis(db, identity, bpm=90.0, energy=0.9, axis=0)
-    _save_sonara_core(db, identity, bpm=None, energy=None, musical_key=None)
+    _save_complete_analysis(db, identity, bpm=90.0, axis=0)
+    _save_sonara_core(db, identity, bpm=None, musical_key=None)
 
     result = export_seed_sample(
         db,
@@ -166,7 +165,6 @@ def test_seed_sample_does_not_reuse_old_columns_after_empty_reanalysis(
     assert row.sonara_core is True
     assert row.bpm == 123.0
     assert row.musical_key == "D minor"
-    assert row.energy is None
 
 
 def test_seed_sample_prefers_distinct_known_artists(tmp_path: Path) -> None:
@@ -184,7 +182,6 @@ def test_seed_sample_prefers_distinct_known_artists(tmp_path: Path) -> None:
             db,
             identity,
             bpm=120.0 + offset,
-            energy=0.5,
             axis=offset,
         )
 
@@ -198,16 +195,16 @@ def test_seed_sample_prefers_distinct_known_artists(tmp_path: Path) -> None:
 
 def _seed_sample_library(tmp_path: Path) -> LibraryDatabase:
     db = LibraryDatabase(tmp_path / "library.sqlite")
-    for index, (bpm, energy) in enumerate(
+    for index, bpm in enumerate(
         (
-            (96.0, 0.2),
-            (104.0, 0.4),
-            (112.0, 0.7),
-            (124.0, 0.3),
-            (128.0, 0.8),
-            (136.0, 0.5),
-            (142.0, 0.9),
-            (150.0, 0.6),
+            96.0,
+            104.0,
+            112.0,
+            124.0,
+            128.0,
+            136.0,
+            142.0,
+            150.0,
         ),
         start=1,
     ):
@@ -222,7 +219,6 @@ def _seed_sample_library(tmp_path: Path) -> LibraryDatabase:
             db,
             identity,
             bpm=bpm,
-            energy=energy,
             axis=index,
         )
     return db
@@ -270,11 +266,10 @@ def _save_complete_analysis(
     identity: TrackIdentity,
     *,
     bpm: float,
-    energy: float,
     axis: int,
 ) -> None:
     _save_ml_embeddings(db, identity, axis=axis)
-    _save_sonara_core(db, identity, bpm=bpm, energy=energy)
+    _save_sonara_core(db, identity, bpm=bpm)
 
 
 def _save_ml_embeddings(
@@ -327,7 +322,6 @@ def _save_sonara_core(
     identity: TrackIdentity,
     *,
     bpm: float | None,
-    energy: float | None,
     musical_key: str | None = "1A",
 ) -> None:
     target = _target(identity)
@@ -338,7 +332,6 @@ def _save_sonara_core(
             "track_id": target.track_id,
             "detected_bpm": bpm,
             "detected_key_camelot": musical_key,
-            "energy_score": energy,
             "mfcc_mean_blob": bytes(13 * 4),
             "chroma_mean_blob": bytes(12 * 4),
             "spectral_contrast_mean_blob": bytes(7 * 4),

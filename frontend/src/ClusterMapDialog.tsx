@@ -502,7 +502,7 @@ function MoodSection({ response, point }: { response: ClusterMapResponse; point:
   const index = (key: string) => response.descriptors.findIndex((item) => item.key === key);
   const cue = (key: string, invert = false) => { const d = point.evidence.delta[index(key)]; return d === null || d === undefined ? null : invert ? -d : d; };
   const lines: { name: string; cues: [string, string, boolean?][]; up: string; down: string; caveat: string }[] = [
-    { name: "Arousal", cues: [["energy_p50", "energy"], ["lufs", "loudness"], ["onset_density", "onset density"]],
+    { name: "Arousal", cues: [["lufs", "loudness"], ["onset_density", "onset density"]],
       up: "more energetic than the references", down: "calmer than the references", caveat: "Loudness also depends on mastering; hi-hats add onsets too." },
     { name: "Light ↔ dark", cues: [["mode_chroma", "chroma majorness"], ["minor_share", "minor chords", true], ["centroid", "brightness"]],
       up: "lighter (more major, brighter)", down: "darker (more minor, duller)", caveat: "Mode ≠ mood: cheerful minor-key house sounds light; SONARA chords are noisy." },
@@ -524,23 +524,8 @@ function MoodSection({ response, point }: { response: ClusterMapResponse; point:
           <p className="cluster-map-prose">Reading: <strong>{reading}</strong> <small>(a conclusion only when all features point the same way and average ≥ 0.5σ)</small></p></div>
       </div>;
     })}
-    <p className="cluster-map-note">The SONARA heuristics Mood, Perceptual, Aggression and Vocalness are not used. The data holds no direct measurement of mood.</p>
+    <p className="cluster-map-note">The data holds no direct measurement of mood.</p>
   </section>;
-}
-
-function breakSpans(energy: number[], hop: number): [number, number][] {
-  const width = Math.max(1, Math.round(8 / hop));
-  if (energy.length < width) return [];
-  const smooth = energy.slice(0, energy.length - width + 1).map((_, i) => energy.slice(i, i + width).reduce((a, b) => a + b, 0) / width);
-  const sorted = [...smooth].sort((a, b) => a - b);
-  const threshold = 0.75 * sorted[Math.floor(0.95 * (sorted.length - 1))];
-  const spans: [number, number][] = [];
-  let start: number | null = null;
-  [...smooth, Infinity].forEach((value, i) => {
-    if (value < threshold && start === null) start = i;
-    else if (value >= threshold && start !== null) { if ((i - start) * hop >= 8) spans.push([start * hop, i * hop]); start = null; }
-  });
-  return spans;
 }
 
 function TimeEvidence({ response, point, seeds }: { response: ClusterMapResponse; point: ClusterMapPoint; seeds: ClusterMapPoint[] }) {
@@ -548,7 +533,6 @@ function TimeEvidence({ response, point, seeds }: { response: ClusterMapResponse
   const [bandsState, setBandsState] = useState<"idle" | "loading" | "failed">("idle");
   const tracks = [point, ...seeds];
   const index = (key: string) => response.descriptors.findIndex((item) => item.key === key);
-  const unit = (key: string) => response.descriptors[index(key)].unit;
   const curves = point.curves;
   const refCurves = seeds.map((seed) => seed.curves).filter((c): c is NonNullable<typeof c> => c !== null);
 
@@ -565,18 +549,16 @@ function TimeEvidence({ response, point, seeds }: { response: ClusterMapResponse
   }
 
   if (!curves) return <section className="cluster-map-section"><h4>Across the track</h4><p className="cluster-map-note">The candidate has no SONARA Timeline, so evidence over time is unavailable.</p></section>;
-  const energyMax = Math.max(...[curves, ...refCurves].map((c) => c.energy.length * c.energy_hop));
-  const spans = breakSpans(curves.energy, curves.energy_hop);
   const loudAll = [curves, ...refCurves].flatMap((c) => c.loudness).filter((v) => v > -70);
   const loudMax = Math.max(...[curves, ...refCurves].map((c) => c.loudness.length * c.loudness_hop));
   const tempoAll = [curves, ...refCurves].flatMap((c) => c.tempo_values);
   const tempoMax = Math.max(...[curves, ...refCurves].map((c) => c.tempo_times[c.tempo_times.length - 1] ?? 0));
   const durationMax = Math.max(...tracks.map((item) => item.curves?.duration ?? 1));
   const profile = (keys: string[], scale = 1) => ({
-    candidate: keys.map((key) => { const v = point.values[index(key)]; return v === null ? null : v * scale; }),
-    references: seeds.map((seed) => keys.map((key) => { const v = seed.values[index(key)]; return v === null ? null : v * scale; })),
-    band: keys.map((key) => { const q = response.descriptors[index(key)].library_quantiles; return [(q[1] ?? 0) * scale, (q[3] ?? 0) * scale] as [number, number]; }),
-    share: keys.reduce((sum, key) => sum + point.evidence.contribution[index(key)], 0),
+    candidate: keys.map((key) => { const v = point.values[index(key)]; return v == null ? null : v * scale; }),
+    references: seeds.map((seed) => keys.map((key) => { const v = seed.values[index(key)]; return v == null ? null : v * scale; })),
+    band: keys.map((key) => { const q = response.descriptors[index(key)]?.library_quantiles; return [(q?.[1] ?? 0) * scale, (q?.[3] ?? 0) * scale] as [number, number]; }),
+    share: keys.reduce((sum, key) => sum + (point.evidence.contribution[index(key)] ?? 0), 0),
   });
   const groove = profile(["phase_on", "phase_e", "phase_and", "phase_a"], 100);
   const contrast = profile(Array.from({ length: 7 }, (_, i) => `contrast_${i + 1}`));
@@ -588,15 +570,9 @@ function TimeEvidence({ response, point, seeds }: { response: ClusterMapResponse
   return <section className="cluster-map-section"><h4>Across the track <small>— full coverage; each track has its own time axis</small></h4>
     <div className="cluster-map-chart-legend"><span data-kind="candidate">candidate</span><span data-kind="reference">references</span><span data-kind="band">library p25–p75</span><span data-kind="shade">candidate breaks</span></div>
     <div className="cluster-map-charts">
-      <Chart title="Energy over time" aside={`breaks ${formatValue("share", point.values[breakShare])}`}
-        note={<>Candidate breaks: {spans.length ? spans.map(([a, b]) => `${minutes(a)}–${minutes(b)}`).join(", ") : "no stretches below 75% of the peak longer than 8 s"}. References: {seeds.map((seed) => formatValue("share", seed.values[breakShare])).join(" / ")} of the time.</>}>
-        <LineChart xMax={energyMax} yMin={0} yMax={1} shades={spans} series={[
-          ...refCurves.map((c): Series => ({ kind: "reference", x: c.energy.map((_, i) => i * c.energy_hop), y: c.energy })),
-          { kind: "candidate", x: curves.energy.map((_, i) => i * curves.energy_hop), y: curves.energy },
-        ]} />
-      </Chart>
-      {loudAll.length ? <Chart title="Loudness, LUFS" aside={`LRA ${formatValue(unit("loudness_range"), point.values[index("loudness_range")])}`}>
-        <LineChart xMax={loudMax} yMin={Math.floor(Math.min(...loudAll) / 3) * 3} yMax={Math.ceil(Math.max(...loudAll) / 3) * 3} yDigits={0} series={[
+      {loudAll.length ? <Chart title="Loudness, LUFS" aside={`breaks ${formatValue("share", point.values[breakShare])} · LRA ${formatValue("LU", point.values[index("loudness_range")])}`}
+        note={<>Candidate breaks: {curves.breaks.length ? curves.breaks.map(([a, b]) => `${minutes(a)}–${minutes(b)}`).join(", ") : point.values[breakShare] == null ? "not measured" : "no stretches of at least 12 s at 6 LU or more below the body of the track"}. References: {seeds.map((seed) => formatValue("share", seed.values[breakShare])).join(" / ")} of the time.</>}>
+        <LineChart xMax={loudMax} yMin={Math.floor(Math.min(...loudAll) / 3) * 3} yMax={Math.ceil(Math.max(...loudAll) / 3) * 3} yDigits={0} shades={curves.breaks} series={[
           ...refCurves.map((c): Series => ({ kind: "reference", x: c.loudness.map((_, i) => i * c.loudness_hop), y: c.loudness })),
           { kind: "candidate", x: curves.loudness.map((_, i) => i * curves.loudness_hop), y: curves.loudness },
         ]} />
@@ -751,7 +727,7 @@ function MethodPanel({ response }: { response: ClusterMapResponse }) {
     <section className="cluster-map-section"><h4>How the map is calculated</h4>
       <ol className="cluster-map-method">
         <li><strong>Candidates</strong> are exactly the search results: the model and layer only decide which tracks are included and in what order. Their name and scores do not enter the SONARA calculation.</li>
-        <li><strong>Features</strong> are only SONARA measurements of the whole track: Core and Timeline (beats, onsets, energy, loudness, chords, segments). Mood, Perceptual, Aggression and Vocalness are not read.</li>
+        <li><strong>Features</strong> are only SONARA measurements of the whole track: Core and Timeline (beats, onsets, loudness, chords, segments). SONARA Harshness and Tension (sharpness and roughness) are not read.</li>
         <li><strong>Scales</strong> come from a QuantileTransformer on a fixed sample of {response.background_count.toLocaleString("en-US")} of {response.library_count.toLocaleString("en-US")} library tracks: 1 = one library σ. The results take no part in fitting the scales and cannot confirm themselves.</li>
         <li><strong>Centre</strong> is the median of the references on each feature: with several references, one detection error in one of them does not drag it away.</li>
         <li><strong>Facet</strong> is the weighted mean of the squared Δ of its features; the weight is ∝ 1 / Σρ² of the correlations within the facet, so near-identical features share one vote. The facet is then divided by the value of a typical library track.</li>

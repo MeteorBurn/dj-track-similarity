@@ -89,7 +89,7 @@ class AnalysisSearchRepository(Protocol):
 class SearchFilters:
     """Score-domain filters applied by the vector-search layer.
 
-    BPM, key, energy, and other library metadata filters belong to the typed
+    BPM, key, and other library metadata filters belong to the typed
     library-query layer. That layer can pass its exact current candidate set to
     ``candidate_targets`` without making this module read legacy track DTOs.
     """

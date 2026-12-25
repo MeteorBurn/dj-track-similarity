@@ -186,11 +186,6 @@ class SourceSonaraFeatures:
     key_confidence: float | None
     predominant_chord: str | None
     chord_changes_per_second: float | None
-    energy_score: float | None
-    energy_level: int | None
-    danceability_score: float | None
-    valence_score: float | None
-    acousticness_score: float | None
     dissonance_score: float | None
     spectral_centroid_hz: float | None
     spectral_bandwidth_hz: float | None
@@ -210,17 +205,6 @@ class SourceSonaraFeatures:
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    energy_curve_hop_seconds: float | None
-    energy_curve_sample_count: int | None
-    energy_curve_min: float | None
-    energy_curve_max: float | None
-    energy_curve_mean: float | None
-    energy_curve_stddev: float | None
-    vocal_probability: float | None
-    mood_happy_score: float | None
-    mood_aggressive_score: float | None
-    mood_relaxed_score: float | None
-    mood_sad_score: float | None
     mfcc_mean: tuple[float, ...]
     chroma_mean: tuple[float, ...]
     spectral_contrast_mean: tuple[float, ...]
@@ -938,11 +922,6 @@ _SONARA_SELECT = """
     s.key_confidence AS sonara_key_confidence,
     s.predominant_chord AS sonara_predominant_chord,
     s.chord_changes_per_second AS sonara_chord_changes_per_second,
-    s.energy_score AS sonara_energy_score,
-    s.energy_level AS sonara_energy_level,
-    s.danceability_score AS sonara_danceability_score,
-    s.valence_score AS sonara_valence_score,
-    s.acousticness_score AS sonara_acousticness_score,
     s.dissonance_score AS sonara_dissonance_score,
     s.spectral_centroid_hz AS sonara_spectral_centroid_hz,
     s.spectral_bandwidth_hz AS sonara_spectral_bandwidth_hz,
@@ -962,17 +941,6 @@ _SONARA_SELECT = """
     s.outro_start_seconds AS sonara_outro_start_seconds,
     s.leading_silence_seconds AS sonara_leading_silence_seconds,
     s.trailing_silence_seconds AS sonara_trailing_silence_seconds,
-    s.energy_curve_hop_seconds AS sonara_energy_curve_hop_seconds,
-    s.energy_curve_sample_count AS sonara_energy_curve_sample_count,
-    s.energy_curve_min AS sonara_energy_curve_min,
-    s.energy_curve_max AS sonara_energy_curve_max,
-    s.energy_curve_mean AS sonara_energy_curve_mean,
-    s.energy_curve_stddev AS sonara_energy_curve_stddev,
-    s.vocal_probability AS sonara_vocal_probability,
-    s.mood_happy_score AS sonara_mood_happy_score,
-    s.mood_aggressive_score AS sonara_mood_aggressive_score,
-    s.mood_relaxed_score AS sonara_mood_relaxed_score,
-    s.mood_sad_score AS sonara_mood_sad_score,
     s.mfcc_mean_blob AS sonara_mfcc_mean_blob,
     s.chroma_mean_blob AS sonara_chroma_mean_blob,
     s.spectral_contrast_mean_blob AS sonara_spectral_contrast_mean_blob,
@@ -1159,10 +1127,6 @@ _SONARA_FLOAT_FIELDS = (
     "beat_grid_stability",
     "key_confidence",
     "chord_changes_per_second",
-    "energy_score",
-    "danceability_score",
-    "valence_score",
-    "acousticness_score",
     "dissonance_score",
     "spectral_centroid_hz",
     "spectral_bandwidth_hz",
@@ -1182,16 +1146,6 @@ _SONARA_FLOAT_FIELDS = (
     "outro_start_seconds",
     "leading_silence_seconds",
     "trailing_silence_seconds",
-    "energy_curve_hop_seconds",
-    "energy_curve_min",
-    "energy_curve_max",
-    "energy_curve_mean",
-    "energy_curve_stddev",
-    "vocal_probability",
-    "mood_happy_score",
-    "mood_aggressive_score",
-    "mood_relaxed_score",
-    "mood_sad_score",
 )
 
 
@@ -1232,15 +1186,6 @@ def _sonara_features_from_row(
         key_confidence=floats["key_confidence"],
         predominant_chord=_optional_text(row["sonara_predominant_chord"]),
         chord_changes_per_second=floats["chord_changes_per_second"],
-        energy_score=floats["energy_score"],
-        energy_level=(
-            None
-            if row["sonara_energy_level"] is None
-            else int(row["sonara_energy_level"])
-        ),
-        danceability_score=floats["danceability_score"],
-        valence_score=floats["valence_score"],
-        acousticness_score=floats["acousticness_score"],
         dissonance_score=floats["dissonance_score"],
         spectral_centroid_hz=floats["spectral_centroid_hz"],
         spectral_bandwidth_hz=floats["spectral_bandwidth_hz"],
@@ -1262,21 +1207,6 @@ def _sonara_features_from_row(
         outro_start_seconds=floats["outro_start_seconds"],
         leading_silence_seconds=floats["leading_silence_seconds"],
         trailing_silence_seconds=floats["trailing_silence_seconds"],
-        energy_curve_hop_seconds=floats["energy_curve_hop_seconds"],
-        energy_curve_sample_count=(
-            None
-            if row["sonara_energy_curve_sample_count"] is None
-            else int(row["sonara_energy_curve_sample_count"])
-        ),
-        energy_curve_min=floats["energy_curve_min"],
-        energy_curve_max=floats["energy_curve_max"],
-        energy_curve_mean=floats["energy_curve_mean"],
-        energy_curve_stddev=floats["energy_curve_stddev"],
-        vocal_probability=floats["vocal_probability"],
-        mood_happy_score=floats["mood_happy_score"],
-        mood_aggressive_score=floats["mood_aggressive_score"],
-        mood_relaxed_score=floats["mood_relaxed_score"],
-        mood_sad_score=floats["mood_sad_score"],
         mfcc_mean=mfcc,
         chroma_mean=chroma,
         spectral_contrast_mean=contrast,

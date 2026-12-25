@@ -33,8 +33,6 @@ _TIMELINE_SOURCE_KEYS = {
     "onsets": "onset_frames",
     "chord_events": "chord_events",
     "downbeats": "downbeats",
-    "energy_curve": "energy_curve",
-    "energy_curve_hop_seconds": "energy_curve_hop_sec",
     "loudness_curve": "loudness_curve",
     "segments": "segments",
     "tempo_curve": "tempo_curve",
@@ -53,7 +51,7 @@ def prepare_sonara_write(
         raise TypeError("candidate must be an AnalysisCandidate")
     if not isinstance(analysis, Mapping):
         raise TypeError("SONARA analysis result must be a mapping")
-    # Timeline is the frame-level evidence; Core summarizes the validated curves.
+    # Core takes its beat count from the validated Timeline.
     timeline = _timeline_output(analysis, analyzed_at=analyzed_at)
     core = _sonara_core_row(
         candidate,
@@ -164,17 +162,6 @@ def _sonara_core_row(
     detected_key_name = _optional_text(analysis, "key")
     detected_key_camelot = _optional_text(analysis, "key_camelot")
 
-    # Not FLOAT32_LE: the curve itself is stored as Timeline JSON. Only REAL
-    # scalars derived from it are stored here, so this rounding is a precision
-    # choice that must not follow a change to the BLOB encoding.
-    energy_curve = np.asarray(timeline.payload["energy_curve"], dtype="<f4")
-    energy_curve_hop_seconds = timeline.payload["energy_curve_hop_seconds"]
-    energy_curve_sample_count = int(energy_curve.size)
-    energy_curve_min = float(np.min(energy_curve))
-    energy_curve_max = float(np.max(energy_curve))
-    energy_curve_mean = float(np.mean(energy_curve, dtype=np.float64))
-    energy_curve_stddev = float(np.std(energy_curve, dtype=np.float64))
-
     duration = _optional_float(
         analysis,
         "duration_sec",
@@ -233,24 +220,6 @@ def _sonara_core_row(
             detected_key_name=detected_key_name,
             detected_key_camelot=detected_key_camelot,
         ),
-        energy_score=_optional_unit_interval(
-            analysis,
-            "energy",        ),
-        energy_level=_optional_int(
-            analysis,
-            "energy_level",
-            minimum=1,
-            maximum=10,
-        ),
-        danceability_score=_optional_unit_interval(
-            analysis,
-            "danceability",        ),
-        valence_score=_optional_unit_interval(
-            analysis,
-            "valence",        ),
-        acousticness_score=_optional_unit_interval(
-            analysis,
-            "acousticness",        ),
         dissonance_score=_optional_unit_interval(
             analysis,
             "dissonance",        ),
@@ -307,39 +276,8 @@ def _sonara_core_row(
             "trailing_silence_sec",
             minimum=0.0,
         ),
-        energy_curve_hop_seconds=energy_curve_hop_seconds,
-        energy_curve_sample_count=energy_curve_sample_count,
-        energy_curve_min=energy_curve_min,
-        energy_curve_max=energy_curve_max,
-        energy_curve_mean=energy_curve_mean,
-        energy_curve_stddev=energy_curve_stddev,
-        vocal_probability=_optional_unit_interval(
-            analysis,
-            "vocalness",        ),
-        mood_happy_score=_optional_unit_interval(
-            analysis,
-            "mood_happy",        ),
-        mood_aggressive_score=_optional_unit_interval(
-            analysis,
-            "mood_aggressive",        ),
-        mood_relaxed_score=_optional_unit_interval(
-            analysis,
-            "mood_relaxed",        ),
-        mood_sad_score=_optional_unit_interval(
-            analysis,
-            "mood_sad",        ),
-        aggression_forcefulness=_optional_unit_interval(
-            analysis,
-            "aggression_forcefulness",        ),
-        aggression_harshness=_optional_unit_interval(
-            analysis,
-            "aggression_harshness",        ),
-        aggression_tension=_optional_unit_interval(
-            analysis,
-            "aggression_tension",        ),
-        aggression_rhythm=_optional_unit_interval(
-            analysis,
-            "aggression_rhythm",        ),
+        aggression_harshness=_optional_float(analysis, "aggression_harshness", minimum=0.0),
+        aggression_tension=_optional_float(analysis, "aggression_tension", minimum=0.0),
         mfcc_mean_blob=_float32_blob(analysis.get("mfcc_mean"), 13, "mfcc_mean"),
         chroma_mean_blob=_float32_blob(
             analysis.get("chroma_mean"),

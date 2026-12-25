@@ -27,22 +27,9 @@ _UNIT_INTERVAL_FIELDS = (
     "bpm_confidence",
     "beat_grid_stability",
     "key_confidence",
-    "energy_score",
-    "danceability_score",
-    "valence_score",
-    "acousticness_score",
     "dissonance_score",
     "spectral_flatness",
     "zero_crossing_rate",
-    "vocal_probability",
-    "mood_happy_score",
-    "mood_aggressive_score",
-    "mood_relaxed_score",
-    "mood_sad_score",
-    "aggression_forcefulness",
-    "aggression_harshness",
-    "aggression_tension",
-    "aggression_rhythm",
 )
 _NON_NEGATIVE_FIELDS = (
     "onset_density_per_second",
@@ -61,6 +48,8 @@ _NON_NEGATIVE_FIELDS = (
     "outro_start_seconds",
     "leading_silence_seconds",
     "trailing_silence_seconds",
+    "aggression_harshness",
+    "aggression_tension",
 )
 _UNBOUNDED_FINITE_FIELDS = (
     "integrated_loudness_lufs",
@@ -147,14 +136,6 @@ SONARA_DESCRIPTOR_COLUMNS = frozenset(
         *SONARA_DESCRIPTOR_VECTOR_DIMS,
         "native_sample_rate",
     )
-)
-_ENERGY_CURVE_FIELDS = (
-    "energy_curve_hop_seconds",
-    "energy_curve_sample_count",
-    "energy_curve_min",
-    "energy_curve_max",
-    "energy_curve_mean",
-    "energy_curve_stddev",
 )
 
 
@@ -249,12 +230,10 @@ def _validate_scalars(
     for field_name, (minimum, maximum) in SONARA_DESCRIPTOR_BOUNDED_FIELDS.items():
         _optional_number(values[field_name], field_name, minimum=minimum, maximum=maximum)
     _optional_int(values["beat_count"], "beat_count", minimum=0)
-    _optional_int(values["energy_level"], "energy_level", minimum=1, maximum=10)
     _optional_int(values["native_sample_rate"], "native_sample_rate", minimum=1)
     for field_name in (*_OPTIONAL_TEXT_FIELDS, *SONARA_DESCRIPTOR_TEXT_FIELDS):
         _optional_text(values[field_name], field_name)
     _validate_structure(values)
-    _validate_energy_curve(values)
 
 
 def _validate_structure(values: Mapping[str, object]) -> None:
@@ -284,51 +263,6 @@ def _validate_structure(values: Mapping[str, object]) -> None:
             )
     if intro_end is not None and outro_start is not None and intro_end > outro_start:
         raise ValueError("intro_end_seconds must not exceed outro_start_seconds")
-
-
-def _validate_energy_curve(values: Mapping[str, object]) -> None:
-    present = [values[field_name] is not None for field_name in _ENERGY_CURVE_FIELDS]
-    if not any(present):
-        return
-    if not all(present):
-        raise ValueError("energy curve summary fields must be all NULL or all present")
-    _optional_number(
-        values["energy_curve_hop_seconds"],
-        "energy_curve_hop_seconds",
-        minimum=0.0,
-        strict_minimum=True,
-    )
-    _optional_int(
-        values["energy_curve_sample_count"],
-        "energy_curve_sample_count",
-        minimum=1,
-    )
-    minimum = _optional_number(
-        values["energy_curve_min"],
-        "energy_curve_min",
-        minimum=0.0,
-        maximum=1.0,
-    )
-    maximum = _optional_number(
-        values["energy_curve_max"],
-        "energy_curve_max",
-        minimum=0.0,
-        maximum=1.0,
-    )
-    mean = _optional_number(
-        values["energy_curve_mean"],
-        "energy_curve_mean",
-        minimum=0.0,
-        maximum=1.0,
-    )
-    _optional_number(
-        values["energy_curve_stddev"],
-        "energy_curve_stddev",
-        minimum=0.0,
-    )
-    assert minimum is not None and maximum is not None and mean is not None
-    if not minimum <= mean <= maximum:
-        raise ValueError("energy curve summary must satisfy minimum <= mean <= maximum")
 
 
 def _validate_candidate_json(values: Mapping[str, object]) -> None:

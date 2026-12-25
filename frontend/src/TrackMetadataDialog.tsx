@@ -33,19 +33,8 @@ const twoDecimalSonaraScoreKeys = new Set<keyof SonaraCore>([
   "time_signature_confidence",
   "tuning_confidence",
   "rhythm_level_confidence",
-  "energy_score",
-  "danceability_score",
-  "valence_score",
-  "acousticness_score",
-  "mood_happy_score",
-  "mood_aggressive_score",
-  "mood_relaxed_score",
-  "mood_sad_score",
-  "aggression_forcefulness",
   "aggression_harshness",
   "aggression_tension",
-  "aggression_rhythm",
-  "vocal_probability",
 ]);
 
 const sonaraCandidateListKeys = new Set<CoreFeatureKey>([
@@ -164,10 +153,6 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("outro_start_seconds", "Outro start", "Where the main part ends for good."),
       feature("leading_silence_seconds", "Leading silence", "Silence at the start of the file, before the audio begins."),
       feature("trailing_silence_seconds", "Trailing silence", "Silence at the end of the file, after the audio stops."),
-      feature("energy_curve_min", "Energy-curve min", "Lowest intensity reached during the track, on the 0 to 1 energy scale."),
-      feature("energy_curve_max", "Energy-curve max", "Highest intensity reached during the track, on the 0 to 1 energy scale."),
-      feature("energy_curve_mean", "Energy-curve mean", "Average intensity across the track, on the 0 to 1 energy scale."),
-      feature("energy_curve_stddev", "Energy-curve stddev", "How much the intensity varies across the track (standard deviation)."),
     ],
   },
   {
@@ -231,37 +216,10 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     ],
   },
   {
-    title: "Perceptual",
+    title: "Harshness & tension",
     features: [
-      feature("energy_score", "Energy", "How intense the track feels: loud, bright, rhythmically busy music scores high."),
-      feature("energy_level", "Energy level", "Overall intensity on a scale from 1 to 10, from the average of the energy curve."),
-      feature("danceability_score", "Danceability", "How easy the track is to dance to: steady beats, a tempo near 120 beats per minute and a moderate pace of notes score high."),
-      feature("valence_score", "Valence", "Musical positivity: a major key, a faster tempo and a brighter sound score high."),
-      feature("acousticness_score", "Acousticness", "How acoustic rather than electronic the track sounds: tonal, mellow, sparse music scores high."),
-    ],
-  },
-  {
-    title: "Mood",
-    features: [
-      feature("mood_happy_score", "Happy", "Bright, upbeat feel: a major key, a lively tempo, a bright sound and danceability raise it."),
-      feature("mood_aggressive_score", "Aggressive", "Intense, harsh feel: high energy, a dense rhythm, dissonance and a minor key raise it."),
-      feature("mood_relaxed_score", "Relaxed", "Calm feel: low energy, a slow tempo, a sparse rhythm and even loudness raise it."),
-      feature("mood_sad_score", "Sad", "Melancholic feel: a minor key, a slow tempo, a dark sound and low energy raise it."),
-    ],
-  },
-  {
-    title: "Aggression",
-    features: [
-      feature("aggression_forcefulness", "Forcefulness", "Sense of punch and pressure: a dense, compressed sound with frequent, strong attacks scores high."),
-      feature("aggression_harshness", "Harshness", "Abrasive brightness: strong, noise-like energy above 4 kHz scores high."),
-      feature("aggression_tension", "Tension", "Harmonic tension: the roughness of the most dissonant moments of the track."),
-      feature("aggression_rhythm", "Rhythm", "Rhythmic drive: a busy, danceable, evenly spaced beat scores high."),
-    ],
-  },
-  {
-    title: "Vocalness",
-    features: [
-      feature("vocal_probability", "Vocalness (heuristic)", "How much voice-like sound fills the midrange where vocals sit: harsh vocals score highest, instrumentals lowest."),
+      feature("aggression_harshness", "Harshness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value. No upper limit."),
+      feature("aggression_tension", "Tension", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling. No upper limit."),
     ],
   },
 ];
@@ -758,11 +716,9 @@ export function formatSonaraCoreValue(key: keyof SonaraCore, value: SonaraCore[k
     if (key === "tempo_variability") return formatSmallPercentage(value);
     if (key === "beat_grid_offset_seconds") return formatShortDuration(value);
     if (key === "beat_grid_stability") return `${(value * 100).toFixed(1)}%`;
-    if (key === "energy_level") return `${formatInteger(value)}/10`;
     if (key === "dissonance_score") return value.toFixed(3);
     if (
-      key === "energy_curve_stddev"
-      || key === "spectral_flatness"
+      key === "spectral_flatness"
       || key === "zero_crossing_rate"
     ) {
       return value.toFixed(4);

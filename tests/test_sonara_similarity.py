@@ -30,16 +30,6 @@ def _text_or_none(value: object) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 
-def _int_or_none(value: object) -> int | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    return None
-
-
 def _vector_blob(value: object, *, dim: int) -> bytes:
     raw = value if isinstance(value, (list, tuple)) else ()
     values = [float(item) for item in raw[:dim]]
@@ -52,7 +42,6 @@ def _core_row(
     features: dict[str, object],
 ) -> SonaraRow:
     values = {field.name: None for field in fields(SonaraRow)}
-    energy = _float_or_none(_feature_value(features, "energy"))
     values.update(
         {
             "track_id": target.track_id,
@@ -77,14 +66,11 @@ def _core_row(
             "chord_changes_per_second": _float_or_none(
                 _feature_value(features, "chord_change_rate")
             ),
-            "energy_score": energy,
-            "energy_level": _int_or_none(_feature_value(features, "energy_level")),
-            "danceability_score": _float_or_none(
-                _feature_value(features, "danceability")
+            "aggression_harshness": _float_or_none(
+                _feature_value(features, "aggression_harshness")
             ),
-            "valence_score": _float_or_none(_feature_value(features, "valence")),
-            "acousticness_score": _float_or_none(
-                _feature_value(features, "acousticness")
+            "aggression_tension": _float_or_none(
+                _feature_value(features, "aggression_tension")
             ),
             "dissonance_score": _float_or_none(_feature_value(features, "dissonance")),
             "spectral_centroid_hz": _float_or_none(
@@ -127,33 +113,6 @@ def _core_row(
             "outro_start_seconds": _float_or_none(
                 _feature_value(features, "outro_start_seconds")
             ),
-            "energy_curve_hop_seconds": _float_or_none(
-                _feature_value(features, "energy_curve_hop_seconds")
-            ),
-            "energy_curve_sample_count": _int_or_none(
-                _feature_value(features, "energy_curve_sample_count")
-            ),
-            "energy_curve_min": _float_or_none(
-                _feature_value(features, "energy_curve_min")
-            ),
-            "energy_curve_max": _float_or_none(
-                _feature_value(features, "energy_curve_max")
-            ),
-            "energy_curve_mean": _float_or_none(
-                _feature_value(features, "energy_curve_mean")
-            ),
-            "energy_curve_stddev": _float_or_none(
-                _feature_value(features, "energy_curve_stddev")
-            ),
-            "vocal_probability": _float_or_none(_feature_value(features, "vocalness")),
-            "mood_happy_score": _float_or_none(_feature_value(features, "mood_happy")),
-            "mood_aggressive_score": _float_or_none(
-                _feature_value(features, "mood_aggressive")
-            ),
-            "mood_relaxed_score": _float_or_none(
-                _feature_value(features, "mood_relaxed")
-            ),
-            "mood_sad_score": _float_or_none(_feature_value(features, "mood_sad")),
             "mfcc_mean_blob": _vector_blob(
                 _feature_value(features, "mfcc_mean"), dim=13
             ),
@@ -235,13 +194,9 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         db,
         "seed.wav",
         {
-            "energy": 0.5,
-            "danceability": 0.4,
-            "instrumentalness": 0.1,
-            "mood_happy": 0.9,
-            "mood_aggressive": 0.2,
-            "mood_relaxed": 0.8,
-            "mood_sad": 0.1,
+            "rms_mean": 0.2,
+            "aggression_harshness": 1.2,
+            "aggression_tension": 0.1,
             "true_peak_db": -0.2,
             "replaygain_db": -7.0,
         },
@@ -250,13 +205,9 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         db,
         "same-archival-values.wav",
         {
-            "energy": 0.6,
-            "danceability": 0.5,
-            "instrumentalness": 0.1,
-            "mood_happy": 0.9,
-            "mood_aggressive": 0.2,
-            "mood_relaxed": 0.8,
-            "mood_sad": 0.1,
+            "rms_mean": 0.24,
+            "aggression_harshness": 1.2,
+            "aggression_tension": 0.1,
             "true_peak_db": -0.2,
             "replaygain_db": -7.0,
         },
@@ -265,13 +216,9 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         db,
         "opposite-archival-values.wav",
         {
-            "energy": 0.6,
-            "danceability": 0.5,
-            "instrumentalness": 0.9,
-            "mood_happy": 0.1,
-            "mood_aggressive": 0.9,
-            "mood_relaxed": 0.1,
-            "mood_sad": 0.9,
+            "rms_mean": 0.24,
+            "aggression_harshness": 3.0,
+            "aggression_tension": 0.9,
             "true_peak_db": -8.0,
             "replaygain_db": 3.0,
         },
@@ -354,10 +301,7 @@ def test_sonara_search_excludes_tracks_without_features(
         db,
         "seed.wav",
         {
-            "energy": 0.8,
-            "danceability": 0.8,
-            "valence": 0.2,
-            "acousticness": 0.1,
+            "loudness_lufs": -9.0,
             "camelot_key": "8A",
         },
     )
@@ -365,10 +309,7 @@ def test_sonara_search_excludes_tracks_without_features(
         db,
         "close.wav",
         {
-            "energy": 0.78,
-            "danceability": 0.79,
-            "valence": 0.22,
-            "acousticness": 0.12,
+            "loudness_lufs": -9.2,
             "camelot_key": "1B",
         },
     )
@@ -390,8 +331,6 @@ def test_mixer_can_prioritize_rhythm_texture_over_dynamics(
         {
             "onset_density": 5.0,
             "zero_crossing_rate": 0.05,
-            "danceability": 0.8,
-            "energy": 0.78,
             "rms_mean": 0.2,
             "loudness_lufs": -9.0,
         },
@@ -402,8 +341,6 @@ def test_mixer_can_prioritize_rhythm_texture_over_dynamics(
         {
             "onset_density": 5.1,
             "zero_crossing_rate": 0.052,
-            "danceability": 0.78,
-            "energy": 0.22,
             "rms_mean": 0.06,
             "loudness_lufs": -19.0,
         },
@@ -414,8 +351,6 @@ def test_mixer_can_prioritize_rhythm_texture_over_dynamics(
         {
             "onset_density": 1.2,
             "zero_crossing_rate": 0.18,
-            "danceability": 0.28,
-            "energy": 0.77,
             "rms_mean": 0.19,
             "loudness_lufs": -9.2,
         },
@@ -508,14 +443,13 @@ def test_vector_field_does_not_drown_scalar_mixer_fields(tmp_path: Path) -> None
 def test_modifier_on_group_shared_field_still_biases_direction(
     tmp_path: Path,
 ) -> None:
-    # energy is both a dynamics-group field and the Energy modifier field. The modifier must win the
+    # Loudness is both a dynamics-group field and the Loudness modifier field. The modifier must win the
     # direction instead of being canceled by the group pulling toward the seed.
     db = _library(tmp_path)
     seed = _add_sonara_track(
         db,
         "seed.wav",
         {
-            "energy": 0.5,
             "rms_mean": 0.2,
             "rms_max": 0.5,
             "loudness_lufs": -10.0,
@@ -526,10 +460,9 @@ def test_modifier_on_group_shared_field_still_biases_direction(
         db,
         "higher.wav",
         {
-            "energy": 0.9,
             "rms_mean": 0.2,
             "rms_max": 0.5,
-            "loudness_lufs": -10.0,
+            "loudness_lufs": -6.0,
             "dynamic_range_db": 8.0,
         },
     )
@@ -537,10 +470,9 @@ def test_modifier_on_group_shared_field_still_biases_direction(
         db,
         "lower.wav",
         {
-            "energy": 0.1,
             "rms_mean": 0.2,
             "rms_max": 0.5,
-            "loudness_lufs": -10.0,
+            "loudness_lufs": -14.0,
             "dynamic_range_db": 8.0,
         },
     )
@@ -554,7 +486,7 @@ def test_modifier_on_group_shared_field_still_biases_direction(
             "harmonic": 0.0,
             "tempo": 0.0,
         },
-        modifiers={"energy": 1.0},
+        modifiers={"loudness": 1.0},
         limit=5,
     )
     lower_results = SonaraSimilaritySearch(db).search(
@@ -566,7 +498,7 @@ def test_modifier_on_group_shared_field_still_biases_direction(
             "harmonic": 0.0,
             "tempo": 0.0,
         },
-        modifiers={"energy": -1.0},
+        modifiers={"loudness": -1.0},
         limit=5,
     )
 
@@ -576,11 +508,11 @@ def test_modifier_on_group_shared_field_still_biases_direction(
     assert lower_results[0].score == pytest.approx(0.82142857)
     assert higher_results[0].score_breakdown == {
         "dynamics": 1.0,
-        "modifier_energy": 0.75,
+        "modifier_loudness": 0.75,
     }
     assert lower_results[0].score_breakdown == {
         "dynamics": 1.0,
-        "modifier_energy": 0.75,
+        "modifier_loudness": 0.75,
     }
 
 
@@ -645,7 +577,7 @@ def test_sonara_feature_rows_refresh_after_typed_core_write(tmp_path: Path) -> N
     target = _add_sonara_track(
         db,
         "track.wav",
-        {"energy": 0.2, "danceability": 0.3, "valence": 0.4, "acousticness": 0.5},
+        {"loudness_lufs": -12.0},
     )
     output = db.active_analysis_output("sonara", "core")
     assert output is not None
@@ -658,10 +590,7 @@ def test_sonara_feature_rows_refresh_after_typed_core_write(tmp_path: Path) -> N
                 _core_row(
                     target,
                     {
-                        "energy": 0.9,
-                        "danceability": 0.8,
-                        "valence": 0.7,
-                        "acousticness": 0.1,
+                        "loudness_lufs": -8.0,
                     },
                 ),
             ),
@@ -670,8 +599,8 @@ def test_sonara_feature_rows_refresh_after_typed_core_write(tmp_path: Path) -> N
     assert result.ok, result.error
     refreshed_rows = db.load_sonara_feature_rows(output, targets=(target,))
 
-    assert first_rows[0].values["energy_score"] == 0.2
-    assert refreshed_rows[0].values["energy_score"] == 0.9
+    assert first_rows[0].values["integrated_loudness_lufs"] == -12.0
+    assert refreshed_rows[0].values["integrated_loudness_lufs"] == -8.0
 
 
 def test_sonara_feature_rows_handle_full_library_and_large_selections(
@@ -683,7 +612,7 @@ def test_sonara_feature_rows_handle_full_library_and_large_selections(
         _add_sonara_track(
             db,
             f"track-{index}.wav",
-            {"energy": 0.1 * index},
+            {"rms_mean": 0.1 * index},
         )
         for index in range(6)
     )

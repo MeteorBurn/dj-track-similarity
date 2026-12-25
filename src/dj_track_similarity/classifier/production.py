@@ -40,7 +40,6 @@ class ClassifierScoreRow:
     album: str | None
     bpm: float | None
     musical_key: str | None
-    energy: float | None
     score: float
     label: str
     confidence: float
@@ -303,9 +302,6 @@ def _load_classifier_score_rows(
             track.track_id,
             _FeedbackAggregate(0, 0, 0, None),
         )
-        energy = (
-            detail.sonara_core.energy_score if detail.sonara_core is not None else None
-        )
         score_rows.append(
             ClassifierScoreRow(
                 track_id=track.track_id,
@@ -315,7 +311,6 @@ def _load_classifier_score_rows(
                 album=track.album,
                 bpm=_optional_float(track.tag_bpm),
                 musical_key=track.tag_key,
-                energy=_optional_float(energy),
                 score=_finite_score(score.score),
                 label=score.predicted_class,
                 confidence=_finite_score(score.confidence),
@@ -579,7 +574,6 @@ def _suggestion_payload(
             "album": row.album,
             "bpm": row.bpm,
             "musical_key": row.musical_key,
-            "energy": row.energy,
         },
         "score": row.score,
         "label": row.label,

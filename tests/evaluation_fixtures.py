@@ -55,7 +55,6 @@ class EvaluationRepository:
                 values={
                     "detected_bpm": 120.0,
                     "detected_key_camelot": "8A",
-                    "energy_score": 0.5,
                 },
             )
             for track_id, identity in self.identities.items()

@@ -96,11 +96,6 @@ class SonaraCore:
     predominant_chord: str | None
     chord_changes_per_second: float | None
     key_candidates: tuple[JsonObject, ...]
-    energy_score: float | None
-    energy_level: int | None
-    danceability_score: float | None
-    valence_score: float | None
-    acousticness_score: float | None
     dissonance_score: float | None
     spectral_centroid_hz: float | None
     spectral_bandwidth_hz: float | None
@@ -120,21 +115,8 @@ class SonaraCore:
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    energy_curve_hop_seconds: float | None
-    energy_curve_sample_count: int | None
-    energy_curve_min: float | None
-    energy_curve_max: float | None
-    energy_curve_mean: float | None
-    energy_curve_stddev: float | None
-    vocal_probability: float | None
-    mood_happy_score: float | None
-    mood_aggressive_score: float | None
-    mood_relaxed_score: float | None
-    mood_sad_score: float | None
-    aggression_forcefulness: float | None
     aggression_harshness: float | None
     aggression_tension: float | None
-    aggression_rhythm: float | None
     rms_std: float | None
     rms_delta_mean: float | None
     rms_iqr: float | None
@@ -374,7 +356,6 @@ class ExportTrackRow:
     tag_key: str | None
     sonara_bpm: float | None
     sonara_key: str | None
-    sonara_energy: float | None
 
     @property
     def display_name(self) -> str:

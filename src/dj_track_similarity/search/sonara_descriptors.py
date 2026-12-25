@@ -1,8 +1,7 @@
 """Physical SONARA descriptors of a whole track, grouped into musical facets.
 
 Every value is a SONARA measurement (Core scalars and vectors, Timeline curves)
-or fixed arithmetic over one. The heuristic Perceptual, Mood, Aggression and
-Vocalness outputs are never read.
+or fixed arithmetic over one. The Aggression outputs are never read.
 """
 
 from __future__ import annotations
@@ -12,6 +11,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
+
+
+# A breakdown is this far below the body of the track for at least this long.
+BREAKDOWN_MIN_LU = 6.0
+BREAKDOWN_MIN_SECONDS = 12.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +39,7 @@ class Descriptor:
 # properties a DJ changes on the deck, so they count at a quarter.
 FACETS: tuple[Facet, ...] = (
     Facet("groove", "Groove & rhythm", 1.0, "density and regularity of onsets, and where they fall within the beat"),
-    Facet("dynamics", "Dynamics & development", 1.0, "loudness, range, breaks and the shape of energy across the track"),
+    Facet("dynamics", "Dynamics & development", 1.0, "loudness, range, breaks and section changes"),
     Facet("spectrum", "Spectrum & texture", 1.0, "brightness, noisiness, contrast in 7 bands"),
     Facet("timbre", "Timbre", 1.0, "spectral envelope, MFCC 1–12; c0 (loudness) is excluded"),
     Facet("harmony", "Harmony & mode", 1.0, "mode from chroma and chords, dissonance, harmonic rhythm, profile from the tonic"),
@@ -62,11 +66,7 @@ DESCRIPTORS: tuple[Descriptor, ...] = (
     Descriptor("lufs", "dynamics", "Loudness", "LUFS", "integrated; also depends on mastering"),
     Descriptor("loudness_range", "dynamics", "Loudness range", "LU"),
     Descriptor("dynamic_range", "dynamics", "Dynamic range", "dB"),
-    Descriptor("energy_std", "dynamics", "Energy variation", "σ"),
-    Descriptor("energy_p50", "dynamics", "Energy, median", "0–1", "from the energy curve of the whole track"),
-    Descriptor("energy_span", "dynamics", "Energy span p10–p90", "0–1"),
-    Descriptor("break_depth", "dynamics", "Break depth", "0–1", "p95−p5 of energy smoothed over 8 s"),
-    Descriptor("break_share", "dynamics", "Break share", "share", "time below 75% of peak energy"),
+    Descriptor("break_share", "dynamics", "Break share", "share", "time in stretches of 12 s or more at least 6 LU below the body"),
     Descriptor("segment_rate", "dynamics", "Section changes", "per minute", "SONARA structure segments"),
     Descriptor("centroid", "spectrum", "Brightness (centroid)", "Hz"),
     Descriptor("bandwidth", "spectrum", "Spectral bandwidth", "Hz"),
@@ -98,7 +98,6 @@ _CORE_SCALARS = {
     "lufs": "integrated_loudness_lufs",
     "loudness_range": "loudness_range_lu",
     "dynamic_range": "dynamic_range_db",
-    "energy_std": "energy_curve_stddev",
     "centroid": "spectral_centroid_hz",
     "bandwidth": "spectral_bandwidth_hz",
     "rolloff": "spectral_rolloff_hz",
@@ -126,7 +125,11 @@ def describe(core: Mapping[str, object], timeline: Mapping[str, object] | None) 
     tonal, centre = _tonal(_vector(core.get("chroma_mean_blob"), 12))
     values |= tonal
     if timeline is not None:
-        values |= _timeline(timeline, _number(core.get("analyzed_duration_seconds")))
+        duration = _number(core.get("analyzed_duration_seconds"))
+        values |= _timeline(timeline, duration)
+        breaks = track_breaks(core, timeline)
+        if breaks is not None:
+            values["break_share"] = sum(end - start for start, end in breaks) / duration
     return np.array([values.get(key, math.nan) for key in DESCRIPTOR_KEYS], dtype=np.float64), centre
 
 
@@ -164,11 +167,55 @@ def _tonal(chroma: np.ndarray) -> tuple[dict[str, float], TonalCentre]:
     return values, TonalCentre(PITCH_CLASSES[best[1]], best[2])
 
 
-def smoothed_energy(energy: np.ndarray, hop: float) -> np.ndarray:
-    width = max(1, round(8.0 / hop))
-    if energy.size < width:
-        return energy
-    return np.convolve(energy, np.ones(width) / width, mode="valid")
+@dataclass(frozen=True, slots=True)
+class LoudnessShape:
+    """The smoothed loudness curve, its body level and its breaks as [start, end) samples."""
+
+    loudness: np.ndarray
+    hop_seconds: float
+    body: float
+    breaks: tuple[tuple[int, int], ...]
+
+
+def loudness_shape(curve: object, duration: float, intro_end: float, outro_start: float) -> LoudnessShape:
+    """Find the breaks: long runs well below the level the track holds between intro and outro."""
+
+    loudness = _median_filter(np.asarray(curve, dtype=np.float64))
+    if not duration > 0 or not len(loudness) or not np.isfinite(loudness).all():
+        raise ValueError("timeline has no usable loudness curve")
+    hop = duration / len(loudness)
+    times = (np.arange(len(loudness)) + 0.5) * hop
+    in_body = (times >= intro_end) & (times <= outro_start)
+    if in_body.sum() * hop < 30.0:
+        in_body = np.ones(len(loudness), dtype=bool)
+    body = float(np.percentile(loudness[in_body], 80))
+    quiet = np.concatenate(([False], loudness < body - BREAKDOWN_MIN_LU, [False]))
+    edges = np.flatnonzero(quiet[1:] != quiet[:-1])
+    breaks = tuple(
+        (int(start), int(end))
+        for start, end in zip(edges[::2], edges[1::2], strict=True)
+        if (end - start) * hop >= BREAKDOWN_MIN_SECONDS
+    )
+    return LoudnessShape(loudness, hop, body, breaks)
+
+
+def track_breaks(core: Mapping[str, object], timeline: Mapping[str, object]) -> list[tuple[float, float]] | None:
+    """The breaks in seconds; None when the track has no usable loudness curve."""
+
+    duration = _number(core.get("analyzed_duration_seconds"))
+    intro_end, outro_start = _number(core.get("intro_end_seconds")), _number(core.get("outro_start_seconds"))
+    try:
+        shape = loudness_shape(timeline.get("loudness_curve") or [], duration, intro_end, outro_start)
+    except ValueError:
+        return None
+    return [(start * shape.hop_seconds, end * shape.hop_seconds) for start, end in shape.breaks]
+
+
+def _median_filter(values: np.ndarray, width: int = 5) -> np.ndarray:
+    if len(values) < width:
+        return values
+    padded = np.pad(values, width // 2, mode="edge")
+    return np.median(np.lib.stride_tricks.sliding_window_view(padded, width), axis=1)
 
 
 def _timeline(timeline: Mapping[str, object], duration: float) -> dict[str, float]:
@@ -187,16 +234,6 @@ def _timeline(timeline: Mapping[str, object], duration: float) -> dict[str, floa
         gaps = np.diff(onsets)
         if np.mean(gaps) > 0:
             out["ioi_cv"] = float(np.std(gaps) / np.mean(gaps))
-    energy = np.asarray(timeline.get("energy_curve") or [], dtype=np.float64)
-    hop = float(timeline.get("energy_curve_hop_seconds") or 0.5)  # type: ignore[arg-type]
-    if energy.size >= 32:
-        smooth = smoothed_energy(energy, hop)
-        p95, p05 = np.quantile(smooth, 0.95), np.quantile(smooth, 0.05)
-        out["energy_p50"] = float(np.median(energy))
-        out["energy_span"] = float(np.quantile(energy, 0.9) - np.quantile(energy, 0.1))
-        out["break_depth"] = float(p95 - p05)
-        if p95 > 0:
-            out["break_share"] = float(np.mean(smooth < 0.75 * p95))
     segments = timeline.get("segments") or []
     if segments and duration > 0:
         out["segment_rate"] = len(segments) / duration * 60.0  # type: ignore[arg-type]

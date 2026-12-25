@@ -166,36 +166,15 @@ CREATE TABLE sonara_features (
     outro_start_seconds            REAL    CHECK(outro_start_seconds IS NULL OR outro_start_seconds >= 0),
     leading_silence_seconds        REAL    CHECK(leading_silence_seconds IS NULL OR leading_silence_seconds >= 0),
     trailing_silence_seconds       REAL    CHECK(trailing_silence_seconds IS NULL OR trailing_silence_seconds >= 0),
-    energy_curve_hop_seconds       REAL    CHECK(energy_curve_hop_seconds IS NULL OR energy_curve_hop_seconds >= 0),
-    energy_curve_sample_count      INTEGER CHECK(energy_curve_sample_count IS NULL OR energy_curve_sample_count >= 0),
-    energy_curve_min               REAL    CHECK(energy_curve_min IS NULL OR (energy_curve_min BETWEEN 0 AND 1)),
-    energy_curve_max               REAL    CHECK(energy_curve_max IS NULL OR (energy_curve_max BETWEEN 0 AND 1)),
-    energy_curve_mean              REAL    CHECK(energy_curve_mean IS NULL OR (energy_curve_mean BETWEEN 0 AND 1)),
-    energy_curve_stddev            REAL    CHECK(energy_curve_stddev IS NULL OR energy_curve_stddev >= 0),
     -- Spectral
     spectral_centroid_hz           REAL    CHECK(spectral_centroid_hz IS NULL OR spectral_centroid_hz >= 0),
     spectral_bandwidth_hz          REAL    CHECK(spectral_bandwidth_hz IS NULL OR spectral_bandwidth_hz >= 0),
     spectral_rolloff_hz            REAL    CHECK(spectral_rolloff_hz IS NULL OR spectral_rolloff_hz >= 0),
     spectral_flatness              REAL    CHECK(spectral_flatness IS NULL OR (spectral_flatness BETWEEN 0 AND 1)),
     zero_crossing_rate             REAL    CHECK(zero_crossing_rate IS NULL OR (zero_crossing_rate BETWEEN 0 AND 1)),
-    -- Perceptual
-    energy_level                   INTEGER CHECK(energy_level IS NULL OR (energy_level BETWEEN 1 AND 10)),
-    energy_score                   REAL    CHECK(energy_score IS NULL OR (energy_score BETWEEN 0 AND 1)),
-    danceability_score             REAL    CHECK(danceability_score IS NULL OR (danceability_score BETWEEN 0 AND 1)),
-    valence_score                  REAL    CHECK(valence_score IS NULL OR (valence_score BETWEEN 0 AND 1)),
-    acousticness_score             REAL    CHECK(acousticness_score IS NULL OR (acousticness_score BETWEEN 0 AND 1)),
-    -- Mood
-    mood_happy_score               REAL    CHECK(mood_happy_score IS NULL OR (mood_happy_score BETWEEN 0 AND 1)),
-    mood_aggressive_score          REAL    CHECK(mood_aggressive_score IS NULL OR (mood_aggressive_score BETWEEN 0 AND 1)),
-    mood_relaxed_score             REAL    CHECK(mood_relaxed_score IS NULL OR (mood_relaxed_score BETWEEN 0 AND 1)),
-    mood_sad_score                 REAL    CHECK(mood_sad_score IS NULL OR (mood_sad_score BETWEEN 0 AND 1)),
-    -- Aggression
-    aggression_forcefulness        REAL    CHECK(aggression_forcefulness IS NULL OR (aggression_forcefulness BETWEEN 0 AND 1)),
-    aggression_harshness           REAL    CHECK(aggression_harshness    IS NULL OR (aggression_harshness BETWEEN 0 AND 1)),
-    aggression_tension             REAL    CHECK(aggression_tension      IS NULL OR (aggression_tension BETWEEN 0 AND 1)),
-    aggression_rhythm              REAL    CHECK(aggression_rhythm       IS NULL OR (aggression_rhythm BETWEEN 0 AND 1)),
-    -- Vocalness
-    vocal_probability              REAL    CHECK(vocal_probability IS NULL OR (vocal_probability BETWEEN 0 AND 1)),
+    -- Aggression. Harshness is a sharpness in acum, tension a roughness in asper: no upper limit.
+    aggression_harshness           REAL    CHECK(aggression_harshness    IS NULL OR aggression_harshness >= 0),
+    aggression_tension             REAL    CHECK(aggression_tension      IS NULL OR aggression_tension >= 0),
     -- Timbre (short vectors, float32 little-endian)
     mfcc_mean_blob                 BLOB    NOT NULL CHECK(length(mfcc_mean_blob) = 13*4),
     chroma_mean_blob               BLOB    NOT NULL CHECK(length(chroma_mean_blob) = 12*4),
@@ -263,9 +242,7 @@ CREATE TABLE sonara_features (
     stereo_correlation_p05         REAL    CHECK(stereo_correlation_p05 IS NULL OR (stereo_correlation_p05 BETWEEN -1 AND 1)),
     -- Provenance
     analysis_schema_version        INTEGER NOT NULL CHECK(analysis_schema_version > 0),
-    analyzed_at                    TEXT    NOT NULL,
-    -- Ordering constraint
-    CHECK(energy_curve_min IS NULL OR energy_curve_mean IS NULL OR energy_curve_max IS NULL OR (energy_curve_min <= energy_curve_mean AND energy_curve_mean <= energy_curve_max))
+    analyzed_at                    TEXT    NOT NULL
 );
 """
 
@@ -745,37 +722,15 @@ class SonaraRow:
     outro_start_seconds: Optional[float]
     leading_silence_seconds: Optional[float]
     trailing_silence_seconds: Optional[float]
-    # Energy curve summary
-    energy_curve_hop_seconds: Optional[float]
-    energy_curve_sample_count: Optional[int]
-    energy_curve_min: Optional[float]
-    energy_curve_max: Optional[float]
-    energy_curve_mean: Optional[float]
-    energy_curve_stddev: Optional[float]
     # Spectral
     spectral_centroid_hz: Optional[float]
     spectral_bandwidth_hz: Optional[float]
     spectral_rolloff_hz: Optional[float]
     spectral_flatness: Optional[float]
     zero_crossing_rate: Optional[float]
-    # Perceptual
-    energy_level: Optional[int]
-    energy_score: Optional[float]
-    danceability_score: Optional[float]
-    valence_score: Optional[float]
-    acousticness_score: Optional[float]
-    # Mood
-    mood_happy_score: Optional[float]
-    mood_aggressive_score: Optional[float]
-    mood_relaxed_score: Optional[float]
-    mood_sad_score: Optional[float]
     # Aggression
-    aggression_forcefulness: Optional[float]
     aggression_harshness: Optional[float]
     aggression_tension: Optional[float]
-    aggression_rhythm: Optional[float]
-    # Vocalness
-    vocal_probability: Optional[float]
     # Timbre BLOBs (float32-le, NOT NULL in DB)
     mfcc_mean_blob: bytes  # 13 * 4 = 52 bytes
     chroma_mean_blob: bytes  # 12 * 4 = 48 bytes

@@ -48,9 +48,6 @@ export type SearchHelpText = {
   sonaraMixerDynamics: string;
   sonaraMixerHarmonic: string;
   sonaraMixerTempo: string;
-  sonaraModifierEnergy: string;
-  sonaraModifierValence: string;
-  sonaraModifierAcousticness: string;
   sonaraModifierBrightness: string;
   sonaraModifierRhythmDensity: string;
   sonaraModifierDynamicRange: string;

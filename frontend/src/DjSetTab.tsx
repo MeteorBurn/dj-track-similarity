@@ -35,9 +35,6 @@ const roleChoices: { key: DjSetSeedRole; label: string; title: string }[] = [
 ];
 
 const axisChoices: { key: DjSetDirectionAxis; label: string }[] = [
-  { key: "energy", label: "energy" },
-  { key: "valence", label: "mood" },
-  { key: "acousticness", label: "acousticness" },
   { key: "brightness", label: "brightness" },
   { key: "rhythm_density", label: "rhythm density" },
   { key: "dynamic_range", label: "dynamic range" },

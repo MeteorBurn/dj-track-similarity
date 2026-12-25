@@ -557,8 +557,6 @@ SONARA_TIMELINE_KEYS = frozenset(
         "onsets",
         "chord_events",
         "downbeats",
-        "energy_curve",
-        "energy_curve_hop_seconds",
         "loudness_curve",
         "segments",
         "tempo_curve",
@@ -620,16 +618,10 @@ def _timeline_payload(payload: object) -> dict[str, object]:
     ]
     if len(tempo_curve) != max(len(beats) - 1, 0):
         raise ValueError("timeline.tempo_curve length must equal max(len(beats) - 1, 0)")
-    energy_curve = [
-        sonara_unit_interval(value, f"timeline.energy_curve[{index}]")
-        for index, value in enumerate(_timeline_sequence(payload["energy_curve"], "timeline.energy_curve"))
-    ]
-    if not energy_curve:
-        raise ValueError("timeline.energy_curve must not be empty")
     segments = _timeline_spans(
         payload["segments"],
         "timeline.segments",
-        extra_key="energy",
+        extra_key="strength",
     )
     if not segments:
         raise ValueError("timeline.segments must not be empty")
@@ -642,12 +634,6 @@ def _timeline_payload(payload: object) -> dict[str, object]:
             extra_key="label",
         ),
         "downbeats": downbeats,
-        "energy_curve": energy_curve,
-        "energy_curve_hop_seconds": _timeline_number(
-            payload["energy_curve_hop_seconds"],
-            "timeline.energy_curve_hop_seconds",
-            positive=True,
-        ),
         "loudness_curve": [
             _timeline_number(value, f"timeline.loudness_curve[{index}]")
             for index, value in enumerate(_timeline_sequence(payload["loudness_curve"], "timeline.loudness_curve"))
@@ -706,34 +692,26 @@ def _timeline_spans(
     value: object,
     field_name: str,
     *,
-    extra_key: Literal["energy", "label"],
+    extra_key: Literal["strength", "label"],
 ) -> list[dict[str, object]]:
     spans: list[dict[str, object]] = []
     previous_end = 0.0
     for index, raw in enumerate(_timeline_sequence(value, field_name)):
         name = f"{field_name}[{index}]"
-        # Older SONARA wheels do not report the strength of a segment boundary.
-        optional = {"strength"} if extra_key == "energy" else set()
-        if not isinstance(raw, Mapping) or set(raw) - optional != {"start_sec", "end_sec", extra_key}:
+        if not isinstance(raw, Mapping) or set(raw) != {"start_sec", "end_sec", extra_key}:
             raise ValueError(f"{name} must contain exactly start_sec, end_sec and {extra_key}")
         start = _timeline_number(raw["start_sec"], f"{name}.start_sec")
         end = _timeline_number(raw["end_sec"], f"{name}.end_sec")
         if start < previous_end:
             raise ValueError(f"{field_name} must not overlap and must start at or after 0")
-        if end < start or (extra_key == "energy" and end == start):
+        if end < start or (extra_key == "strength" and end == start):
             raise ValueError(f"{name}.end_sec must follow start_sec")
-        extra = (
-            sonara_unit_interval(raw["energy"], f"{name}.energy")
-            if extra_key == "energy"
-            else _required_text(raw["label"], f"{name}.label")
-        )
-        span: dict[str, object] = {"start_sec": start, "end_sec": end, extra_key: extra}
-        if "strength" in raw:
-            strength = raw["strength"]
-            span["strength"] = (
-                None if strength is None else sonara_unit_interval(strength, f"{name}.strength")
-            )
-        spans.append(span)
+        extra: object = raw[extra_key]
+        if extra_key == "label":
+            extra = _required_text(extra, f"{name}.label")
+        elif extra is not None:
+            extra = sonara_unit_interval(extra, f"{name}.strength")
+        spans.append({"start_sec": start, "end_sec": end, extra_key: extra})
         previous_end = end
     return spans
 

@@ -31,10 +31,6 @@ SONARA_CLASSIFIER_SCALAR_ALIASES = MappingProxyType(
         "loudness_lufs": "integrated_loudness_lufs",
         "spectral_centroid_mean": "spectral_centroid_hz",
         "duration_sec": "analyzed_duration_seconds",
-        "energy": "energy_score",
-        "danceability": "danceability_score",
-        "valence": "valence_score",
-        "acousticness": "acousticness_score",
         "chord_change_rate": "chord_changes_per_second",
         "dissonance": "dissonance_score",
         "spectral_bandwidth_mean": "spectral_bandwidth_hz",
@@ -50,10 +46,6 @@ SONARA_CLASSIFIER_SCALAR_ALIASES = MappingProxyType(
         "grid_stability": "beat_grid_stability",
         "leading_silence_sec": "leading_silence_seconds",
         "trailing_silence_sec": "trailing_silence_seconds",
-        "mood_happy": "mood_happy_score",
-        "mood_aggressive": "mood_aggressive_score",
-        "mood_relaxed": "mood_relaxed_score",
-        "mood_sad": "mood_sad_score",
     }
 )
 _NON_NUMERIC_SONARA_FIELDS = frozenset(

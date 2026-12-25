@@ -24,7 +24,7 @@ import numpy as np
 
 from ..library_models import TrackSummary
 from .sonara_descriptors import (
-    DESCRIPTORS, FACET_KEYS, FACET_OF, FACETS, describe,
+    DESCRIPTORS, FACET_KEYS, FACET_OF, FACETS, describe, track_breaks,
 )
 
 BACKGROUND_SIZE = 6000
@@ -108,13 +108,12 @@ class ClusterMapEvidence:
 @dataclass(frozen=True, slots=True)
 class ClusterMapCurves:
     duration: float | None
-    energy: tuple[float, ...]
-    energy_hop: float
     loudness: tuple[float, ...]
     loudness_hop: float
     tempo_times: tuple[float, ...]
     tempo_values: tuple[float, ...]
-    segments: tuple[tuple[float, float, float], ...]
+    segments: tuple[tuple[float, float], ...]
+    breaks: tuple[tuple[float, float], ...]
     mode_runs: tuple[tuple[float, float, bool], ...]
 
 
@@ -497,9 +496,6 @@ def _curves(core: Mapping[str, object], timeline: Mapping[str, object] | None) -
     if timeline is None:
         return None
     duration = _finite(core.get("analyzed_duration_seconds"))
-    energy = np.asarray(timeline.get("energy_curve") or [], dtype=np.float64)
-    hop = float(timeline.get("energy_curve_hop_seconds") or 0.5)  # type: ignore[arg-type]
-    energy_ds = _downsample(energy)
     loudness = _downsample(np.asarray(timeline.get("loudness_curve") or [], dtype=np.float64))
     # Beat frames are STFT frames of the main SONARA pass (22 050 Hz, hop 512).
     beats = np.asarray(timeline.get("beats") or [], dtype=np.float64) * 512 / 22050
@@ -514,16 +510,15 @@ def _curves(core: Mapping[str, object], timeline: Mapping[str, object] | None) -
             runs.append([float(event["start_sec"]), float(event["end_sec"]), minor])
     return ClusterMapCurves(
         duration=duration,
-        energy=tuple(energy_ds),
-        energy_hop=hop * len(energy) / max(1, len(energy_ds)),
         loudness=tuple(loudness),
         loudness_hop=(duration or 0.0) / max(1, len(loudness)),
         tempo_times=tuple(_downsample(beats[:count])),
         tempo_values=tuple(_downsample(tempo[:count])),
         segments=tuple(
-            (float(s["start_sec"]), float(s["end_sec"]), float(s.get("energy") or 0.0))
+            (float(s["start_sec"]), float(s["end_sec"]))
             for s in timeline.get("segments") or []  # type: ignore[union-attr]
         ),
+        breaks=tuple(track_breaks(core, timeline) or ()),
         mode_runs=tuple((a, b, m) for a, b, m in runs if b - a >= 0.5),
     )
 

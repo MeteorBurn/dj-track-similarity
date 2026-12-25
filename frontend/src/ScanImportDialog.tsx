@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { FolderOpen, X } from "lucide-react";
 
 import { NumberStepper } from "./NumberStepper";
-import { scanFormats, type ScanImportSettings } from "./scanImportSettings";
+import { scanBitDepths, scanFormats, scanSampleRates, type ScanImportSettings } from "./scanImportSettings";
 
 export function ScanImportDialog({
   settings,
@@ -45,17 +45,22 @@ export function ScanImportDialog({
     });
   };
 
-  const formatChip = (format: (typeof scanFormats)[number]) => {
-    const selected = settings.selectedFormats.includes(format.key);
-    return <button
-      key={format.key}
+  const filterChip = (key: string | number, label: string, name: string, selected: boolean, onToggle: () => void) => (
+    <button
+      key={key}
       className={`scan-import-format-chip ${selected ? "selected" : ""}`}
       aria-pressed={selected}
       disabled={disabled}
-      title={`${selected ? "Exclude" : "Include"} ${format.label}`}
-      onClick={() => toggleFormat(format.key)}
+      title={`${selected ? "Exclude" : "Include"} ${name}`}
+      onClick={onToggle}
       type="button"
-    >{format.label}</button>;
+    >{label}</button>
+  );
+
+  // The last selected value stays on: an empty filter would load nothing.
+  const toggleOption = (field: "selectedBitDepths" | "selectedSampleRates", options: readonly number[], option: number) => {
+    const next = options.filter((value) => settings[field].includes(value) !== (value === option));
+    if (next.length) onSettingsChange({ ...settings, [field]: next });
   };
 
   const selectedFormatCount = settings.selectedFormats.length;
@@ -66,7 +71,7 @@ export function ScanImportDialog({
         <header className="dialog-title scan-import-title">
           <div className="scan-import-title-copy">
             <h2 id="scan-import-title">Track import settings</h2>
-            <span>The folder, formats and duration of the tracks that enter the database.</span>
+            <span>The folder, formats, quality and duration of the tracks that enter the database.</span>
           </div>
           <button className="icon-button scan-import-close-button" title="Close" aria-label="Close" disabled={disabled} onClick={onClose} type="button"><X size={16} /></button>
         </header>
@@ -93,7 +98,45 @@ export function ScanImportDialog({
             </div>
             <div className="settings-row-controls">
               <div className="scan-import-formats" role="group" aria-label="File formats">
-                {scanFormats.map(formatChip)}
+                {scanFormats.map((format) => filterChip(
+                  format.key,
+                  format.label,
+                  format.label,
+                  settings.selectedFormats.includes(format.key),
+                  () => toggleFormat(format.key),
+                ))}
+              </div>
+            </div>
+          </section>
+          <section className="settings-row" aria-labelledby="scan-quality-title">
+            <div className="settings-row-text">
+              <h3 className="settings-row-title" id="scan-quality-title">Audio quality</h3>
+              <p className="settings-row-description">Choose the bit depths and sample rates to load into the database. Lossy files such as MP3 have no bit depth, so only the sample rate applies to them.</p>
+            </div>
+            <div className="settings-row-controls scan-import-quality">
+              <div className="scan-import-quality-group" role="group" aria-labelledby="scan-bit-depth-label">
+                <span id="scan-bit-depth-label">Bit depth</span>
+                <div className="scan-import-bit-depths">
+                  {scanBitDepths.map((depth) => filterChip(
+                    depth,
+                    String(depth),
+                    `${depth}-bit`,
+                    settings.selectedBitDepths.includes(depth),
+                    () => toggleOption("selectedBitDepths", scanBitDepths, depth),
+                  ))}
+                </div>
+              </div>
+              <div className="scan-import-quality-group" role="group" aria-labelledby="scan-sample-rate-label">
+                <span id="scan-sample-rate-label">Sample rate, kHz</span>
+                <div className="scan-import-sample-rates">
+                  {scanSampleRates.map((rate) => filterChip(
+                    rate,
+                    String(rate / 1000),
+                    `${rate / 1000} kHz`,
+                    settings.selectedSampleRates.includes(rate),
+                    () => toggleOption("selectedSampleRates", scanSampleRates, rate),
+                  ))}
+                </div>
               </div>
             </div>
           </section>

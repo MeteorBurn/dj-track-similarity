@@ -1,6 +1,8 @@
 export type ScanImportSettings = {
   root: string;
   selectedFormats: string[];
+  selectedBitDepths: number[];
+  selectedSampleRates: number[];
   minDurationSeconds: string;
   maxDurationSeconds: string;
   workers: number;
@@ -28,10 +30,15 @@ export const scanFormats = [
   { key: "wv", label: "WavPack", extensions: [".wv"] },
 ] as const;
 
+export const scanBitDepths: readonly number[] = [16, 24, 32];
+export const scanSampleRates: readonly number[] = [44100, 48000, 88200, 96000, 176400, 192000];
+
 export function defaultScanImportSettings(): ScanImportSettings {
   return {
     root: "",
     selectedFormats: scanFormats.map((format) => format.key),
+    selectedBitDepths: [...scanBitDepths],
+    selectedSampleRates: [...scanSampleRates],
     minDurationSeconds: "120",
     maxDurationSeconds: "1200",
     workers: 8,
@@ -50,6 +57,12 @@ export function scanExtensionsFor(selectedFormats: readonly string[]): string[] 
   return scanFormats
     .filter((format) => selectedFormats.includes(format.key))
     .flatMap((format) => format.extensions);
+}
+
+// With every option selected there is no filter, so files with a rarer value
+// still load.
+export function scanFilterFor(selected: readonly number[], options: readonly number[]): number[] | undefined {
+  return selected.length === options.length ? undefined : [...selected];
 }
 
 // The source folder is a deliberate per-session choice, the same rule the
@@ -71,6 +84,8 @@ export function loadScanImportSettings(
     return {
       root: "",
       selectedFormats: storedFormats.length ? storedFormats : scanFormats.map((format) => format.key),
+      selectedBitDepths: storedOptions(parsed.selectedBitDepths, scanBitDepths),
+      selectedSampleRates: storedOptions(parsed.selectedSampleRates, scanSampleRates),
       minDurationSeconds: typeof parsed.minDurationSeconds === "string" ? parsed.minDurationSeconds : "120",
       maxDurationSeconds: typeof parsed.maxDurationSeconds === "string" ? parsed.maxDurationSeconds : "1200",
       workers: boundedInteger(parsed.workers, 1, 64, 8),
@@ -98,6 +113,11 @@ function browserLocalStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+function storedOptions(value: unknown, options: readonly number[]): number[] {
+  const stored = Array.isArray(value) ? options.filter((option) => value.includes(option)) : [];
+  return stored.length ? stored : [...options];
 }
 
 function boundedInteger(value: unknown, minimum: number, maximum: number, fallback: number) {

@@ -123,6 +123,7 @@ class PreparedScanResult:
     error_message: str | None = None
     note: str | None = None
     """Reader note for the coordinator to log; set even when the file was skipped."""
+    skip_reason: str | None = None
 
 
 def _resolved_directory(root: str | Path) -> Path:
@@ -222,7 +223,7 @@ def prepare_audio_file(
             tags=FileTags(),
         )
 
-    prepared, note = _prepare_audio_file_metadata_with_note(
+    prepared, note, _ = _prepare_audio_file_metadata_with_note(
         audio_path,
         initial_stat=initial_stat,
         min_duration_seconds=min_duration_seconds,
@@ -241,16 +242,20 @@ def prepare_audio_path_group(
     *,
     min_duration_seconds: int | None = None,
     max_duration_seconds: int | None = None,
+    bit_depths: Collection[int] | None = None,
+    sample_rates_hz: Collection[int] | None = None,
 ) -> list[PreparedScanResult]:
     """Read metadata for raw path strings without opening the library database."""
 
     results: list[PreparedScanResult] = []
     for path in paths:
         try:
-            prepared, note = _prepare_audio_file_metadata_with_note(
+            prepared, note, skip_reason = _prepare_audio_file_metadata_with_note(
                 Path(path).expanduser().resolve(strict=False),
                 min_duration_seconds=min_duration_seconds,
                 max_duration_seconds=max_duration_seconds,
+                bit_depths=bit_depths,
+                sample_rates_hz=sample_rates_hz,
             )
         except Exception as error:
             results.append(
@@ -260,7 +265,14 @@ def prepare_audio_path_group(
                 )
             )
             continue
-        results.append(PreparedScanResult(path=path, prepared=prepared, note=note))
+        results.append(
+            PreparedScanResult(
+                path=path,
+                prepared=prepared,
+                note=note,
+                skip_reason=skip_reason,
+            )
+        )
     return results
 
 
@@ -270,12 +282,14 @@ def _prepare_audio_file_metadata_with_note(
     initial_stat: os.stat_result | None = None,
     min_duration_seconds: int | None = None,
     max_duration_seconds: int | None = None,
+    bit_depths: Collection[int] | None = None,
+    sample_rates_hz: Collection[int] | None = None,
     claim_scan_slot: Callable[[], bool] | None = None,
-) -> tuple[PreparedScan | None, str | None]:
-    """Prepare one file and return the reader note separately.
+) -> tuple[PreparedScan | None, str | None, str | None]:
+    """Prepare one file and return the reader note and skip reason separately.
 
-    The note survives a duration-filter skip on purpose: a file no reader could
-    open has no duration either, and the coordinator should still say why.
+    The note survives a filter skip on purpose: a file no reader could open has
+    no duration either, and the coordinator should still say why.
     """
 
     initial_stat = initial_stat or audio_path.stat()
@@ -284,6 +298,17 @@ def _prepare_audio_file_metadata_with_note(
         initial_stat=initial_stat,
     )
     note = _string_or_none(metadata.pop(READER_NOTE_KEY, None))
+    # Lossy streams have no bit depth, so only a known value can fail the filter.
+    bit_depth = metadata.get("bit_depth")
+    if bit_depths is not None and bit_depth is not None and bit_depth not in bit_depths:
+        return None, note, "bit depth filter"
+    if sample_rates_hz is not None:
+        sample_rate = metadata.get("sample_rate_hz")
+        if sample_rate is None and metadata.get("audio_format") == "Opus":
+            # mutagen reports no rate for Opus, which always decodes at 48 kHz.
+            sample_rate = 48_000
+        if sample_rate not in sample_rates_hz:
+            return None, note, "sample rate filter"
     duration_filter_active = (
         min_duration_seconds is not None
         or max_duration_seconds is not None
@@ -299,9 +324,9 @@ def _prepare_audio_file_metadata_with_note(
         ) or (
             max_duration_seconds is not None and duration > max_duration_seconds
         ):
-            return None, note
+            return None, note, "duration filter"
     if claim_scan_slot is not None and not claim_scan_slot():
-        return None, note
+        return None, note, "scan limit"
     prepared = PreparedScan(
         file=scanned_file_from_metadata(
             audio_path,
@@ -311,7 +336,7 @@ def _prepare_audio_file_metadata_with_note(
         ),
         tags=file_tags_from_metadata(audio_path, metadata),
     )
-    return prepared, note
+    return prepared, note, None
 
 
 def read_audio_metadata_stable(

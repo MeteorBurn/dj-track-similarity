@@ -1462,6 +1462,36 @@ h2 {
   color: var(--accent-hover);
 }
 
+/* Bit depth and sample rate share one line; the column ratio keeps all nine
+   chips the same width. */
+.scan-import-quality {
+  gap: 12px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.scan-import-quality-group {
+  align-content: start;
+  display: grid;
+  gap: 5px;
+}
+
+.scan-import-quality-group > span {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+:is(.scan-import-bit-depths, .scan-import-sample-rates) {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scan-import-sample-rates {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .scan-import-settings {
   display: grid;
   gap: 10px;
@@ -1476,6 +1506,14 @@ h2 {
 @media (max-width: 620px) {
   .scan-import-formats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .scan-import-quality {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scan-import-sample-rates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

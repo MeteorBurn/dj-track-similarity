@@ -79,6 +79,8 @@ class ScanRequest(BaseModel):
     extensions: set[str] = Field(default_factory=lambda: set(SUPPORTED_AUDIO_EXTENSIONS))
     min_duration_seconds: int | None = Field(default=None, ge=1)
     max_duration_seconds: int | None = Field(default=None, ge=1)
+    bit_depths: set[int] | None = Field(default=None, min_length=1)
+    sample_rates_hz: set[int] | None = Field(default=None, min_length=1)
 
     @field_validator("extensions")
     @classmethod

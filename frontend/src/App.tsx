@@ -69,7 +69,10 @@ import {
   boundScanDuration,
   loadScanImportSettings,
   saveScanImportSettings,
+  scanBitDepths,
   scanExtensionsFor,
+  scanFilterFor,
+  scanSampleRates,
   type ScanImportSettings,
 } from "./scanImportSettings";
 import {
@@ -850,6 +853,8 @@ export function App() {
         extensions: scanExtensionsFor(scanImportSettings.selectedFormats),
         min_duration_seconds: boundScanDuration(scanImportSettings.minDurationSeconds),
         max_duration_seconds: boundScanDuration(scanImportSettings.maxDurationSeconds),
+        bit_depths: scanFilterFor(scanImportSettings.selectedBitDepths, scanBitDepths),
+        sample_rates_hz: scanFilterFor(scanImportSettings.selectedSampleRates, scanSampleRates),
       });
       return;
     }

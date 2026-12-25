@@ -236,7 +236,7 @@ def test_scan_accepts_existing_directory_without_persisting_request_state(
     assert client.get("/api/database/current").json() == before
 
 
-def test_scan_forwards_format_and_duration_filters_to_job_manager(
+def test_scan_forwards_filters_to_job_manager(
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -265,6 +265,8 @@ def test_scan_forwards_format_and_duration_filters_to_job_manager(
             "extensions": [".mp3", ".flac"],
             "min_duration_seconds": 120,
             "max_duration_seconds": 1200,
+            "bit_depths": [16, 24],
+            "sample_rates_hz": [44100, 48000],
         },
     )
 
@@ -276,6 +278,8 @@ def test_scan_forwards_format_and_duration_filters_to_job_manager(
         "extensions": {".mp3", ".flac"},
         "min_duration_seconds": 120,
         "max_duration_seconds": 1200,
+        "bit_depths": {16, 24},
+        "sample_rates_hz": {44_100, 48_000},
     }
 
 

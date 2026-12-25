@@ -586,6 +586,8 @@ export type ScanRequest = {
   extensions: string[];
   min_duration_seconds?: number;
   max_duration_seconds?: number;
+  bit_depths?: number[];
+  sample_rates_hz?: number[];
 };
 
 export type AnalysisJobStatus = {

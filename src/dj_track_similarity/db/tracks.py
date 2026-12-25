@@ -153,11 +153,19 @@ def _track_id_for_path(
     if exact is not None:
         return int(exact[0])
 
+    # Runs for every newly scanned track. Paths that differ only in case have
+    # the same length, so SQLite drops the rest before Python compares keys.
     identity_key = ordinal_path_key(display_path)
     matches = [
         int(row[0])
         for row in connection.execute(
-            "SELECT track_id, file_path FROM tracks ORDER BY track_id"
+            """
+            SELECT track_id, file_path
+            FROM tracks
+            WHERE length(file_path) = length(?)
+            ORDER BY track_id
+            """,
+            (display_path,),
         )
         if ordinal_path_key(str(row[1])) == identity_key
     ]

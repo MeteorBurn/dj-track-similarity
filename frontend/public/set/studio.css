@@ -38,7 +38,7 @@ body { color: var(--text); }
 
 .sb-shell { display: grid; grid-template: auto auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
 body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-height: 650px; }
-.sb-workspace { display: grid; grid-template-columns: minmax(360px, 3fr) minmax(464px, 4fr) minmax(360px, 3fr); gap: 12px; min-height: 0; padding: 0 12px; }
+.sb-workspace { display: grid; grid-template-columns: minmax(336px, 28fr) minmax(464px, 42fr) minmax(360px, 30fr); gap: 12px; min-height: 0; padding: 0 12px; }
 .sb-workspace > .panel { padding: 12px 14px; }
 .sb-hero { margin: 12px; padding: 8px 14px 10px; }
 .sb-hero-head { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }

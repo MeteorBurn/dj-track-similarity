@@ -218,8 +218,8 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
   {
     title: "Harshness & tension",
     features: [
-      feature("aggression_harshness", "Harshness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value. No upper limit."),
-      feature("aggression_tension", "Tension", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling. No upper limit."),
+      feature("aggression_harshness", "Harshness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value."),
+      feature("aggression_tension", "Tension", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling."),
     ],
   },
 ];

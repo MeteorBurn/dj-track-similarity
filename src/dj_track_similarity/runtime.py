@@ -81,7 +81,7 @@ def recommended_torch_index(info: TorchRuntimeInfo) -> str | None:
     cuda_version = info.nvidia_smi_cuda or info.torch_cuda_build or ""
     major, minor = _parse_cuda_version(cuda_version)
     if major >= 13:
-        return "https://download.pytorch.org/whl/cu130"
+        return "https://download.pytorch.org/whl/cu132"
     if major == 12 and minor >= 8:
         return "https://download.pytorch.org/whl/cu128"
     if major == 12 and minor >= 6:

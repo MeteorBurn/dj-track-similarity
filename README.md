@@ -63,7 +63,7 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 > **🪟 Windows x64 and 64-bit PowerShell 7 are required for the supplied installer.** The dependency sources and launchers are configured for this platform. Linux and macOS need adaptation. Codex or Claude Code can help review the project and select compatible packages and launch methods for your system.
 
 > [!WARNING]
-> **🎮 GPU analysis needs a compatible NVIDIA GPU and driver.** The selected PyTorch binaries include the **CUDA 13.0 runtime**, so you do not need to install a separate CUDA Toolkit or cuDNN. The installer checks CUDA availability but does not install a graphics driver. See the [NVIDIA CUDA guide for Windows](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-installation-guide-microsoft-windows/index.html), [driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html), and [PyTorch binary guidance](https://discuss.pytorch.org/t/should-i-install-the-extra-cudatoolkit-and-cudnn/194528). CPU inference is available. CUDA is recommended for full-library ML analysis.
+> **🎮 GPU analysis needs a compatible NVIDIA GPU and driver.** The selected PyTorch binaries include the **CUDA 13.2 runtime**, so you do not need to install a separate CUDA Toolkit or cuDNN. The installer checks CUDA availability but does not install a graphics driver. See the [NVIDIA CUDA guide for Windows](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-installation-guide-microsoft-windows/index.html), [driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html), and [PyTorch binary guidance](https://discuss.pytorch.org/t/should-i-install-the-extra-cudatoolkit-and-cudnn/194528). CPU inference is available. CUDA is recommended for full-library ML analysis.
 > Have an internet connection and enough free space for **about 11.1 GB of model assets**, plus the Python environment, tools, download caches, and your library database.
 
 > [!TIP]
@@ -101,17 +101,17 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 **🔥 PyTorch and ML runtime**
 
-- **[PyTorch](https://pytorch.org/get-started/previous-versions/) 2.11.0+cu130** - ML inference with CUDA 13.0 binaries.
-- **TorchAudio 2.11.0+cu130** - Audio utilities for ML inference.
-- **TorchVision 0.26.0+cu130** - Vision utilities for ML dependencies.
-- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 0.17.0+cu130** - Audio decoding for ML.
+- **[PyTorch](https://pytorch.org/get-started/previous-versions/) 2.15.0+cu132** - ML inference with CUDA 13.2 binaries.
+- **TorchAudio 2.11.1+cu132** - Audio utilities for ML inference.
+- **TorchVision 0.29.2+cu132** - Vision utilities for ML dependencies.
+- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 1.0.0+cu132** - Audio decoding for ML.
 - **Transformers 5.13.0** - Model loading and inference.
 - **Hugging Face Hub 1.22.0** - Model asset handling.
 
 **🔊 Audio**
 
-- **[FFmpeg](https://ffmpeg.org/) 8.1.3 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
-- **[PyAV](https://pyav.org/) 19.0.2** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
+- **[FFmpeg](https://ffmpeg.org/) 9.1 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
+- **[PyAV](https://pyav.org/) 19.1.0** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
 - **Mutagen 1.48.1** - Audio tags.
 
 **🧮 Numerical and classifier utilities**

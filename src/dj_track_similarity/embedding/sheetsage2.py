@@ -68,7 +68,7 @@ class SheetSage2Adapter:
     def runtime_parameters(self) -> dict[str, object]:
         return {
             "sample_rate_hz": self.target_rate, "window_seconds": 300.0, "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.17",
+            "decoder": "shared-torchcodec-1.0",
             "processor_normalization": "none-preserve-waveform-amplitude",
             "frame_heads": ["beats", "bars", "sections", "melody", "keys-with-modes"],
             "embedding_layers": list(range(1, 25)), "default_layer": 24,

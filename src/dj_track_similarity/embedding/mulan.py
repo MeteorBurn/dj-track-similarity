@@ -99,7 +99,7 @@ class MuqMulanEmbeddingAdapter:
             "pooling": self.pooling,
             "dtype": self.dtype,
             "channel_downmix": "arithmetic-mean",
-            "decoder": "shared-torchcodec-0.17",
+            "decoder": "shared-torchcodec-1.0",
             "resampler": "torchaudio",
             "clip_selection": "upstream-consecutive-nonoverlapping",
             "tail_padding": "upstream-append-track-start-once",

@@ -148,13 +148,13 @@ import torch
 import torchaudio
 import torchvision
 import torchcodec
-for package, expected in (("sonara", "0.3.8.dev1"), ("torch", "2.11.0+cu130"), ("torchaudio", "2.11.0+cu130"), ("torchvision", "0.26.0+cu130"), ("torchcodec", "0.17.0+cu130")):
+for package, expected in (("sonara", "0.3.8.dev1"), ("torch", "2.15.0+cu132"), ("torchaudio", "2.11.1+cu132"), ("torchvision", "0.29.2+cu132"), ("torchcodec", "1.0.0+cu132")):
     actual = version(package)
     if actual != expected:
         raise RuntimeError(f"{package}: expected {expected}, found {actual}")
     print(f"{package}: {actual}")
-if torch.version.cuda != "13.0":
-    raise RuntimeError(f"Expected PyTorch CUDA 13.0, found {torch.version.cuda}")
+if torch.version.cuda != "13.2":
+    raise RuntimeError(f"Expected PyTorch CUDA 13.2, found {torch.version.cuda}")
 print(f"scikit-learn: {sklearn.__version__}")
 print(f"PyTorch CUDA: {torch.version.cuda}; GPU available: {torch.cuda.is_available()}")
 if not torch.cuda.is_available():

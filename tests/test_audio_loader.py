@@ -129,7 +129,7 @@ def test_load_decoded_audio_preserves_native_sample_rate(monkeypatch, tmp_path: 
     assert result.path == str(audio_path)
     assert result.sample_rate == 44_100
     assert torch.equal(result.audio, torch.zeros(4, dtype=torch.float32))
-    assert result.detail == "torchcodec 0.17 decode (arithmetic channel mean)"
+    assert result.detail == "torchcodec 1.0 decode (arithmetic channel mean)"
 
 
 def test_load_decoded_audio_does_not_bypass_torchcodec_failure(

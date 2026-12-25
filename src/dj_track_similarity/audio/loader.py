@@ -86,7 +86,7 @@ def _load_with_torchcodec(path: Path) -> tuple[Tensor, int, str]:
     return (
         audio,
         sample_rate,
-        "torchcodec 0.17 decode (arithmetic channel mean)",
+        "torchcodec 1.0 decode (arithmetic channel mean)",
     )
 
 

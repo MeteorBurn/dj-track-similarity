@@ -1,6 +1,6 @@
-# FFmpeg 8.1.3 — Windows x64 audio shared build
+# FFmpeg 9.1 — Windows x64 audio shared build
 
-Built from the signed FFmpeg 8.1.3 source release for DJ Track Similarity.
+Built from the signed FFmpeg 9.1 source release for DJ Track Similarity.
 `bin/` contains exactly seven DLLs. There are no executable programs, video
 encoders/decoders, capture devices, or network protocols. Containers such as
 MP4 and Matroska remain available for their audio streams.
@@ -10,12 +10,12 @@ TTA, WMA/APE decoding and other native audio decoders. LAME, Opus, Vorbis,
 Ogg and SoXR are statically linked into the FFmpeg DLLs. `loudnorm`, `ebur128`,
 `aresample` with SoXR and the native audio filter set are included.
 
-`swscale-9.dll` and the device-free `avdevice-62.dll` retain the API/ABI needed
+`swscale-10.dll` and the device-free `avdevice-63.dll` retain the API/ABI needed
 by PyAV and TorchCodec. Their presence does not enable video codecs or devices.
 
 ## Python integration
 
-`../wheels/av-19.0.2-1audio-cp312-abi3-win_amd64.whl` is a custom PyAV 19.0.2
+`../wheels/av-19.1.0-1audio-cp312-abi3-win_amd64.whl` is a custom PyAV 19.1.0
 wheel (CPython 3.12+ limited API, x64) built against these DLLs. Unlike the stock
 PyAV wheel, it does not bundle or rename FFmpeg DLLs and has no console entry
 point. Keep the DLL directory registered with `os.add_dll_directory()` before
@@ -27,8 +27,9 @@ candidates. TorchCodec uses these DLLs without rebuilding.
 ## Build provenance
 
 `build-info.json` lists versions, toolchain, original URLs and SHA-256 hashes.
-The DLLs carry their configure line (`avutil_configuration()`); the 8.1.3 build
-reuses the 8.1.1 line unchanged apart from machine paths. FFmpeg source is
+The DLLs carry their configure line (`avutil_configuration()`); the 9.1 build
+starts from the 8.1.x line, drops the `sonic` decoder FFmpeg 9 removed and adds
+`pcm_dvda`, `adpcm_ima_citrix` and `adpcm_rhetorex`. FFmpeg source is
 unmodified. The static audio dependencies and FFmpeg are built in an MSYS2
 MINGW64 shell; FFmpeg's own build produces the headers and both GNU `.dll.a`
 and MSVC `.lib` import libraries (the latter in `bin/`).

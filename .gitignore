@@ -6,6 +6,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 build/
+!/libs/ffmpeg/build/
 dist/
 .venv/
 venv/

@@ -330,7 +330,8 @@ def _pyav_decode(
             codec_lossless = (
                 bool(codec.lossless) if codec.lossless != codec.lossy else None
             )
-            bit_rate = stream.bit_rate if stream.bit_rate and stream.bit_rate > 0 else None
+            declared_bit_rate = stream.codec_context.bit_rate
+            bit_rate = declared_bit_rate if declared_bit_rate and declared_bit_rate > 0 else None
             rate = stream.codec_context.sample_rate
             resampler = av.AudioResampler(format="fltp")
             origin = (

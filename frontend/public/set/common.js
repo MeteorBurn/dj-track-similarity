@@ -11,10 +11,56 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 document.documentElement.dataset.theme = store.get("dj-track-similarity-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 function toggleTheme() { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("dj-track-similarity-theme", t); document.dispatchEvent(new Event("themechange")); }
 const PAGES = [["index.html", "Set"], ["design.html", "Design system"], ["fields.html", "SONARA fields"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]];
-function pageNav() { const here = location.pathname.split("/").pop() || "index.html"; return `<nav aria-label="SET pages">${PAGES.map(([h, n]) => `<a href="${h}" ${h === here ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`; }
-/* Начало шапки одинаково на всех страницах, поэтому ссылки не прыгают при переходе. */
-const pageBar = (extra) => `<div class="mockbar-head"><b>DJ set builder</b>${pageNav()}</div><div class="mockbar-extra">${extra}</div>`;
-function docHeader() { if (parent !== window) { $("#mockbar").innerHTML = pageBar(""); return; } $("#mockbar").innerHTML = pageBar(`<button type="button" class="icon-button sb-small" id="theme" title="Switch theme" aria-label="Switch theme">${icon("moon")}</button>`); $("#theme").onclick = toggleTheme; }
+function pageBar(extra = "") {
+  const here = location.pathname.split("/").pop() || "index.html";
+  $("#mockbar").innerHTML = `<a class="sb-brand" href="index.html">${icon("audio-lines")}DJ set builder</a>
+    <nav aria-label="SET pages">${PAGES.map(([h, n]) => `<a href="${h}" ${h === here ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
+    <select id="page-picker" aria-label="SET pages">${PAGES.map(([h, n]) => `<option value="${h}" ${h === here ? "selected" : ""}>${n}</option>`).join("")}</select>
+    <div class="mockbar-extra">${extra}</div>
+    ${Host.embedded ? "" : `<button type="button" class="icon-button sb-small" id="theme" title="Switch theme" aria-label="Switch theme">${icon("moon")}${icon("sun")}</button>`}`;
+  if (!Host.embedded) $("#theme").onclick = toggleTheme;
+  $("#page-picker").onchange = (e) => { location.href = e.target.value; };
+}
+
+function docHeader() {
+  pageBar();
+  const markIcon = $(".doc-intro [data-icon]");
+  markIcon.innerHTML = icon(markIcon.dataset.icon);
+  const toc = $(".toc"), links = $$("a", toc);
+  const picker = document.createElement("select");
+  picker.setAttribute("aria-label", "Перейти к разделу");
+  picker.add(new Option("Разделы страницы", ""));
+  for (const link of links) picker.add(new Option(link.textContent, link.hash));
+  picker.onchange = () => { location.hash = picker.value; };
+  toc.append(picker);
+  let active;
+  const mark = () => {
+    const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    const next = links.findLast((link) => {
+      const section = document.getElementById(link.hash.slice(1));
+      return section?.getClientRects().length && (end || section.getBoundingClientRect().top <= 160);
+    });
+    if (next === active) return;
+    active?.removeAttribute("aria-current");
+    next?.setAttribute("aria-current", "location");
+    picker.value = next?.hash || "";
+    active = next;
+  };
+  addEventListener("scroll", mark, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+}
+
+// На узком экране каждая строка читается как список пар «заголовок — значение».
+function labelTables() {
+  for (const table of $$(".doc table")) {
+    const labels = $$("thead th", table).map((h) => h.textContent);
+    for (const row of $$("tbody tr", table)) {
+      [...row.cells].forEach((td, i) => { if (i) td.dataset.label = labels[i]; });
+    }
+  }
+}
+document.addEventListener("DOMContentLoaded", labelTables);
 
 // Тему меняет приложение, страница внутри него подхватывает.
 addEventListener("storage", (e) => { if (e.key === "dj-track-similarity-theme" && e.newValue) { document.documentElement.dataset.theme = e.newValue; document.dispatchEvent(new Event("themechange")); } });
@@ -68,7 +114,12 @@ const Player = {
     if (playing) this.play(); else this.sync();
   },
   sync() {
-    for (const b of $$("[data-clip]")) { const on = b.dataset.clip === this.clip && !this.audio.paused; b.setAttribute("aria-pressed", on); const s = b.querySelector("svg"); if (s) s.innerHTML = window.ICONS[on ? "pause" : "play"]; }
+    for (const b of $$("[data-clip]")) {
+      const on = b.dataset.clip === this.clip && !this.audio.paused;
+      b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", `${on ? "Pause" : "Play"}: ${b.dataset.name}`);
+      const s = b.querySelector("svg"); if (s) s.innerHTML = window.ICONS[on ? "pause" : "play"];
+    }
     document.dispatchEvent(new Event("playersync"));
   },
 };

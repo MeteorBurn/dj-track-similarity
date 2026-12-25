@@ -7,7 +7,13 @@ const F = {
 };
 const q = (k, p) => { const a = db.sorted[k]; return a[Math.round(p * (a.length - 1))]; };
 const TEXT = { conf: "не читаем", key: "1A … 12A, 1B … 12B", kn: "слово", kc: "0 … 1, список", pc: "слово", cc: "1,2 … <b>1,7</b> … 2,0 в с", ds: "0,013 … <b>0,019</b> … 0,030" };
-const scaleText = (k) => k in TEXT ? TEXT[k] : k in F ? `${F[k][1](q(k, 0.05))} … <b>${F[k][1](q(k, 0.5))}</b> … ${F[k][1](q(k, 0.95))} ${F[k][0]}` : "по времени";
+function scaleText(k) {
+  if (k in TEXT) return TEXT[k];
+  if (!(k in F)) return "по времени";
+  if (!db.sorted[k].length) return "—";
+  const [unit, format] = F[k];
+  return `${format(q(k, 0.05))} … <b>${format(q(k, 0.5))}</b> … ${format(q(k, 0.95))} ${unit}`;
+}
 // [ключ, поле, на слух, роль, влияет, пусто / слабый темп]
 // заголовок блока и что слышно на низком, среднем и высоком
 const LISTEN = {
@@ -98,8 +104,9 @@ async function pick(k, used) {
       await Library.curves(list.map((t) => t.id));
       list.sort((a, b) => leap(a) - leap(b));
     }
-    const { id } = list[Math.floor((list.length - 1) * [0, 0.5, 0.82][i])];
-    used.add(id); ids.push(id);
+    const track = list[Math.floor((list.length - 1) * [0, 0.5, 0.82][i])];
+    if (track && !used.has(track.id) && track.pct[k] != null) { used.add(track.id); ids.push(track.id); }
+    else ids.push(null);
   }
   return ids;
 }
@@ -123,29 +130,69 @@ const row = (k, id, i, label) => {
   return `<div class="trk" data-row="${clip}">${playButton(clip, r.name, HALVES.has(k) ? (k === "lra" ? "10 с тихо, 10 с громко" : "10 с стерео, 10 с моно") : `${LISTEN[k][0]}: ${names[i].toLowerCase()}`)}${label}<span title="${name}">${name}</span><div class="bar" title="${r.pct[k]} из 100"><i style="left:${r.pct[k]}%"></i></div><b>${F[k][1](r[k])} ${F[k][0]}</b></div>`;
 };
 /* levels: по списку треков на низкое, среднее и высокое. Виден первый, остальные раскрывает кнопка. */
-const listen = (k, levels) => `<div class="demo"><h3 style="margin-top:0">${LISTEN[k][0]}</h3><p>${LISTEN[k][1]}</p>${levels.map(([first, ...rest], i) => {
+const listen = (k, levels) => `<div class="demo" data-listen="${k}"><h3>${icon("headphones")}${LISTEN[k][0]}</h3><p>${LISTEN[k][1]}</p>${levels.map(([first, ...rest], i) => {
+  if (!first) return "";
   const more = `more-${k}-${i}`;
   return row(k, first, i, rest.length ? `<button type="button" class="trk-more" data-more="${more}" aria-expanded="false" aria-controls="${more}" aria-label="${names[i]}: ещё примеры" title="Показать ещё ${rest.length}">${names[i]}${icon("chevron-down")}</button>` : `<span class="sb-hint">${names[i]}</span>`)
     + (rest.length ? `<div id="${more}" hidden>${rest.map((id) => row(k, id, i, "<span></span>")).join("")}</div>` : "");
 }).join("")}</div>`;
 /* Блоки зависят от базы, поэтому рисуются после ответа сервера. */
 async function show() {
-  try { await Library.refresh(); } catch (e) { $("#stamp").innerHTML = `<span class="guess">${esc(e.message)}</span>`; return; }
+  await Library.refresh();
   db = Library.db;
-  $("#stamp").innerHTML = `Текущая база: ${db.total} треков, с анализом SONARA ${db.tracks.length}. <span class="fact">Измерено</span> означает расчёт по базе, <span class="guess">предварительно</span> означает порог, который надо утвердить на слух.`;
-  if (db.tracks.length < 40) { $("#groups").innerHTML = '<div class="empty-state">Для сравнения нужно хотя бы 40 треков с анализом SONARA.</div>'; return; }
+  $("#stamp").textContent = `Анализ SONARA есть у ${db.tracks.length.toLocaleString("ru")} из ${db.total.toLocaleString("ru")} треков.`;
   const chosen = {}, used = new Set();
-  try {
+  if (db.tracks.length < 40) {
+    $("#stamp").append(" Для прослушивания примеров нужно хотя бы 40 треков с анализом.");
+  } else {
     const keys = G.flatMap((g) => g[4]);
     for (const k of keys) chosen[k] = (await pick(k, used)).map((id) => [id]);
     for (const k of keys) (await pickMore(k, used)).forEach((ids, i) => chosen[k][i].push(...ids));
     await Library.curves([...used]);
   }
-  catch (e) { $("#stamp").innerHTML = `<span class="guess">${esc(e.message)}</span>`; return; }
-  $("#groups").innerHTML = G.map(([id, title, lead, rows, ex]) => `<h2 id="${id}">${title}</h2><p>${lead}</p><div class="tw"><table><thead><tr><th style="width:21%">Поле</th><th style="width:21%">На слух</th><th style="width:17%">Роль</th><th style="width:14%">Шкала: 5 % … <b>середина</b> … 95 %</th><th style="width:13%">На что влияет</th><th>Если пусто</th></tr></thead><tbody>${rows.map(([k, f, ear, role, on, none]) => `<tr><td><code>${f}</code></td><td>${ear}</td><td><span class="sb-chip ${ROLECLS[role.split(/[ :]/)[0]] || ""}">${role.split(/[:.]/)[0].replace(/ (выше|ниже|для).*/, "")}</span>${role.includes(":") ? `<br>${role.replace(/^[^:]*:\s*/, "").replace(/^./, (c) => c.toUpperCase())}` : role.includes(".") ? `<br>${role.replace(/^[^.]*\.\s*/, "")}` : /^Предупреждение /.test(role) ? `<br>${role.replace("Предупреждение ", "").replace(/^./, (c) => c.toUpperCase())}` : role.startsWith("Признак для Rhythm Lab и") ? "<br>И строка в справке о треке" : ""}</td><td class="sb-num">${scaleText(k)}</td><td>${on}</td><td>${none}</td></tr>`).join("")}</tbody></table></div>
-${ex.map((k) => listen(k, chosen[k])).join("")}`).join("");
-  if (location.hash) $(location.hash)?.scrollIntoView();
+  renderGroups(chosen);
 }
+
+function renderGroups(chosen = {}) {
+  $("#groups").innerHTML = G.map(([id, title, lead, rows, ex]) => `<section>
+    <h2 id="${id}">${title}</h2><p>${lead}</p>
+    <div class="tw"><table><thead><tr><th>Поле и роль</th><th>На слух</th><th>На что влияет</th><th>Шкала · 5 / 50 / 95 %</th></tr></thead>
+    <tbody>${rows.map(([k, f, ear, role, on, none]) => `<tr data-field="${k}">
+      <td><code>${f}</code><br><span class="sb-chip ${ROLECLS[role.split(/[ :]/)[0]] || ""}">${role.split(/[:.]/)[0].replace(/ (выше|ниже|для).*/, "")}</span></td>
+      <td>${ear}</td>
+      <td><b>${on}</b><div>${role.replace(/^(Настройка|Справка|Скрытый расчёт|Не используем)[:.]\s*|^Переход$/, "")}</div><small>${none}</small></td>
+      <td class="sb-num">${scaleText(k)}</td></tr>`).join("")}</tbody></table></div>
+    ${ex.filter((k) => chosen[k]?.some(([first]) => first)).map((k) => listen(k, chosen[k])).join("")}
+    </section>`).join("");
+  labelTables();
+  filterFields();
+  if (location.hash && !$("#field-query").value) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+
+function filterFields() {
+  const query = $("#field-query").value.trim().toLowerCase();
+  let count = 0;
+  for (const group of $$("#groups section")) {
+    const all = $("h2", group).textContent.toLowerCase().includes(query);
+    const visible = new Set();
+    for (const tr of $$("[data-field]", group)) {
+      tr.hidden = !all && !tr.textContent.toLowerCase().includes(query);
+      if (!tr.hidden) visible.add(tr.dataset.field);
+    }
+    for (const example of $$("[data-listen]", group)) example.hidden = !visible.has(example.dataset.listen);
+    group.hidden = !visible.size;
+    count += visible.size;
+  }
+  $("#field-count").textContent = count ? `Полей · ${count}` : "Совпадений нет";
+}
+$("#field-query").oninput = filterFields;
+function clearFilter() {
+  if (!$("#field-query").value) return;
+  $("#field-query").value = "";
+  filterFields();
+}
+$(".toc").addEventListener("click", (e) => { if (e.target.closest("a")) clearFilter(); });
+$(".toc select").addEventListener("change", clearFilter, true);
 
 /* Строка нажимается целиком, играет общая дека внизу. */
 Deck.bpm = (clip) => db.byId.get(+clip.match(/\d+$/)[0])?.bpm;
@@ -158,4 +205,8 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("playersync", () => $$(".trk").forEach((row) => row.classList.toggle("on", row.dataset.row === Player.clip)));
 Host.on({ hidden: () => Player.audio.pause(), shown: () => {} });
-show();
+renderGroups();
+show().catch((e) => {
+  $("#stamp").innerHTML = `<span class="guess">Примеры недоступны. ${esc(e.message)}</span>`;
+  renderGroups();
+});

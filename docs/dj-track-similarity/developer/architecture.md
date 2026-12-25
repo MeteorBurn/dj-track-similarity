@@ -14,7 +14,7 @@ flowchart LR
     Audio --> Stage["Optional read-only staging (SONARA and ML, separate folders)"]
     Stage --> Sonara
     Stage --> TorchCodec
-    SharedFFmpeg["System shared FFmpeg runtime"] --> TorchCodec[TorchCodec 0.16 in-process decode]
+    SharedFFmpeg["System shared FFmpeg runtime"] --> TorchCodec[TorchCodec 1.0 in-process decode]
     SharedFFmpeg --> PyAV["Tolerant PyAV decode (recovery)"]
     Audio --> TorchCodec
     TorchCodec -. decode failure .-> PyAV
@@ -55,12 +55,12 @@ object per job for the life of the process.
 - `db_library_queries.py` is the largest read-path module and backs the track list, track detail, filtered lists, export, and the liked-state write.
 - `scanner.py`: supported audio discovery and Mutagen metadata reads.
 - `analysis_queue.py`: one sequential worker shared by manual and pipeline analysis stages.
-- `ffmpeg_runtime.py`: validates FFmpeg `8.1.1` as a full shared runtime in this order:
+- `ffmpeg_runtime.py`: validates FFmpeg `9.x` as a full shared runtime in this order:
   `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR`, then `PATH`. A valid Windows candidate has `ffmpeg.exe`
   plus the required ABI-8 DLL set. It registers that
-  directory for the process on Windows, loads pinned PyAV `17.1.0` from the active environment,
+  directory for the process on Windows, loads pinned PyAV `19.1.0` from the active environment,
   and powers `dj-sim doctor`. The project does not version or vendor FFmpeg.
-- `audio_loader.py`: one lazy TorchCodec `0.16` decode shared by the generic ML families calls
+- `audio_loader.py`: one lazy TorchCodec `1.0` decode shared by the generic ML families calls
   `AudioDecoder(path, num_channels=1).get_all_samples()`. It returns the whole track as mono
   `float32` at its source sample rate, keeps `AudioSamples.data[0]` as a 1D CPU `torch.float32`
   tensor in `DecodedAudio`, and passes that tensor directly to the adapters. When the full decode
@@ -69,7 +69,7 @@ object per job for the life of the process.
   takes the arithmetic channel mean for mono `float32` PCM before it is wrapped back into a tensor;
   the adapter still owns resampling and window selection. The recovery step is a different decoder
   from the primary one, so a file TorchCodec rejects is not simply retried the same way.
-  `WavDecoder` is not used because it cannot request channel remixing in TorchCodec `0.16`.
+  `WavDecoder` is not used because it cannot request channel remixing in TorchCodec `1.0`.
 - `analysis_jobs.py`, `analysis_model_runners.py`, `sonara_staging.py`, `ml_staging.py`, and
   `sonara_features.py`: separate ML jobs plus Direct or Staged capture for both SONARA and the ML
   families. Direct Mode reads source paths in configured native batches. SONARA Staged Mode copies

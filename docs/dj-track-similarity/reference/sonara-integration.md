@@ -24,8 +24,8 @@ In Staged Mode, StageSize bounds files being copied, waiting in the shared ready
 analyzed. Each persistent worker process sets `RAYON_NUM_THREADS` from Threads and takes up to
 BatchSize ready paths for `sonara.analyze_batch()` without cross-process batch barriers. SONARA's
 Symphonia path is the normal decoder. A decode or codec failure for one result does not fail its
-mini-batch: PyAV `17.1.0` is loaded from the active Python environment after registering the
-validated FFmpeg `8.1.1` full shared runtime and decodes that same input with
+mini-batch: PyAV `19.1.0` is loaded from the active Python environment after registering the
+validated FFmpeg `9.x` full shared runtime and decodes that same input with
 `fflags=+discardcorrupt+genpts` and
 `err_detect=ignore_err`. It keeps valid decoded frames, discards only a malformed
 `AVERROR_INVALIDDATA` packet, converts the PCM by arithmetic channel mean to mono `float32`,

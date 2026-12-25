@@ -9,27 +9,27 @@ React frontend and VitePress docs. Run the command examples from the repository 
 
 - `uv`. It supplies the interpreter as well as the packages: `.python-version` pins CPython
   `3.10.20`, and `uv sync` downloads that build when the machine does not already have it.
-- FFmpeg `8.1.1` as a full shared build. Put its library directory on `PATH`, or set
+- FFmpeg `9.x` as a full shared build. Put its library directory on `PATH`, or set
   `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` to that directory.
 - Node.js and npm when building `frontend/dist` or the docs site.
 - A local audio folder for the library, with no cloud storage needed for normal workflows.
 
-The server registers the shared runtime during startup. It requires `ffmpeg.exe` reporting `8.1.1`
+The server registers the shared runtime during startup. It requires `ffmpeg.exe` reporting `9.x`
 plus the complete compatible shared-library set. A missing, partial, or different runtime fails with
 a clear setup error instead of silently using partial decoding. A bare `ffmpeg.exe` is not enough.
 
 ## Shared FFmpeg runtime
 
 The FFmpeg runtime is not versioned or bundled with the repository. Install or provide exactly
-FFmpeg `8.1.1` as a full shared build and make its library directory available to the process. On
-Windows, the directory must contain `ffmpeg.exe` and this complete DLL set: `avcodec-62.dll`,
-`avformat-62.dll`, `avutil-60.dll`, `avfilter-11.dll`, `swresample-6.dll`, and `swscale-9.dll`.
+FFmpeg `9.x` as a full shared build and make its library directory available to the process. On
+Windows, the directory must contain `ffmpeg.exe` and this complete DLL set: `avcodec-63.dll`,
+`avformat-63.dll`, `avutil-61.dll`, `avfilter-12.dll`, `swresample-7.dll`, and `swscale-10.dll`.
 
 The runtime discovery order is:
 
 1. `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR`, when set to a valid complete runtime. A value pointing
    at an incomplete runtime fails immediately rather than falling through to `PATH`.
-2. The first valid complete FFmpeg `8.1.1` runtime directory on `PATH`.
+2. The first valid complete FFmpeg `9.x` runtime directory on `PATH`.
 
 To configure the preferred discovery choice for one PowerShell session:
 
@@ -41,7 +41,7 @@ dj-sim serve --host 127.0.0.1 --port 8765
 The main application uses TorchCodec and the shared libraries directly for decoding. The executable
 is used only to verify the selected runtime version during setup. An executable installed for some
 other application does not configure the required shared libraries and cannot stand in for them. The
-base project dependency installs PyAV `17.1.0` into the active Python environment. It is not loaded
+base project dependency installs PyAV `19.1.0` into the active Python environment. It is not loaded
 from `libs`.
 
 After installation, verify the actual process environment:
@@ -70,7 +70,7 @@ it, prefix it with `uv run`, as in `uv run dj-sim doctor`.
 `uv sync` is the only supported way to install.
 
 That install covers the core app dependencies: NumPy, Mutagen, Pydantic, Typer, FastAPI, Uvicorn,
-Joblib, PyAV `17.1.0`, and the dev test tools. It is enough for scan, CLI, backend API, export, and
+Joblib, PyAV `19.1.0`, and the dev test tools. It is enough for scan, CLI, backend API, export, and
 database-selection paths. The two Node manifests are installed separately, because `uv` cannot
 manage a Node manifest: see the frontend and docs sections below.
 
@@ -120,11 +120,11 @@ capabilities, checkpoints, and output shapes the adapters use, but the runtime d
 package solely because its distribution version changed.
 
 The `ml` extra is the clearest case for the install rule above: it resolves through
-`[tool.uv.sources]`, which only `uv` reads. On Windows AMD64 with Python 3.10, `uv` selects `torch`,
-`torchaudio`, and `torchvision` from the CUDA 13.0 index plus the exact TorchCodec `0.16.0+cu130`
-wheel and its SHA-256. Other supported environments select TorchCodec `0.16.0`. The CUDA package
+`[tool.uv.sources]`, which only `uv` reads. On Windows AMD64 with Python 3.12, `uv` selects `torch`,
+`torchaudio`, and `torchvision` from the CUDA 13.2 index plus the exact TorchCodec `1.0.0+cu132`
+wheel and its SHA-256. Other supported environments select TorchCodec `1.0.0`. The CUDA package
 selection does not move shared audio decoding to the GPU: `AudioDecoder` has no device option in
-TorchCodec `0.16`, while `--device` controls model inference. The project requests mono output with
+TorchCodec `1.0`, while `--device` controls model inference. The project requests mono output with
 `num_channels=1`, keeps `AudioSamples.data[0]` as a 1D CPU `torch.float32` tensor, and passes it
 directly to the adapters. Model-specific resampling remains in Torchaudio.
 

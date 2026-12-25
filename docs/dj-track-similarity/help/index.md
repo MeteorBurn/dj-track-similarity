@@ -15,7 +15,7 @@ ones. [UI language](./ui-language.md) has the mapping.
 ## First checks
 
 - Confirm the UI is connected to the SQLite database you expect.
-- Run `dj-sim doctor` to check FFmpeg `8.1.1` and PyAV `17.1.0` in the active environment.
+- Run `dj-sim doctor` to check FFmpeg `9.x` and PyAV `19.1.0` in the active environment.
 - Configure the complete shared FFmpeg runtime with
   `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` or `PATH`. `ffmpeg.exe` alone is insufficient.
 - Confirm the analysis family required by the feature has been run.

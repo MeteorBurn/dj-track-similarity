@@ -1,6 +1,6 @@
 # Analysis families reference
 
-MAEST, MERT, MuQ, MuQ-MuLan, and CLAP share one decoded input per track. TorchCodec `0.16` reads
+MAEST, MERT, MuQ, MuQ-MuLan, and CLAP share one decoded input per track. TorchCodec `1.0` reads
 all samples through the configured shared FFmpeg runtime as mono `float32` at the source sample
 rate with `AudioDecoder(path, num_channels=1).get_all_samples()`. The project keeps
 `AudioSamples.data[0]` as a 1D CPU `torch.float32` tensor in `DecodedAudio` and passes it directly
@@ -17,8 +17,8 @@ The initial ML decode remains one full-track TorchCodec read shared by the selec
 The decode chain for a track is TorchCodec, then PyAV over the shared FFmpeg libraries, then a
 recorded decode failure. A failed TorchCodec read is recovered independently for MAEST, MERT, MuQ,
 MuQ-MuLan, or CLAP by a second decoder rather than a second attempt at the same one: pinned PyAV
-`17.1.0` opens the file in process with `fflags=+discardcorrupt+genpts` and `err_detect=ignore_err`
-against the configured shared FFmpeg `8.1.1` libraries. It does not launch `ffmpeg.exe`,
+`19.1.0` opens the file in process with `fflags=+discardcorrupt+genpts` and `err_detect=ignore_err`
+against the configured shared FFmpeg `9.x` libraries. It does not launch `ffmpeg.exe`,
 `ffprobe.exe`, or a shell command.
 
 Because the recovery decoder is tolerant, a packet that fails its checksum is discarded and the
@@ -91,7 +91,7 @@ runner, without loading a model.
 SONARA uses its CPU runner. MAEST, MERT, MuQ, MuQ-MuLan, and CLAP use model adapters with the selected device. MuQ uses official `OpenMuQ/MuQ-large-msd-iter` weights. MuQ-MuLan uses official `OpenMuQ/MuQ-MuLan-large` weights through `MuQMuLan.from_pretrained(...)`. Both are fed mono 24 kHz `float32` audio in 10-second windows. CPU and CUDA are supported, with CUDA recommended for full-library runs.
 
 The shared decoder-to-adapter handoff remains a CPU `torch.float32` tensor. `AudioDecoder` has no
-device option in TorchCodec `0.16`, so the CUDA package variant does not make this decode step a GPU
+device option in TorchCodec `1.0`, so the CUDA package variant does not make this decode step a GPU
 operation.
 
 ## Direct and Staged Mode

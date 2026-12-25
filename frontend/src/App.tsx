@@ -49,6 +49,7 @@ import {
   previousLibraryPlaybackTrack
 } from "./libraryView";
 import { SearchPlaylistPanel, type SearchFiltersState } from "./SearchPlaylistPanel";
+import { SetWorkspace } from "./SetWorkspace";
 import { shutdownApplication } from "./shutdownApplication";
 import {
   loadSonaraAnalysisSettings,
@@ -214,7 +215,7 @@ export function App() {
   const [logFrameOpen, setLogFrameOpen] = useState(false);
   const [audioDedupOpen, setAudioDedupOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
-  const { setupCollapsed, libraryCollapsed, searchCollapsed, exportVisible, togglePanel, selectWorkspace } = useWorkspacePanels();
+  const { setupCollapsed, libraryCollapsed, searchCollapsed, exportVisible, setOpen, togglePanel, selectWorkspace } = useWorkspacePanels();
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } = useConfirmation();
   // One optimization prompt per finished validation, however many polls observe it.
   const optimizationPromptedForJob = useRef<string | null>(null);
@@ -1463,10 +1464,11 @@ export function App() {
           </h1>
         </div>
         <nav className="workbench-nav" aria-label="Workspace">
-          <button type="button" aria-pressed={!setupCollapsed && !libraryCollapsed && !searchCollapsed} onClick={() => selectWorkspace("discover")}>DISCOVER</button>
-          <button type="button" aria-pressed={!setupCollapsed && libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("analyze")}>ANALYZE</button>
-          <button type="button" aria-pressed={setupCollapsed && !libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("library")}>LIBRARY</button>
-          <button type="button" aria-pressed={exportVisible} onClick={() => selectWorkspace("search")}>SEARCH</button>
+          <button type="button" aria-pressed={!setOpen && !setupCollapsed && !libraryCollapsed && !searchCollapsed} onClick={() => selectWorkspace("discover")}>DISCOVER</button>
+          <button type="button" aria-pressed={!setOpen && !setupCollapsed && libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("analyze")}>ANALYZE</button>
+          <button type="button" aria-pressed={!setOpen && setupCollapsed && !libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("library")}>LIBRARY</button>
+          <button type="button" aria-pressed={!setOpen && exportVisible} onClick={() => selectWorkspace("search")}>SEARCH</button>
+          <button type="button" aria-pressed={setOpen} onClick={() => selectWorkspace("set")}>SET</button>
         </nav>
         <div className="topbar-actions">
           <button
@@ -1837,6 +1839,14 @@ export function App() {
             onCancel={cancelConfirmation}
           />
       )}
+      <SetWorkspace
+        open={setOpen}
+        catalogUuid={databaseCatalogUuid}
+        playlist={playlist}
+        onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}
+        onRemove={removeFromPlaylist}
+        onPlaying={stopPreview}
+      />
       {logFrameOpen && (
         <LogFrameDialog
           processLogKind={processLogKind}

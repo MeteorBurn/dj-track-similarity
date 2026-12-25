@@ -88,7 +88,11 @@ the blocker.
   set only as rows of the shared result list (`results-list`), in the order
   the builder returned, and tracks join the current set only through the
   existing "+" controls: do not add replace/save buttons, reordering or other
-  set management to it without a new request.
+  set management to it without a new request. The SET view is separate: self-contained pages
+  in `frontend/public/set/` that the SET button opens in a frame. They read
+  every track from the selected library through `/api/set/*` (SONARA only,
+  nothing written, no copies of library data in the repository) and hand tracks
+  over to the current set; keep its interface in those pages, not in the app.
 - SONARA and ML never share a run. Preserve SONARA's atomic four-output writes
   and BPM lock, and ML's current-SONARA prerequisite; the model-layer guide owns
   run, readiness and REFERENCE-map contracts.

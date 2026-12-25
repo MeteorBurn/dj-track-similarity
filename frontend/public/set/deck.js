@@ -1,0 +1,87 @@
+/* Дека: один плеер на все страницы. Снизу, появляется после первого нажатия на трек. */
+"use strict";
+const Deck = {
+  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null,
+  open() {
+    if (!this.root) this.build();
+    document.body.classList.add("has-deck");
+    this.root.hidden = false;
+  },
+  close() {
+    Player.audio.pause();
+    document.body.classList.remove("has-deck");
+    this.root.hidden = true;
+  },
+  build() {
+    this.root = document.createElement("footer");
+    this.root.className = "deck"; this.root.hidden = true; this.root.setAttribute("aria-label", "Плеер");
+    this.root.innerHTML = `<div class="deck-in">
+      <button type="button" class="platter" data-deck="play" aria-label="Включить"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/></svg><span></span></button>
+      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Предыдущий трек" aria-label="Предыдущий трек">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Следующий трек" aria-label="Следующий трек">${icon("skip-forward", "fill")}</button><label class="deck-vol" title="Громкость">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" aria-label="Громкость"></label></div></div>
+      <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Позиция"></div></div>
+      <div class="deck-read"><b data-k="time">0:00</b><small data-k="left"></small></div>
+      <div class="deck-read deck-bpm"><b data-k="bpm">—</b><small>BPM</small></div>
+      <button type="button" class="icon-button deck-close" data-deck="close" title="Закрыть плеер" aria-label="Закрыть плеер">${icon("x")}</button></div>`;
+    document.body.append(this.root);
+    this.root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-deck]"); if (!b || b.disabled) return;
+      e.stopPropagation(); const [prev, next] = this.neighbours();
+      ({ play: () => Player.toggle(Player.clip, Player.name, Player.kind), close: () => this.close(), prev: () => prev && Player.toggle(...prev), next: () => next && Player.toggle(...next) })[b.dataset.deck]();
+    });
+    $(".deck-over input", this.root).addEventListener("input", (e) => { this.drag = e.target.valueAsNumber; this.draw(); });
+    $(".deck-over input", this.root).addEventListener("change", (e) => { this.drag = null; Player.seek(e.target.valueAsNumber); this.draw(); });
+    $(".deck-vol input", this.root).addEventListener("input", (e) => { Player.audio.volume = e.target.valueAsNumber; });
+    addEventListener("resize", () => this.draw());
+    document.addEventListener("themechange", () => this.draw());
+  },
+  bins() { return WAVES[Player.clip] || { rate: 40, data: "" }; },
+  sync() {
+    // Закрытую деку открывает только новое воспроизведение, а не перерисовка экрана.
+    if (!Player.clip || (Player.audio.paused && !Player.error && !Player.loading && (!this.root || this.root.hidden))) return;
+    this.open();
+    const on = !Player.audio.paused, put = (k, v) => { $(`[data-k=${k}]`, this.root).textContent = v; }, bpm = this.bpm(Player.clip), [prev, next] = this.neighbours();
+    this.root.classList.toggle("playing", on);
+    put("name", Player.name); put("kind", Player.loading ? "Готовлю звук…" : Player.error ? (Player.stream ? "Файл не открылся" : Player.kind) : Player.kind); put("bpm", bpm ? num(bpm) : "—");
+    $(".platter span", this.root).innerHTML = icon(on ? "pause" : "play", "fill"); $(".platter", this.root).setAttribute("aria-label", on ? "Пауза" : "Включить");
+    $("[data-deck=prev]", this.root).disabled = !prev; $("[data-deck=next]", this.root).disabled = !next;
+    cancelAnimationFrame(this.frame); this.draw(); if (on) this.loop();
+  },
+  loop() { this.frame = requestAnimationFrame(() => { this.draw(); if (!Player.audio.paused) this.loop(); }); },
+  canvas(c) {
+    const r = c.getBoundingClientRect(), s = devicePixelRatio || 1, w = Math.round(r.width * s), h = Math.round(r.height * s);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const g = c.getContext("2d"); g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, r.width, r.height);
+    return [g, r.width, r.height];
+  },
+  draw() {
+    if (!this.root || this.root.hidden) return;
+    const css = getComputedStyle(document.documentElement), color = (k) => css.getPropertyValue(k).trim(), bands = [color("--wave-low"), color("--wave-mid"), color("--wave-high")];
+    const { rate, data } = this.bins(), n = data.length / 3, now = this.drag ?? Player.now(), long = Player.length() || 1;
+    const v = (i, b) => (data.charCodeAt(i * 3 + b) - 48) / 63;
+    const [g, W, H] = this.canvas($(".big", this.root)), head = Math.round(W * 0.38), step = this.SPEED / rate;
+    // Для стыка: где входит второй трек и где уходит первый (12 с до и 12 с после наложения).
+    const seam = Player.clip?.[0] === "s" ? [12, long - 12] : null, X = (t) => head + (t - now) * this.SPEED;
+    if (seam) { g.globalAlpha = 0.14; g.fillStyle = color("--accent"); g.fillRect(X(seam[0]), 0, X(seam[1]) - X(seam[0]), H); g.globalAlpha = 1; }
+    const from = Math.max(0, Math.floor((now - head / this.SPEED) * rate)), to = Math.min(n, Math.ceil((now + (W - head) / this.SPEED) * rate));
+    for (let b = 0; b < 3; b++) {
+      g.fillStyle = bands[b]; g.globalAlpha = b ? 0.92 : 0.8;
+      for (let i = from; i < to; i++) { const h = Math.max(1, v(i, b) * (H - 6) * [1, 0.74, 0.46][b]); g.fillRect(X(i / rate), (H - h) / 2, step - 0.8, h); }
+    }
+    g.globalAlpha = 1;
+    if (seam) { g.fillStyle = color("--text-strong"); g.font = "600 11px system-ui, sans-serif"; g.fillRect(X(seam[0]), 0, 1, H); g.fillText("входит второй", X(seam[0]) + 6, 12); g.fillRect(X(seam[1]), 0, 1, H); g.fillText("ушёл первый", X(seam[1]) + 6, 12); }
+    g.fillStyle = color("--danger-text"); g.fillRect(head - 1, 0, 2, H);
+    const [s, w, h] = this.canvas($(".small", this.root));
+    for (let x = 0; x < w; x += 2) { const i = Math.min(n - 1, Math.floor((x / w) * n)); if (i < 0) break; const a = Math.max(1, Math.max(v(i, 0), v(i, 1)) * h); s.globalAlpha = x / w <= now / long ? 1 : 0.38; s.fillStyle = bands[v(i, 0) >= v(i, 1) ? 0 : 1]; s.fillRect(x, h - a, 1.4, a); }
+    s.globalAlpha = 1; s.fillStyle = color("--danger-text"); s.fillRect((now / long) * w - 1, 0, 2, h);
+    const bar = $(".deck-over input", this.root); bar.max = long; if (this.drag == null) bar.value = now;
+    $("[data-k=time]", this.root).textContent = mmss(now); $("[data-k=left]", this.root).textContent = `−${mmss(Math.max(0, long - now))}`;
+    $(".spin", this.root).style.transform = matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : `rotate(${(now * 200) % 360}deg)`;
+  },
+};
+document.addEventListener("playersync", () => Deck.sync());
+Player.audio.addEventListener("seeked", () => Deck.draw());
+document.addEventListener("keydown", (e) => {
+  if (!Player.clip || !document.body.classList.contains("has-deck") || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.("input, select, textarea, button, a, summary, [role=slider], [role=button]")) return;
+  if (e.key === " ") { e.preventDefault(); Player.toggle(Player.clip, Player.name, Player.kind); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); Player.seek(Player.now() + (e.key === "ArrowRight" ? 5 : -5)); }
+});

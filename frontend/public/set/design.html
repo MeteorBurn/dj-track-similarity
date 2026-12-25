@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Дизайн-система построителя</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><div class="mockbar" id="mockbar"></div><main class="doc sb">
+<h1>Дизайн-система построителя</h1>
+<p class="lead">Построитель берёт стиль DJTS целиком: страницы берут стили прямо у приложения, <code>frontend/src/styles.css</code>. Новых цветов нет. Стиль называется «две деки»: треки сета чередуются между декой A (синяя) и декой B (оранжевая), как за пультом, и этот цвет ведёт трек через ленту, список и график стыка.</p>
+<nav class="toc" aria-label="Разделы"><a href="#idea">Главная идея</a><a href="#data">Как показывать данные</a><a href="#new">Новые компоненты</a><a href="#reuse">Что берём готовым</a><a href="#color">Цвета</a><a href="#space">Отступы и шрифт</a><a href="#states">Состояния</a><a href="#text">Тексты</a></nav>
+<h2 id="idea">Главная идея</h2>
+<p>Диджей думает двумя вопросами: куда идёт сет и сойдутся ли соседи. Поэтому сверху во всю ширину лежит лента сета: линия развития, под ней все треки подряд в реальном масштабе времени, на наложениях значки стыков. Остальное открывается по нажатию в «Разборе».</p>
+<div class="demo" id="d-line"></div>
+<h2 id="data">Как показывать каждую группу данных</h2>
+<div class="tw"><table><thead><tr><th style="width:17%">Группа</th><th style="width:17%">Вид</th><th style="width:33%">Живой пример</th><th>Правило</th></tr></thead><tbody id="kinds"></tbody></table></div>
+<h2 id="new">Новые компоненты</h2><div id="comps"></div>
+<h2 id="reuse">Что берём готовым</h2>
+<div class="tw"><table><thead><tr><th style="width:30%">Из DJTS</th><th>Где в построителе</th></tr></thead><tbody>
+<tr><td><code>panel</code>, <code>panel-title</code></td><td>Три панели: Рецепт, Сет, Разбор. Нумерация как в рабочей области</td></tr>
+<tr><td><code>workbench-nav</code></td><td>Пятая кнопка SET</td></tr>
+<tr><td><code>stage-start-button</code></td><td>Одно главное действие в панели: «Собрать сет», «Добавить все»</td></tr>
+<tr><td><code>segmented</code>, <code>stepper</code></td><td>Выбор одного из трёх, длина сета</td></tr>
+<tr><td><code>model-search-tab</code></td><td>Вкладки «Трек» и «Стык»</td></tr>
+<tr><td><code>icon-button</code>, иконки <code>lucide-react</code></td><td>Прослушать, закрепить, не брать, добавить</td></tr>
+<tr><td><code>empty-state</code></td><td>Сета ещё нет, данных нет</td></tr>
+<tr><td><code>player-dock</code></td><td>Его радужная кромка и место внизу. Содержимое новое, см. «Дека»</td></tr>
+<tr><td>Подсказки <code>useGlobalTooltip</code></td><td>В приложении заменят системные подсказки макета</td></tr>
+</tbody></table></div>
+<h2 id="color">Цвета</h2>
+<p>Шесть новых имён, все ссылаются на существующие токены. Цвет вывода всегда идёт вместе с иконкой и словом.</p><div class="sw" id="sw"></div>
+<p style="margin-top:12px">Рядом с фоном панели текст этих цветов имеет контраст: <span id="contrast"></span>. Для текста нужно не меньше 4,5. Цвета двух треков служат только линиям и меткам, для них хватает 3.</p>
+<h2 id="space">Отступы и шрифт</h2>
+<div class="tw"><table><thead><tr><th style="width:30%">Что</th><th>Значение</th></tr></thead><tbody>
+<tr><td>Шаг отступов</td><td>4, 6, 8, 12, 16 px. Между панелями 12, внутри строки 7–8</td></tr>
+<tr><td>Скругление</td><td>6 px у полей, 10 px у карточек, 12 px у панелей, 16 px у деки, полный круг у значков-чипов</td></tr>
+<tr><td>Высота элементов</td><td>Кнопка 30–34 px, главная 42 px, карточка трека 48 px, связка 23 px, лента сета 148 px, дека 66 px</td></tr>
+<tr><td>Крупное: сет, вывод о стыке, время деки</td><td>16–17 px, 650</td></tr><tr><td>Заголовок панели</td><td>15 px, 600</td></tr><tr><td>Название трека, заголовок раздела</td><td>13 px, 600</td></tr><tr><td>Текст и подписи</td><td>12–13 px</td></tr><tr><td>Чипы, оси графиков</td><td>11 px. Меньше не делаем, кроме подписей BPM и KEY в проигрывателе</td></tr>
+<tr><td>Числа</td><td><code>tabular-nums</code>, знак минуса «−», единица рядом с числом</td></tr>
+<tr><td>Движение</td><td>Только 120–140 мс на фоне и рамке, вращение при расчёте. Дека выезжает за 220 мс, её волна и диск движутся только вместе со звуком. При «уменьшить движение» диск стоит</td></tr>
+<tr><td>Ширина</td><td>Три колонки от 1241 px. До 1240 px разбор уходит вниз. До 860 px одна колонка</td></tr>
+</tbody></table></div>
+<h2 id="states">Состояния</h2>
+<div class="tw"><table><thead><tr><th style="width:20%">Состояние</th><th style="width:40%">Что видно</th><th>Что можно сделать</th></tr></thead><tbody>
+<tr><td>Пусто</td><td>Линия и пустые места на ленте уже видны, ниже рамка с одним следующим шагом</td><td>Выбрать опору или взять трек для пробы</td></tr>
+<tr><td>Идёт расчёт</td><td>«Место 7 из 12» и полоса. Рецепт остаётся на экране</td><td>Остановить. Прежний сет вернётся</td></tr>
+<tr><td>Данных не хватает</td><td>Трек остаётся на месте, вместо чисел «—», на линии «?», оба его стыка «Проверь на слух»</td><td>Запустить SONARA или убрать трек</td></tr>
+<tr><td>Низкая уверенность</td><td>Вывод «Проверь на слух» вместо уверенного «Подходит»</td><td>Послушать и отметить «Годится»</td></tr>
+<tr><td>Ошибка</td><td>Причина обычными словами: на каком месте кончились треки</td><td>Кнопка, которая исправляет, и кнопка возврата</td></tr>
+<tr><td>Рецепт изменён</td><td>Строка над кнопкой: сет собран по старому</td><td>Собрать заново. Сам сет не пересобирается</td></tr>
+</tbody></table></div>
+<h2 id="text">Тексты</h2>
+<p>Пишем, что слышно и что сделать. Имена полей видны только на странице полей. Английские строки для приложения:</p>
+<div class="tw"><table><thead><tr><th>В макете</th><th>В приложении</th><th>Не пишем</th></tr></thead><tbody>
+<tr><td>Опорные треки</td><td>Reference tracks</td><td>Seed, вектор запроса</td></tr>
+<tr><td>Открывает, Есть в сете, Закрывает, Только ориентир</td><td>Opens the set, In the set, Closes the set, Guide only</td><td>Pinned, reference</td></tr>
+<tr><td>Линия развития</td><td>Set line</td><td>Энергия, интенсивность</td></tr>
+<tr><td>Подъём, Арка, Волны, Ровно, Спад</td><td>Rise, Arc, Waves, Steady, Fall</td><td>Preset 1</td></tr>
+<tr><td>Держаться опоры: Свободно, Средне, Крепко</td><td>Stay close: Loose, Medium, Tight</td><td>Similarity weight 0.8</td></tr>
+<tr><td>Подходит</td><td>Mixes well</td><td>Score 0.91</td></tr>
+<tr><td>Подходит с оговоркой</td><td>Mixes with care</td><td>Warning</td></tr>
+<tr><td>Проверь на слух</td><td>Check by ear</td><td>Low confidence</td></tr>
+<tr><td>Не подходит</td><td>Does not mix</td><td>Failed</td></tr>
+<tr><td>Собрать сет, Собрать заново</td><td>Build set, Rebuild</td><td>Submit</td></tr>
+<tr><td>Рецепт изменился, сет собран по старому.</td><td>Recipe changed. This set uses the old one.</td><td>State is stale</td></tr>
+<tr><td>После сведения станет тише, чем было: напор просядет.</td><td>It will be quieter after the mix than before: the drive will sag.</td><td>Edge LUFS delta −5.2</td></tr>
+</tbody></table></div>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script src="design.js"></script></body></html>

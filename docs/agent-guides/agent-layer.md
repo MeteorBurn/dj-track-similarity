@@ -78,10 +78,11 @@ are relative to this file. These guides are read by task, not imported as a batc
   `git config merge.graphify.driver`. A global `graphify install` is forbidden.
   The `.djts` plugin carries no Graphify skill.
   Do not register a Graphify MCP server.
-- After every project install, `CLAUDE.md` stays only the `@AGENTS.md`
-  pointer: move anything the installer added to `CLAUDE.md` or
-  `.claude/CLAUDE.md` into the `graphify` section of `AGENTS.md` (the Codex
-  install writes that section) and remove it there.
+- The project has no `CLAUDE.md`: Claude Code loads `AGENTS.md` itself only
+  while that file is absent. After every project install, move anything the
+  installer wrote to `CLAUDE.md` or `.claude/CLAUDE.md` into the `graphify`
+  section of `AGENTS.md` (the Codex install writes that section) and delete
+  the file.
 - Keep `GRAPHIFY_OUT=S:/dj-track-similarity/graphify-out` in both
   `.claude/settings.json` (`env`) and `.codex/config.toml`
   (`[shell_environment_policy.set]`). Its effect on updates and on other
@@ -105,7 +106,7 @@ are relative to this file. These guides are read by task, not imported as a batc
   `UV_TOOL_BIN_DIR=C:\Utils\tools\graphify\bin` for that process only and run
   `uv tool install "graphifyy[mcp]==<version>" --with graspologic-native`. Then
   rerun both project installs and `graphify hook install`, and apply the
-  `CLAUDE.md` and hook-path steps above. Verify that the CLI version matches
+  `CLAUDE.md` removal and hook-path steps above. Verify that the CLI version matches
   each installed skill's `.graphify_version`.
 
 ### Local workspace state

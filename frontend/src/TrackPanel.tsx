@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownUp, AudioWaveform, ChevronsLeft, ChevronsRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
+import { ArrowDownUp, AudioWaveform, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
 import type { Track } from "./api";
 import { libraryPageSize } from "./libraryLoading";
 import {
@@ -195,8 +195,7 @@ export function TrackPanel({
       </div>
       <div className="library-view-controls">
         <div className="library-pagination-controls" role="group" aria-label="Library pagination">
-          <button className="library-page-previous-button" title="Previous library page" disabled={!canGoBack} onClick={onPreviousPage} type="button">Prev</button>
-          <button className="library-page-next-button" title="Next library page" disabled={!canGoForward} onClick={onNextPage} type="button">Next</button>
+          <button className="icon-button" title="Previous library page" aria-label="Previous library page" disabled={!canGoBack} onClick={onPreviousPage} type="button"><ChevronLeft size={16} /></button>
           <input
             className="library-page-index-input"
             name="library-page-index"
@@ -217,28 +216,12 @@ export function TrackPanel({
               }
             }}
           />
-          <span
-            className="library-page-number-status"
-            title="Current page / total pages"
-            aria-live="polite"
-          >
-            {loading ? "..." : `${currentPage} / ${pageCount}`}
-          </span>
-          <span
-            className="library-range-status"
-            title="Track range on the current page"
-            aria-live="polite"
-          >
-            {loading ? "..." : `${rangeStart}–${rangeEnd}`}
-          </span>
-          <span
-            className="library-filtered-total-status"
-            title="Total tracks in the current selection"
-            aria-live="polite"
-          >
-            {loading ? "..." : `(${total})`}
-          </span>
+          <span title="Total pages">/ {pageCount}</span>
+          <button className="icon-button" title="Next library page" aria-label="Next library page" disabled={!canGoForward} onClick={onNextPage} type="button"><ChevronRight size={16} /></button>
         </div>
+        <span className="library-range-status" role="status">
+          {loading ? "Loading…" : total === 0 ? "0 tracks" : <>{rangeStart}–{rangeEnd} <span>of {total}</span></>}
+        </span>
         <div className="library-playback-controls">
           <button
             className={`icon-button liked-filter-button ${likedTrackCount > 0 ? "has-likes" : ""} ${likedOnly ? "active" : ""}`}
@@ -262,7 +245,6 @@ export function TrackPanel({
           >
             <AudioWaveform size={16} />
           </button>
-          <div className="library-playback-order-controls">
           <button
             className={`icon-button library-playback-shuffle-button ${libraryPlaybackShuffle ? "active" : ""}`}
             title={libraryPlaybackShuffle ? "Turn off shuffle on the current page" : "Turn on shuffle on the current page"}
@@ -285,24 +267,27 @@ export function TrackPanel({
           >
             <ArrowDownUp size={16} />
           </button>
-          </div>
+          <button
+            className="icon-button intent-add add-visible-tracks-button"
+            title={addVisibleTitle}
+            aria-label="Add the tracks on the current page to the set"
+            disabled={busy || total === 0}
+            onClick={onAddVisibleTracks}
+            type="button"
+          >
+            <Plus size={16} />
+          </button>
         </div>
-        <button
-          className="icon-button intent-add add-visible-tracks-button"
-          title={addVisibleTitle}
-          aria-label="Add the tracks on the current page to the set"
-          disabled={busy || total === 0}
-          onClick={onAddVisibleTracks}
-          type="button"
-        >
-          <Plus size={16} />
-        </button>
       </div>
       {loadError ? <small className="library-load-error" role="alert">{loadError}</small> : null}
       {!databaseSelected ? (
-        <div className="library-empty-state">Choose a SQLite database.</div>
-      ) : !loading && tracks.length === 0 ? (
-        <div className="library-empty-state">No tracks match the current query.</div>
+        <div className="library-empty-state">Choose a SQLite database in Database and analysis.</div>
+      ) : !loading && !loadError && tracks.length === 0 ? (
+        <div className="library-empty-state">
+          {query || likedOnly || libraryPreset !== "all"
+            ? "No matching tracks. Try a different search or clear your filters."
+            : "No tracks to show. Check your filters or import tracks in Database and analysis."}
+        </div>
       ) : null}
       {tracks.length ? (
         <TrackList

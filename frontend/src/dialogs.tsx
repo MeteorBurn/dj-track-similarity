@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { ScrollText, X } from "lucide-react";
 import type { AnalysisJobStatus, AudioDedupJobStatus, DatabaseOptimizationJobStatus, DatabaseValidationJobStatus, GenreTagJobStatus, ScanStats } from "./api";
 import type { ConfirmationRequest } from "./confirmation";
 import type { ActivityEvent, ProcessLogKind } from "./jobUi";
@@ -26,39 +26,54 @@ export function LogFrameDialog({
   activityLog: ActivityEvent[];
   onClose: () => void;
 }) {
+  const dialogRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+    const previous = document.activeElement;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, []);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+      return;
     }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+    if (event.key !== "Tab") return;
+    const dialog = event.currentTarget;
+    const controls = dialog.querySelectorAll<HTMLElement>("button:enabled, input, select, summary, [tabindex='0']");
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.target === dialog || event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
 
   return (
     <div className="log-frame-backdrop" onClick={onClose}>
-      <section className="log-frame-dialog" role="dialog" aria-modal="true" aria-labelledby="log-frame-title" onClick={(event) => event.stopPropagation()}>
-        <div className="dialog-title log-frame-title">
-          <div>
-            <h2 id="log-frame-title">Log</h2>
-            <span>Interface, scan, analysis and genre writing events</span>
-          </div>
-          <button className="icon-button close-log-frame-button" title="Close log" aria-label="Close log" onClick={onClose} type="button">
+      <section ref={dialogRef} className="log-frame-dialog" role="dialog" aria-modal="true" aria-labelledby="log-frame-title"
+        tabIndex={-1} onKeyDown={handleKeyDown} onClick={(event) => event.stopPropagation()}>
+        <header className="log-frame-title">
+          <ScrollText size={19} aria-hidden="true" />
+          <h2 id="log-frame-title">Log</h2>
+          <button className="icon-button" title="Close log (Esc)" aria-label="Close log" onClick={onClose} type="button">
             <X size={16} />
           </button>
-        </div>
-        <div className="log-frame-content">
-          <UnifiedLog
-            processKind={processLogKind}
-            scanJob={scanJob}
-            analysisJob={analysisJob}
-            genreTagJob={genreTagJob}
-            databaseValidationJob={databaseValidationJob}
-            databaseOptimizationJob={databaseOptimizationJob}
-            audioDedupJob={audioDedupJob}
-            events={activityLog}
-            className="log-frame-panel"
-          />
-        </div>
+        </header>
+        <UnifiedLog
+          processKind={processLogKind}
+          scanJob={scanJob}
+          analysisJob={analysisJob}
+          genreTagJob={genreTagJob}
+          databaseValidationJob={databaseValidationJob}
+          databaseOptimizationJob={databaseOptimizationJob}
+          audioDedupJob={audioDedupJob}
+          events={activityLog}
+        />
       </section>
     </div>
   );

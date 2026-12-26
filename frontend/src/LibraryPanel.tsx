@@ -114,7 +114,7 @@ export function LibraryPanel({
     action: StageAction;
   }) => (
     <div className="stage-row" key={stage}>
-      <span className="stage-check">
+      <label className="stage-name" title={description}>
         <input
           className="stage-checkbox"
           name={`library-stage-${stage}`}
@@ -124,13 +124,11 @@ export function LibraryPanel({
           disabled={stagesDisabled || disabled}
           onChange={() => onToggleStage(stage)}
         />
-      </span>
-      <span className="stage-name">
         <span className="stage-title">{title}</span>
         <span className="stage-description">{description}</span>
-      </span>
+      </label>
       <span className="stage-count">{count}</span>
-      <button className={`icon-button stop-button stage-action-button ${action.className}`} disabled={stagesDisabled} title={action.title} onClick={action.onClick} type="button">
+      <button className={`icon-button stop-button stage-action-button ${action.className}`} disabled={stagesDisabled} title={action.title} aria-label={action.title} onClick={action.onClick} type="button">
         <Trash2 size={16} />
       </button>
     </div>
@@ -194,10 +192,10 @@ export function LibraryPanel({
       <div className="library-panel-body">
         <div className="stage-section-description">
           <span>Database</span>
-          <small>Path to the SQLite library, and loading new tracks from disk.</small>
+          <small>Choose a SQLite library and set up track import.</small>
         </div>
         <div className="path-row database-path-row">
-          <input name="database-path" value={databasePath || ""} readOnly placeholder="Choose a SQLite database" title={helpText.databasePath} />
+          <input name="database-path" aria-label="Database path" value={databasePath || ""} readOnly placeholder="Choose a SQLite database" title={databasePath || helpText.databasePath} />
           <button className="icon-button folder-picker database-picker-button" title="Choose a SQLite database" aria-label="Choose a SQLite database" disabled={stagesDisabled} onClick={onChooseDatabase} type="button"><Database size={22} /></button>
         </div>
 
@@ -206,7 +204,7 @@ export function LibraryPanel({
             {stageRow({
               stage: "database",
               title: "DATABASE",
-              description: "Loads new tracks from the selected folder.",
+              description: "Import new tracks from disk",
               count: libraryTrackCount,
               action: {
                 title: "Clear the database",
@@ -220,19 +218,19 @@ export function LibraryPanel({
 
         <div className="stage-section-description">
           <span>Tools</span>
-          <small>Quick actions on the whole library: tags, genres, validation, duplicates, Rhythm Lab.</small>
+          <small>These actions apply to the entire library.</small>
         </div>
         <div className="library-tools-row">
           <button className="icon-button refresh-tags-button" disabled={stagesDisabled || !hasTracks} title="Refresh tags" aria-label="Refresh tags" onClick={onRefreshTags} type="button"><RefreshCcw size={16} />Refresh Tags</button>
           <button className="icon-button genre-save-button" disabled={stagesDisabled || !maestGenreTrackCount} title="Save genres" aria-label="Save genres" onClick={onWriteMaestGenres} type="button"><Save size={16} />Save Genres</button>
           <button className="icon-button database-validation-button" disabled={stagesDisabled || !hasTracks} title="Validate the database" aria-label="Validate the database" onClick={onValidateDatabase} type="button"><ShieldCheck size={16} />Validate DB</button>
-          <button className={`icon-button rhythm-lab-button ${rhythmLabRunning ? "active" : ""}`} disabled={busy} title={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-label={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-pressed={rhythmLabRunning} onClick={onLaunchRhythmLab} type="button"><FlaskConical size={16} />Rhythm-Lab</button>
+          <button className={`icon-button rhythm-lab-button ${rhythmLabRunning ? "active" : ""}`} disabled={busy} title={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-label={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-pressed={rhythmLabRunning} onClick={onLaunchRhythmLab} type="button"><FlaskConical size={16} />Rhythm Lab</button>
           <button className={`icon-button audio-dedup-button ${audioDedupRunning ? "active" : ""}`} disabled={audioDedupDisabled} title="Find and review duplicates" aria-label="Find and review duplicates" onClick={onOpenAudioDedup} type="button"><CopyX size={16} />Audio Dedup</button>
         </div>
 
         <div className="stage-section-description">
-          <span>Sonara</span>
-          <small>The main track analysis: tempo, key, rhythm and structure. One run processes the checked stages and skips finished results.</small>
+          <span>SONARA</span>
+          <small>Analyzes tempo, key, rhythm and structure. Skips finished tracks.</small>
         </div>
         <div className="stage-card sonara-stage">
           <div className="stage-actions">
@@ -254,7 +252,7 @@ export function LibraryPanel({
 
         <div className="stage-section-description">
           <span>ML models</span>
-          <small>Choose the ways to analyze the sound.</small>
+          <small>Choose models for tracks analyzed by SONARA.</small>
         </div>
         <div className="stage-card ml-stage">
           <div className="stage-actions">{mlAnalysisModelOrder.map(modelRow)}</div>

@@ -18,6 +18,7 @@ export function SimilaritySearchTab({
   onModelChange,
   currentAnalysisCount,
   busy,
+  hasSeeds,
   randomTrackBusy,
   pending,
   error,
@@ -34,6 +35,7 @@ export function SimilaritySearchTab({
   onModelChange: (value: SeedSearchModel) => void;
   currentAnalysisCount: number;
   busy: boolean;
+  hasSeeds: boolean;
   randomTrackBusy: boolean;
   pending: boolean;
   error: string;
@@ -65,6 +67,8 @@ export function SimilaritySearchTab({
         : showSonara
           ? "No SONARA analysis is available in the selected catalog. Run SONARA analysis first."
           : `No current ${label}${layerState.label !== null ? ` ${layerState.label}` : ""} embeddings are available in the selected catalog. Run ${label} analysis first.`;
+  const showSeedHint = !hasSeeds && !missingReason;
+  const searchBlocked = busy || !hasSeeds || pending;
   const requestTitle = missingReason || (showSonara
     ? "Find similar tracks with SONARA from the chosen seed tracks"
     : `Find acoustically similar tracks with current ${label} embeddings.`);
@@ -74,7 +78,7 @@ export function SimilaritySearchTab({
   // A built or building map opens whatever else is running; a new build waits for the search.
   const clusterMapBlocked = clusterMap.reason
     || missingReason
-    || ((clusterMap.status === "idle" || clusterMap.status === "error") && (busy || pending)
+    || ((clusterMap.status === "idle" || clusterMap.status === "error") && searchBlocked
       ? "Wait for the current search to finish."
       : "");
   const clusterMapTitle = clusterMapBlocked || clusterMapButtonTitle(clusterMap, label, layerState.label);
@@ -110,6 +114,12 @@ export function SimilaritySearchTab({
 
   return (
     <>
+      {showSeedHint ? (
+        <div id="seed-hint" className="seed-hint">
+          <Search size={16} aria-hidden="true" />
+          <span>Use the magnifier on a library track or choose <strong>Random seed</strong> to find similar tracks.</span>
+        </div>
+      ) : null}
       <div className="search-filter-grid similarity-search-controls">
         <button
           className="embedding-random-track-button"
@@ -119,7 +129,7 @@ export function SimilaritySearchTab({
           type="button"
         >
           <Shuffle size={15} />
-          <span>Add Random Track</span>
+          <span>Random seed</span>
         </button>
         <label>
           Model
@@ -241,7 +251,8 @@ export function SimilaritySearchTab({
         <button
           className="embedding-search-button"
           title={requestTitle}
-          disabled={busy || pending || Boolean(missingReason)}
+          aria-describedby={showSeedHint ? "seed-hint" : undefined}
+          disabled={searchBlocked || Boolean(missingReason)}
           onClick={onSearch}
           type="button"
         >

@@ -378,20 +378,20 @@ export function SearchPlaylistPanel({
           ))}
         </div>
         {seedTracks.length ? <div className="seed-controls">
-          <span>Seeds · {seedTracks.length}/{MAX_SEED_TRACKS}</span>
+          <span role="status">Seeds · {seedTracks.length}/{MAX_SEED_TRACKS}</span>
+          <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Clear seeds and keep the current set" aria-label="Remove all seed tracks"><Trash2 size={14} /></button>
         </div> : null}
         <div className="seed-strip">
           {seedTracks.map((track) => (
             <div className="seed-chip" key={track.track_id}>
-              <TrackPreviewButton className="seed-chip-play-button" track={track} size={11} playingTrackId={playingTrackId}
+              <TrackPreviewButton className="seed-chip-play-button" track={track} size={13} playingTrackId={playingTrackId}
                 pendingTrackId={pendingTrackId} onPreview={setPreview} />
               <span className="seed-chip-label" title={displayTrack(track)}>{displayTrack(track)}</span>
               <button className="icon-button seed-chip-remove-button" title={`Remove seed: ${displayTrack(track)}`} aria-label={`Remove seed: ${displayTrack(track)}`} onClick={() => removeSeed(track.track_id)} type="button">
-                <X size={11} />
+                <X size={14} />
               </button>
             </div>
           ))}
-          {seedTracks.length ? <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Remove all seed tracks; the set stays unchanged" aria-label="Remove all seed tracks"><Trash2 size={13} /></button> : null}
         </div>
         {activeSearchTab === "djset" && (
           <div id="search-panel-djset" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-djset">
@@ -411,7 +411,8 @@ export function SearchPlaylistPanel({
               hasSonaraResults={showGenericSearchResults && genericSearchResultOrigin === "sonara" && results.length > 0}
               onModelChange={selectSeedSearchModel}
               currentAnalysisCount={seedSearchModel === "sonara" ? sonaraCount : embeddingLayers.layered ? embeddingLayers.trackCount : embeddingCounts[seedSearchModel]}
-              busy={busy || !seeds.length}
+              busy={busy}
+              hasSeeds={seeds.length > 0}
               randomTrackBusy={busy || seedTracks.length >= MAX_SEED_TRACKS}
               pending={seedSearchModel !== "sonara" && Boolean(embeddingSearchPending[seedSearchModel])}
               error={seedSearchModel === "sonara" ? "" : embeddingSearchErrors[seedSearchModel] || ""}

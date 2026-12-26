@@ -1,4 +1,4 @@
-import { Heart, LoaderCircle, Minus, Pause, Play, Plus, Search, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Heart, LoaderCircle, Minus, Pause, Play, Plus, Search, SearchCheck, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { AudioDedupFile, Track } from "./api";
 import { libraryTrackIdentityKey } from "./libraryLoading";
@@ -68,6 +68,8 @@ export function TrackList({
       {tracks.map((track, index) => {
         const trackPreviewActive = playingTrackId === track.track_id;
         const trackPreviewSelected = previewTrackId === track.track_id;
+        const isSeed = seedSet.has(track.track_id);
+        const seedLabel = isSeed ? "Already a search seed" : "Use as a search seed";
         const fileInfo = formatTrackFileInfo(track);
         return (
           <div
@@ -98,7 +100,15 @@ export function TrackList({
               </button>
             )}
             <button className="icon-button track-metadata-button" title="Tags and genres" aria-label={`Tags of ${displayTrack(track)}`} onClick={() => onDetails(track)} type="button"><Tags size={15} /></button>
-            <button className={`icon-button track-seed-button ${seedSet.has(track.track_id) ? "active" : ""}`} title="Seed" aria-label={`Seed ${displayTrack(track)}`} onClick={() => onSeed(track)} type="button"><Search size={15} /></button>
+            <button
+              className={`icon-button track-seed-button ${isSeed ? "active" : ""}`}
+              title={seedLabel}
+              aria-label={`${seedLabel} · ${displayTrack(track)}`}
+              onClick={() => onSeed(track)}
+              type="button"
+            >
+              {isSeed ? <SearchCheck size={15} /> : <Search size={15} />}
+            </button>
             <button
               className={`icon-button track-playlist-toggle-button ${playlistSet.has(track.track_id) ? "intent-remove active" : "intent-add"}`}
               title={playlistSet.has(track.track_id) ? "Remove from the set" : "Add to the set"}
@@ -170,6 +180,7 @@ export function ResultRow({
 }) {
   const breakdownTitle = scoreBreakdownTitle(scoreBreakdown, sonaraGroups, classifierScores, transition);
   const contrast = contrastParts(scoreBreakdown);
+  const seedLabel = isSeed ? "Already a search seed" : "Use as a search seed";
   const selectableClass = onSelect ? "selectable" : "";
   const selectedClass = selected ? "selected" : "";
   return (
@@ -252,7 +263,15 @@ export function ResultRow({
         </button>
       )}
       <button className="icon-button result-metadata-button" title="Tags and genres" aria-label={`Tags of ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onDetails(track); }} type="button"><Tags size={15} /></button>
-      <button className={`icon-button result-seed-button ${isSeed ? "active" : ""}`} title="Seed" aria-label={`Seed ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onSeed(track); }} type="button"><Search size={15} /></button>
+      <button
+        className={`icon-button result-seed-button ${isSeed ? "active" : ""}`}
+        title={seedLabel}
+        aria-label={`${seedLabel} · ${displayTrack(track)}`}
+        onClick={(event) => { event.stopPropagation(); onSeed(track); }}
+        type="button"
+      >
+        {isSeed ? <SearchCheck size={15} /> : <Search size={15} />}
+      </button>
       <button
         className={`icon-button result-playlist-toggle-button ${inPlaylist ? "intent-remove active" : "intent-add"}`}
         title={inPlaylist ? "Remove from the set" : "Add to the set"}

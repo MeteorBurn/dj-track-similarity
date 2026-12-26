@@ -447,7 +447,7 @@ def create_app(
 
     @app.get("/")
     def index():
-        return HTMLResponse(_index_html())
+        return HTMLResponse(_index_html(), headers={"Cache-Control": "no-store"})
 
     @app.get("/favicon.svg")
     def favicon():
@@ -2365,7 +2365,12 @@ def _training_readiness_error(
 
 
 def _index_html() -> str:
-    return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    for asset in STATIC_DIR.iterdir():
+        if asset.suffix in {".css", ".js"}:
+            url = f"/static/{asset.name}"
+            html = html.replace(f'"{url}"', f'"{url}?v={asset.stat().st_mtime_ns}"')
+    return html
 
 
 def _schedule_process_shutdown() -> None:

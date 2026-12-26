@@ -137,9 +137,8 @@ file. Read related guides only for the matching task.
   scores enter the distance or any scale.
 - The pool sample (`POOL_SAMPLE`) depends only on the library and the model,
   never on a search; the references leave it before comparison.
-- Read SONARA Core and stored Timeline rows, never the heuristic Perceptual,
-  Mood, Aggression or Vocalness outputs; facet weights are fixed before any
-  search, with tempo and pitch class reduced. Fit every scale and within-facet weight on the fixed library sample
+- Read SONARA Core and stored Timeline rows, never the Aggression outputs;
+  facet weights are fixed before any search, with tempo and pitch class reduced. Fit every scale and within-facet weight on the fixed library sample
   (`BACKGROUND_SIZE`), never on the returned tracks or the pool, and center on
   the per-descriptor median of the references.
 - The distance, its exact per-descriptor split and the map radius are one

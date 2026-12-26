@@ -53,7 +53,8 @@ are relative to this file. These guides are read by task, not imported as a batc
   in `uv.lock`. Preserve that patched build, ML platform markers, wheel URLs and
   PyTorch index selection. Do not substitute another SONARA build. A new build
   under the same file name needs `uv lock --refresh-package sonara` to record
-  its hash.
+  its hash. The SONARA wheel is not in Git: before installing, copy the build
+  named in `pyproject.toml` from the SONARA checkout's `dist/` to `libs/wheels/`.
 - `uv sync` is exact by default. `--locked` protects the lockfile, not the
   installed environment. For an audit, use `uv sync --locked --check --offline`;
   a cache or access failure is not evidence that dependencies are inconsistent.
@@ -65,8 +66,7 @@ are relative to this file. These guides are read by task, not imported as a batc
 - Run inspection and tests with `& .\.venv\Scripts\python.exe -m '<module>'`
   after checking that interpreter exists; `uv run --no-sync python ...` is an
   alternative. Do not synchronize, upgrade, or recreate the environment merely
-  to inspect it. Python code must support the pinned interpreter; use the
-  declared `tomli` dependency when it has no stdlib `tomllib`.
+  to inspect it. Python code must support the pinned interpreter.
 - Use Node/npm for each Node package. A fresh locked install uses
   `npm --prefix .\frontend ci --include=dev`, followed by the frontend build;
   the installer performs both. The docs site is independent of application

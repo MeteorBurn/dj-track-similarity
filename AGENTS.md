@@ -125,13 +125,16 @@ the blocker.
   version suffix, and upstream identities (checkpoint hashes, model revisions,
   external format versions) are not ours to number. TEST POLICY governs what
   the suite is allowed to pin.
-- `dev` is the primary working branch until the user decides otherwise.
-  For Git delivery authorized under the global rules, use `dev`: fetch before
-  committing, compare ancestry with `origin/dev`, and account for parallel
-  worktrees. New branches start from `origin/dev`.
+- `rework-stage1` is the working branch while the SONARA rework runs; `dev`
+  stays in its pre-rework state as a fallback. Never commit rework changes to
+  `dev`; merge only on the user's word. For Git delivery authorized under the
+  global rules, fetch before committing, compare ancestry with
+  `origin/rework-stage1`, and account for parallel worktrees.
   Update `main` only on a separate explicit user request, using fast-forward
-  after ancestry and worktree checks. Keep `dev` as the working branch.
+  after ancestry and worktree checks.
 - Do not stage local databases, audio, logs, reports, model artifacts or generated output.
+  SONARA wheels never enter Git: no `git add -f` on `libs/wheels/`, and check
+  unpushed commits for them before a push.
 - Use executable source and tests to establish current behavior. They do not
   override the user's requested behavior or these safety constraints. Treat
   discrepancies as findings to resolve within the task.

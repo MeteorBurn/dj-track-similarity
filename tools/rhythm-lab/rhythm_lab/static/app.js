@@ -4,6 +4,9 @@ const sourcePathEl = document.getElementById("sourcePath");
 const changeSourceEl = document.getElementById("changeSource");
 const sourcePickerEl = document.getElementById("sourcePicker");
 const profileSelectEl = document.getElementById("profileSelect");
+const profileListEl = document.getElementById("profileList");
+const clearFiltersEl = document.getElementById("clearFilters");
+const toggleFiltersEl = document.getElementById("toggleFilters");
 const shutdownLabEl = document.getElementById("shutdownLab");
 const libraryTabEl = document.getElementById("libraryTab");
 const candidatesTabEl = document.getElementById("candidatesTab");
@@ -129,7 +132,19 @@ sourcePickerEl.addEventListener("keydown", event => {
 });
 document.getElementById("chooseSource").addEventListener("click", () => chooseSource().catch(showError));
 document.getElementById("loadSource").addEventListener("click", () => switchSource(sourcePathEl.value).catch(showError));
-document.getElementById("newProfile").addEventListener("click", () => { document.getElementById("newProfileError").hidden = true; updateNewProfilePreview(); profileDialogEl.showModal(); });
+function openProfileDialog() {
+  document.getElementById("newProfileError").hidden = true;
+  updateNewProfilePreview();
+  profileDialogEl.showModal();
+}
+document.getElementById("newProfile").addEventListener("click", openProfileDialog);
+document.getElementById("startProfile").addEventListener("click", openProfileDialog);
+profileListEl.addEventListener("click", event => {
+  const choice = event.target.closest("button");
+  if (!choice) return;
+  setActiveProfile(choice.value).catch(showError);
+  document.querySelector(".tab-button.active").focus();
+});
 shutdownLabEl.addEventListener("click", () => shutdownLab().catch(showError));
 deleteProfileEl.addEventListener("click", () => deleteActiveProfile().catch(showError));
 document.getElementById("cancelProfileButton").addEventListener("click", () => profileDialogEl.close());
@@ -148,6 +163,7 @@ document.getElementById("renameLabelForm").addEventListener("submit", event => r
 profileSelectEl.addEventListener("change", () => {
   if (!profileSelectEl.value) {
     clearActiveProfile();
+    profileListEl.querySelector("button")?.focus();
     return;
   }
   setActiveProfile(profileSelectEl.value).catch(showError);
@@ -163,6 +179,24 @@ collectionTabEl.addEventListener("click", () => switchView("collection"));
 trainingTabEl.addEventListener("click", () => switchView("training"));
 settingsTabEl.addEventListener("click", () => switchView("settings"));
 sourcePathEl.addEventListener("keydown", event => { if (event.key === "Enter") switchSource(sourcePathEl.value).catch(showError); });
+toggleFiltersEl.addEventListener("click", () => {
+  toggleFiltersEl.setAttribute("aria-expanded", String(toggleFiltersEl.getAttribute("aria-expanded") !== "true"));
+});
+clearFiltersEl.addEventListener("click", () => {
+  queryEl.value = "";
+  bpmMinEl.value = "";
+  bpmMaxEl.value = "";
+  labelEl.value = "all";
+  if (activeView === "library") libraryOrderEl.value = "normal";
+  if (activeView === "candidates") {
+    candidatePredictedEl.value = "all";
+    candidateMinBrokenEl.selectedIndex = 0;
+    candidateMinPositiveEl.value = "0";
+  }
+  updateLibraryOrderControls();
+  queryEl.focus();
+  reloadFilteredTracks();
+});
 queryEl.addEventListener("input", reloadFilteredTracks);
 bpmMinEl.addEventListener("input", reloadFilteredTracks);
 bpmMaxEl.addEventListener("input", reloadFilteredTracks);
@@ -205,7 +239,18 @@ async function loadProfiles() {
   const data = await fetch("/api/profiles").then(parseJsonResponse);
   profiles = data.items || [];
   profileSelectEl.innerHTML = "";
-  addOption(profileSelectEl, "", "Choose a profile");
+  addOption(profileSelectEl, "", "All profiles…");
+  document.getElementById("profileHeading").textContent = profiles.length ? "Choose a profile" : "Create your first profile";
+  document.getElementById("profileIntro").textContent = profiles.length
+    ? "Each profile has its own labels and trained models."
+    : "Name a sound you want to recognize and define its labels. Use two classes for a yes or no question, or multiple classes to sort tracks into groups.";
+  profileListEl.innerHTML = profiles.map(profile => `
+    <button type="button" class="profile-choice" value="${escapeHtml(profile.classifier_key)}">
+      <span class="profile-choice-heading"><strong>${escapeHtml(profile.name)}</strong><span class="meta">${profile.profile_type === "multiclass" ? "Multiclass" : "Binary"}</span></span>
+      ${profile.description ? `<span class="meta profile-description">${escapeHtml(profile.description)}</span>` : ""}
+      <span class="choice-labels">${profile.labels.map((label, index) => `<span class="${labelRoleClass(label, index)}"><i class="label-dot"></i>${escapeHtml(label.name)}</span>`).join("")}</span>
+      <svg aria-hidden="true"><use href="#icon-right"/></svg>
+    </button>`).join("");
   profiles.forEach(profile => {
     const option = document.createElement("option");
     option.value = profile.classifier_key;
@@ -248,7 +293,8 @@ function clearActiveProfile() {
   pageInfoEl.textContent = "";
   tracksEl.innerHTML = "";
   trainingPanelEl.innerHTML = "";
-  guidancePanelEl.innerHTML = '<div class="guidance-card"><b>Choose a profile</b><span class="meta">Select or create a classifier profile to load tracks.</span></div>';
+  guidancePanelEl.replaceChildren();
+  visibleTrackContext = null;
   labelEl.innerHTML = "";
   addOption(labelEl, "all", "All labels");
   candidatePredictedEl.innerHTML = "";
@@ -263,7 +309,7 @@ function clearActiveProfile() {
   document.getElementById("settingsCoverage").textContent = "";
   settingsPanelEl.querySelectorAll("input, textarea, select, button").forEach(control => { control.disabled = true; });
   deleteProfileEl.disabled = true;
-  updateLibraryOrderControls();
+  updateFilterPanelControls();
 }
 
 function invalidateActiveLoads() {
@@ -577,6 +623,7 @@ function applySourceState(data) {
   sourcePathEl.value = data.path || sourcePathEl.value || "";
   sourceCatalogUuid = data.catalog_uuid ? String(data.catalog_uuid) : null;
   document.getElementById("sourceName").textContent = fileName(sourcePathEl.value) || "No library loaded";
+  document.getElementById("sourceName").title = sourcePathEl.value;
   document.getElementById("sourceStatus").textContent = sourceCatalogUuid ? "Library loaded" : "No library loaded";
   document.getElementById("sourceStatus").classList.toggle("loaded", Boolean(sourceCatalogUuid));
   document.getElementById("sourceStatus").dataset.loaded = String(Boolean(sourceCatalogUuid));
@@ -626,9 +673,12 @@ async function switchView(view) {
 
 function updateFilterPanelControls() {
   const trackView = activeView !== "training" && activeView !== "settings";
+  document.getElementById("profileStart").hidden = Boolean(activeProfile);
+  document.getElementById("profileControls").hidden = !activeProfile;
+  document.querySelector(".workspace-primary").hidden = !activeProfile;
   document.body.dataset.view = activeView;
   document.getElementById("trackWorkspace").hidden = !trackView;
-  document.getElementById("contextualSidebar").hidden = !trackView;
+  document.getElementById("contextualSidebar").hidden = !activeProfile || !trackView;
   const title = document.getElementById("pageTitle");
   const subtitle = document.getElementById("pageSubtitle");
   title.textContent = activeView === "candidates" ? "Candidates" : activeView === "collection" ? "Review collection" : "Profile settings";
@@ -639,7 +689,6 @@ function updateFilterPanelControls() {
   pageControlsEl.hidden = !trackView;
   collectionControlsEl.hidden = activeView !== "collection";
   candidateFiltersEl.hidden = !trackView || (activeView !== "library" && activeView !== "candidates");
-  candidateFiltersEl.classList.toggle("candidate-filters-placeholder", activeView !== "library" && activeView !== "candidates");
   updateLibraryOrderControls();
   renderTrackHeader();
 }
@@ -726,7 +775,7 @@ function formatLabelCounts(labels, totals = null, labelsList = activeProfile.lab
 }
 
 function renderSummary(data) {
-  summaryCoverageEl.innerHTML = `<span>${escapeHtml(data.tracks || 0)} tracks</span><span class="summary-liked">♡ ${escapeHtml(data.liked || 0)} liked</span>`;
+  summaryCoverageEl.innerHTML = `<span><b>${escapeHtml(data.tracks || 0)}</b> tracks</span><span class="summary-liked"><svg aria-hidden="true"><use href="#icon-heart"/></svg><b>${escapeHtml(data.liked || 0)}</b> liked</span>`;
   summaryLabelsEl.innerHTML = labelCountBadges(data.labels || {});
   const settingsCoverage = document.getElementById("settingsCoverage");
   if (settingsCoverage) settingsCoverage.textContent = `In this library: ${formatLabelCounts(data.labels || {}, null, trainingLabels())}`;
@@ -752,7 +801,7 @@ function coverageBars(data, compact = false) {
 function sidebarModel(title, model, promoted = false) {
   const available = model && (!promoted || model.status !== "not_promoted");
   const score = promoted ? model?.calibration?.validation_f1 : model?.macro_f1_mean;
-  return `<section class="sidebar-section"><h3 class="sidebar-kicker">${title}</h3>${available ? `<div class="model-score"><strong>${formatMetricPercent(score)}</strong><span>F1</span><span class="calibration-chip ${model.calibration_status === "calibrated" ? "calibrated" : ""}">${model.calibration_status === "calibrated" ? "Calibrated" : "Not calibrated"}</span></div><p class="meta">${escapeHtml(model.feature_set || "Unknown recipe")}</p>` : '<p class="meta">No model available yet.</p>'}<button type="button" class="text-button" data-open-view="training">View details →</button></section>`;
+  return `<section class="sidebar-section"><h3 class="sidebar-kicker">${title}</h3>${available ? `<div class="model-score"><strong>${formatMetricPercent(score)}</strong><span>F1</span><span class="calibration-chip ${model.calibration_status === "calibrated" ? "calibrated" : ""}">${model.calibration_status === "calibrated" ? "Calibrated" : "Not calibrated"}</span></div><p class="meta">${escapeHtml(model.feature_set || "Unknown recipe")}</p>` : '<p class="meta">No model available yet.</p>'}<button type="button" class="text-button" data-open-view="training">View details <svg aria-hidden="true"><use href="#icon-right"/></svg></button></section>`;
 }
 
 function labelCountBadges(labels) {
@@ -776,9 +825,8 @@ function renderGuidance(summary) {
   const data = latestTrainingReadiness;
   const selected = selectedPromotionOption(data);
   const profile = `<section class="sidebar-section"><h3 class="sidebar-kicker">${activeView === "candidates" ? "Review context" : "Profile"}</h3><h2 class="sidebar-title">${escapeHtml(activeProfile.name)}</h2><p class="meta">${isMulticlassProfile() ? "Multiclass" : "Binary"} classifier</p>`;
-  const legendLabels = activeView === "library" && !isMulticlassProfile() ? trainingLabels() : activeProfile.labels;
-  const legend = legendLabels.map((label, index) => `<div class="label-legend ${labelRoleClass(label, index)}"><span class="label-dot"></span><div><b>${escapeHtml(label.name)}</b><span class="meta">${escapeHtml(label.role === "positive" ? "Positive label" : label.role === "negative" ? "Negative reference" : label.role === "class" ? "Training class" : "Uncertain / review")}</span></div></div>`).join("");
-  const trainingButton = '<button type="button" class="sidebar-action" data-open-view="training">Open Training</button>';
+  const legend = activeProfile.labels.map((label, index) => `<div class="label-legend ${labelRoleClass(label, index)}"><span class="label-dot"></span><div><b>${escapeHtml(label.name)}</b><span class="meta">${escapeHtml(label.role === "positive" ? "Positive label" : label.role === "negative" ? "Negative reference" : label.role === "class" ? "Training class" : "Uncertain / review")}</span></div></div>`).join("");
+  const trainingButton = '<button type="button" class="sidebar-action primary-button" data-open-view="training"><svg aria-hidden="true"><use href="#icon-training"/></svg>Open Training</button>';
   if (activeView === "collection") {
     const collection = selectedCollection();
     const progress = summary.collection_progress;
@@ -787,12 +835,12 @@ function renderGuidance(summary) {
     const countFor = label => label.key === "__unlabeled" ? progress?.unlabeled || 0 : progress?.labels?.[label.key] || 0;
     guidancePanelEl.innerHTML = `<section class="sidebar-section"><h3 class="sidebar-kicker">Collection</h3><h2 class="sidebar-title">${escapeHtml(collection?.name || "No collection selected")}</h2><p class="meta">For focused listening and labeling.</p></section><section class="sidebar-section"><h3 class="sidebar-kicker">Review progress</h3><div class="collection-progress">${progressLabels.map((label, index) => `<span class="${labelRoleClass(label, index)}" style="width:${count ? countFor(label) / count * 100 : 0}%"></span>`).join("")}</div>${progressLabels.map((label, index) => `<div class="label-legend ${labelRoleClass(label, index)}"><span class="label-dot"></span><b>${countFor(label)}</b><span>${escapeHtml(label.name)}</span></div>`).join("")}<p class="meta">${count} unique tracks in this collection</p></section><section class="sidebar-section"><h3 class="sidebar-kicker">Profile labels</h3><p>Labels belong to ${escapeHtml(activeProfile.name)}. Removing a collection keeps its labels.</p></section>${!collection ? '<section class="sidebar-empty"><b>No collections yet</b><p>Choose a saved review collection when one is available.</p></section>' : ""}`;
   } else if (activeView === "liked") {
-    guidancePanelEl.innerHTML = `<section class="sidebar-section"><h3 class="sidebar-kicker">Liked tracks</h3><h2 class="sidebar-title"><span class="liked-heart">♥</span> Liked tracks</h2><p>${summary.liked || 0} tracks</p><p class="meta">Profile: ${escapeHtml(activeProfile.name)}</p><p>Your favorites are independent of classifier labels.</p></section><section class="sidebar-section"><h3 class="sidebar-kicker">Label legend</h3><div class="label-legend"><span class="liked-heart">♥</span><div><b>Liked</b><span class="meta">In your favorites</span></div></div>${legend}</section>${!summary.liked ? '<section class="sidebar-empty"><h3>No liked tracks yet</h3><p>Use the heart beside a track to add it here.</p><button type="button" data-open-view="library">Open Library</button></section>' : ""}`;
+    guidancePanelEl.innerHTML = `<section class="sidebar-section"><h3 class="sidebar-kicker">Liked tracks</h3><h2 class="sidebar-title"><span class="liked-heart"><svg aria-hidden="true"><use href="#icon-heart"/></svg></span> Liked tracks</h2><p>${summary.liked || 0} tracks</p><p class="meta">Profile: ${escapeHtml(activeProfile.name)}</p><p>Your favorites are independent of classifier labels.</p></section><section class="sidebar-section"><h3 class="sidebar-kicker">Label legend</h3><div class="label-legend"><span class="liked-heart"><svg aria-hidden="true"><use href="#icon-heart"/></svg></span><div><b>Liked</b><span class="meta">In your favorites</span></div></div>${legend}</section>${!summary.liked ? '<section class="sidebar-empty"><h3>No liked tracks yet</h3><p>Use the heart beside a track to add it here.</p><button type="button" data-open-view="library">Open Library</button></section>' : ""}`;
   } else if (activeView === "candidates") {
     guidancePanelEl.innerHTML = `${profile}<p>Selected recipe</p>${recipeChips(selectedTrainingFeatureSet)}</section><section class="sidebar-section"><p>Model prediction and your label are separate.</p><p class="meta">${selected?.calibration_status === "calibrated" ? "Calibrated classifier scores." : "Uncalibrated scores: use for ranking."}</p></section><section class="sidebar-empty"><h3 class="sidebar-kicker">Current library</h3><p>${total ? `${total} candidates match the current filters.` : "No candidates for the current recipe and filters yet."}</p>${trainingButton}<p class="meta">Refresh candidates there.</p></section>`;
   } else {
     const totals = labelTotals(data);
-    guidancePanelEl.innerHTML = `${profile}<div class="profile-roles">${legend}</div></section><section class="sidebar-section"><h3 class="sidebar-kicker">Label coverage</h3><p class="meta">In this library</p>${coverageBars(data)}${totals ? `<p class="meta coverage-total">Across libraries: ${escapeHtml(formatLabelCounts(totals, null, trainingLabels()))}</p>` : ""}</section><section class="sidebar-section"><h3 class="sidebar-kicker">Training</h3><b class="training-state ${data?.ready ? "ready" : "blocked"}">${data ? data.ready ? "Ready to train" : "More labels or features needed" : "Loading training state…"}</b><p class="meta">${escapeHtml(data ? workflowRecommendation(data, selected) : "Checking this library.")}</p>${trainingButton}</section>${sidebarModel("Selected variant", selected)}${sidebarModel("Current promoted model", data?.promoted_model, true)}`;
+    guidancePanelEl.innerHTML = `${profile}<div class="profile-roles">${legend}</div></section><section class="sidebar-section"><h3 class="sidebar-kicker">Label coverage</h3><p class="meta">In this library · target per class</p>${data ? coverageBars(data) : ""}${totals ? `<p class="meta coverage-total">Across libraries: ${escapeHtml(formatLabelCounts(totals, null, trainingLabels()))}</p>` : ""}</section><section class="sidebar-section"><h3 class="sidebar-kicker">Training</h3><b class="training-state ${data?.ready ? "ready" : "blocked"}">${data ? data.ready ? "Ready to train" : "More labels or features needed" : "Loading training state…"}</b><p class="meta">${escapeHtml(data ? workflowRecommendation(data, selected) : "Checking this library.")}</p>${trainingButton}</section>${sidebarModel("Selected variant", selected)}${sidebarModel("Current promoted model", data?.promoted_model, true)}`;
   }
 }
 
@@ -841,6 +889,10 @@ function plural(count, one, many) {
 function beginTrackLoad(options) {
   invalidateActiveLoads();
   trackLoadController = new AbortController();
+  clearFiltersEl.disabled = !queryEl.value && !bpmMinEl.value && !bpmMaxEl.value && labelEl.value === "all"
+    && (activeView !== "library" || libraryOrderEl.value === "normal")
+    && (activeView !== "candidates" || (candidatePredictedEl.value === "all" && candidateMinBrokenEl.selectedIndex === 0 && probabilityFilterValue() === "0"));
+  if (options.reset || offset !== visibleTrackContext?.offset) tracksEl.parentElement.scrollTop = 0;
   if (options.reset) {
     visibleTrackContext = null;
     total = 0;
@@ -856,10 +908,13 @@ async function fetchTrackPage(url, sequence) {
     return await fetch(url, { signal: trackLoadController.signal }).then(parseJsonResponse);
   } catch (error) {
     if (sequence === loadSequence && error.name !== "AbortError") {
-      tracksEl.innerHTML = '<div class="empty-state">Unable to load tracks.</div>';
+      tracksEl.innerHTML = `<div class="empty-state load-error" role="alert">
+        <b>Unable to load tracks</b><p>${escapeHtml(error.message)}</p>
+        <button type="button">Try again</button>
+      </div>`;
+      tracksEl.querySelector("button").addEventListener("click", () => loadActive());
       updatePager({ items: [], total: 0, limit: pageLimit(), offset: 0 });
       pageInfoEl.textContent = "Unable to load tracks.";
-      showError(error);
     }
     return null;
   }
@@ -887,15 +942,7 @@ async function loadTracks(options = {}) {
   total = data.total;
   offset = data.offset;
   viewOffsets.library = offset;
-  tracksEl.innerHTML = data.items.length ? "" : emptyTracksMessage();
-  markPageDuplicates(data.items);
-  setRowIndexWidth(data.offset + data.items.length);
-  data.items.forEach((track, index) => {
-    track.rowNumber = data.offset + index + 1;
-    tracksEl.appendChild(renderTrack(track));
-  });
-  player.update();
-  updatePager(data);
+  renderTrackPage(data);
   await loadSummary(sequence);
   if (sequence === loadSequence) await loadTrainingReadiness();
 }
@@ -921,15 +968,7 @@ async function loadLikedTracks(options = {}) {
   total = data.total;
   offset = data.offset;
   viewOffsets.liked = offset;
-  tracksEl.innerHTML = data.items.length ? "" : emptyTracksMessage();
-  markPageDuplicates(data.items);
-  setRowIndexWidth(data.offset + data.items.length);
-  data.items.forEach((track, index) => {
-    track.rowNumber = data.offset + index + 1;
-    tracksEl.appendChild(renderTrack(track));
-  });
-  player.update();
-  updatePager(data);
+  renderTrackPage(data);
   await loadSummary(sequence);
   if (sequence === loadSequence) await loadTrainingReadiness();
 }
@@ -967,15 +1006,7 @@ async function loadCollectionTracks(options = {}) {
   total = data.total;
   offset = data.offset;
   viewOffsets.collection = offset;
-  tracksEl.innerHTML = data.items.length ? "" : emptyTracksMessage();
-  markPageDuplicates(data.items);
-  setRowIndexWidth(data.offset + data.items.length);
-  data.items.forEach((track, index) => {
-    track.rowNumber = data.offset + index + 1;
-    tracksEl.appendChild(renderTrack(track));
-  });
-  player.update();
-  updatePager(data);
+  renderTrackPage(data);
   await loadSummary(sequence);
   if (sequence === loadSequence) await loadTrainingReadiness();
 }
@@ -1015,15 +1046,7 @@ async function loadCandidates(options = {}) {
   total = data.total;
   offset = data.offset;
   viewOffsets.candidates = offset;
-  tracksEl.innerHTML = data.items.length ? "" : emptyTracksMessage();
-  markPageDuplicates(data.items);
-  setRowIndexWidth(data.offset + data.items.length);
-  data.items.forEach((track, index) => {
-    track.rowNumber = data.offset + index + 1;
-    tracksEl.appendChild(renderCandidate(track));
-  });
-  player.update();
-  updatePager(data);
+  renderTrackPage(data);
   await loadSummary(sequence);
   if (sequence === loadSequence) await loadTrainingReadiness();
 }
@@ -1044,9 +1067,10 @@ function bpmFilterValue(value) {
 }
 
 function emptyTracksMessage() {
-  const message = activeView === "candidates"
-    ? `No candidates for ${recipeText()} yet. Refresh candidates in the Training tab.`
-    : "No tracks match these filters.";
+  const message = !clearFiltersEl.disabled ? "No matches. Reset the filters to see all tracks in this view."
+    : activeView === "candidates" ? `No candidates for ${recipeText()} yet. Refresh candidates in Training.`
+    : activeView === "liked" ? "Select the heart on a track to add it here."
+    : "No tracks in this view.";
   return `<div class="empty-state">${escapeHtml(message)}</div>`;
 }
 
@@ -2219,20 +2243,48 @@ async function loadSettingsView() {
   await loadSummary();
 }
 
+function renderTrackPage(data) {
+  const focused = document.activeElement;
+  const oldRow = tracksEl.contains(focused) ? focused.closest(".track") : null;
+  const buttonIndex = oldRow ? [...oldRow.querySelectorAll("button")].indexOf(focused) : -1;
+  let restoreFocus;
+  markPageDuplicates(data.items);
+  setRowIndexWidth(data.offset + data.items.length);
+  const rows = data.items.map((track, index) => {
+    track.rowNumber = data.offset + index + 1;
+    const row = renderTrack(track);
+    if (oldRow && row.dataset.trackId === oldRow.dataset.trackId && row.dataset.trackUuid === oldRow.dataset.trackUuid && row.dataset.catalogUuid === oldRow.dataset.catalogUuid) {
+      restoreFocus = row.querySelectorAll("button")[buttonIndex] || row;
+    }
+    return row;
+  });
+  if (rows.length) {
+    // An active filter can remove the row just labeled or unliked.
+    if (oldRow && !restoreFocus) {
+      const index = [...tracksEl.children].indexOf(oldRow);
+      restoreFocus = rows[Math.min(index, rows.length - 1)];
+    }
+    tracksEl.replaceChildren(...rows);
+    restoreFocus?.focus({ preventScroll: true });
+    restoreFocus?.closest(".track").scrollIntoView({ block: "nearest" });
+  } else {
+    tracksEl.innerHTML = emptyTracksMessage();
+  }
+  player.update();
+  updatePager(data);
+}
+
 function renderTrack(track) {
   const row = document.createElement("section");
   row.className = "track";
   row.tabIndex = 0;
+  row.setAttribute("aria-label", displayTrackTitle(track));
   row.dataset.trackId = String(track.track_id);
   row.dataset.trackUuid = String(track.track_uuid || "");
   row.dataset.catalogUuid = String(track.catalog_uuid || "");
   row.innerHTML = trackMarkup(track);
   wireTrackRow(row, track);
   return row;
-}
-
-function renderCandidate(track) {
-  return renderTrack(track);
 }
 
 function formatMaestGenreLabel(label) {
@@ -2272,9 +2324,9 @@ function trackMarkup(track) {
   const label = labelByKey(track.predicted_label);
   return `<span class="row-index">${track.rowNumber}</span>
     <div class="row-play"><button type="button" class="track-play-button" data-action="play" aria-label="Play ${escapeHtml(displayTrackTitle(track))}" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m8 5 11 7-11 7z"/></svg></button></div>
-    <div class="track-details"><strong class="track-heading"><span class="track-title-main">${escapeHtml(displayTrackTitle(track))}</span>${activeView === "library" ? featuresIndicator(track) : ""}</strong><span class="track-artist">${escapeHtml(track.artist || "Unknown Artist")}</span>${activeView === "library" || activeView === "liked" ? `<span class="meta track-path" title="${escapeHtml(track.file_path)}">${escapeHtml(track.file_path)}</span>` : ""}${badgeRow(track)}</div>
+    <div class="track-details"><strong class="track-heading"><span class="track-title-main" title="${escapeHtml(displayTrackTitle(track))}">${escapeHtml(displayTrackTitle(track))}</span>${activeView === "library" ? featuresIndicator(track) : ""}</strong><span class="track-artist" title="${escapeHtml(track.artist || "Unknown Artist")}">${escapeHtml(track.artist || "Unknown Artist")}</span>${activeView === "library" || activeView === "liked" ? `<span class="meta track-path" title="${escapeHtml(track.file_path)}">${escapeHtml(track.file_path)}</span>` : ""}${badgeRow(track)}</div>
     <div class="track-meta">${gridBadge(track)}<span class="track-meta-evidence">${genreBadges(track)}${syncopatedBadge(track)}</span></div>
-    ${candidates ? `<div class="track-score" title="${validScore ? escapeHtml(formatProbability(score)) : "Score unavailable"}"><span>${validScore ? Number(score).toFixed(6) : "—"}</span><span class="score-track"><i style="width:${validScore ? Math.max(0, Math.min(1, Number(score))) * 100 : 0}%"></i></span></div><div class="track-prediction ${labelRoleClass(label, activeProfile.labels.indexOf(label))}">${track.predicted_label ? escapeHtml(displayLabel(track.predicted_label)) : "—"}</div>` : activeView === "collection" ? "" : `<div class="track-state">${renderTrackState(track)}</div>`}
+    ${candidates ? `<div class="track-score" data-caption="${isMulticlassProfile() ? "Confidence" : `P(${escapeHtml(labelByKey(activeProfile.positive_label).name)})`}" title="${validScore ? escapeHtml(formatProbability(score)) : "Score unavailable"}"><span>${validScore ? Number(score).toFixed(6) : "—"}</span><span class="score-track"><i style="width:${validScore ? Math.max(0, Math.min(1, Number(score))) * 100 : 0}%"></i></span></div><div class="track-prediction ${labelRoleClass(label, activeProfile.labels.indexOf(label))}">${track.predicted_label ? escapeHtml(displayLabel(track.predicted_label)) : "—"}</div>` : activeView === "collection" ? "" : `<div class="track-state">${renderTrackState(track)}</div>`}
     <div class="track-actions">${renderLikeButton(track)}<div class="label-actions ${isMulticlassProfile() ? "multiclass-label-actions" : ""}">${hasContentKey(track) ? renderLabelButtons(track) : noFingerprintHint()}</div></div>`;
 }
 
@@ -2301,12 +2353,11 @@ function refreshVisibleTrackStates() {
 
 function renderTrackHeader() {
   const candidates = activeView === "candidates";
-  document.getElementById("trackTableHeader").innerHTML = `<span class="row-index">#</span><span class="row-play"></span><span class="track-details">Track</span><span class="track-meta">Details</span>${candidates ? `<span class="track-score">${isMulticlassProfile() ? "Confidence" : `P(${escapeHtml(activeProfile ? labelByKey(activeProfile.positive_label).name : "positive")})`}</span><span class="track-prediction">Predicted</span>` : activeView === "collection" ? "" : `<span class="track-state">${activeView === "liked" ? "Trained" : "Status"}</span>`}<span class="track-actions">${candidates ? "Your label" : "Label"}</span>`;
-  const hints = document.getElementById("keyboardHints");
-  if (hints) {
-    hints.hidden = !candidates;
-    hints.innerHTML = activeProfile ? activeProfile.labels.slice(0, 9).map((label, index) => `<span><kbd>${index + 1}</kbd> ${escapeHtml(label.name)}</span>`).join("") + '<span><kbd>0</kbd> Clear label</span>' : "";
-  }
+  document.getElementById("trackTableHeader").innerHTML = `<span class="row-index">#</span><span class="row-play"></span><span class="track-details">Track</span><span class="track-meta">BPM · Key / Genre</span>${candidates ? `<span class="track-score">${isMulticlassProfile() ? "Confidence" : `P(${escapeHtml(activeProfile ? labelByKey(activeProfile.positive_label).name : "positive")})`}</span><span class="track-prediction">Predicted</span>` : activeView === "collection" ? "" : `<span class="track-state">${activeView === "liked" ? "Trained" : "Status"}</span>`}<span class="track-actions">Your label</span>`;
+  const lastKey = Math.min(9, activeProfile?.labels.length || 0);
+  document.getElementById("keyboardHints").innerHTML = activeProfile ? `
+    <span><kbd>↑ ↓</kbd>Track</span><span><kbd>Space</kbd>Play / pause</span>
+    <span><kbd>1–${lastKey}</kbd>Label</span><span><kbd>0</kbd>Clear</span>` : "";
 }
 
 function updatePlayingRows({ track, playing }) {
@@ -2316,8 +2367,8 @@ function updatePlayingRows({ track, playing }) {
     row.classList.toggle("playing", active && playing);
     const button = row.querySelector('[data-action="play"]');
     if (button) {
-      button.setAttribute("aria-label", active && playing ? "Pause" : "Play");
       button.title = active && playing ? "Pause" : "Play";
+      button.setAttribute("aria-label", `${button.title} ${row.getAttribute("aria-label")}`);
       button.innerHTML = active && playing ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m8 5 11 7-11 7z"/></svg>';
     }
   });
@@ -2367,9 +2418,9 @@ function renderLabelButtons(track) {
   const buttons = activeProfile.labels.map((label, index) => {
     const active = track.label === label.key;
     const shortcut = index < 9 ? ` (key ${index + 1})` : "";
-    return `<button type="button" class="${labelRoleClass(label, index)}${active ? " active" : ""}" data-action="label" data-label="${escapeHtml(label.key)}" aria-pressed="${active ? "true" : "false"}" title="${escapeHtml(`${label.name}${shortcut}`)}">${escapeHtml(label.name)}</button>`;
+    return `<button type="button" class="${labelRoleClass(label, index)}${active ? " active" : ""}" data-action="label" data-label="${escapeHtml(label.key)}" aria-pressed="${active ? "true" : "false"}" title="${escapeHtml(`${label.name}${shortcut}`)}">${index < 9 ? `<kbd aria-hidden="true">${index + 1}</kbd>` : ""}<span>${escapeHtml(label.name)}</span></button>`;
   });
-  buttons.push('<button type="button" class="label-clear" data-action="label" data-label="" title="Clear the label (key 0)" aria-label="Clear label">↶</button>');
+  buttons.push('<button type="button" class="label-clear" data-action="label" data-label="" title="Clear the label (key 0)" aria-label="Clear label"><svg aria-hidden="true"><use href="#icon-undo"/></svg></button>');
   return buttons.join("");
 }
 
@@ -2382,13 +2433,20 @@ function wireTrackRow(row, track) {
     button.addEventListener("click", () => setLabel(track.track_id, button.dataset.label).catch(showError));
   });
   row.addEventListener("keydown", event => {
-    if (sourceSwitchPending) return;
+    if (sourceSwitchPending || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? row.nextElementSibling : row.previousElementSibling;
+      next?.focus({ preventScroll: true });
+      next?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (event.key === " " && event.target === row) {
       event.preventDefault();
       player.select(track, context, track.rowNumber - 1);
       return;
     }
-    if (!hasContentKey(track) || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!hasContentKey(track) || event.repeat) return;
     const keys = { "0": "" };
     activeProfile.labels.forEach((label, index) => { if (index < 9) keys[String(index + 1)] = label.key; });
     if (keys[event.key] !== undefined) { event.preventDefault(); setLabel(track.track_id, keys[event.key]).catch(showError); }
@@ -2615,7 +2673,8 @@ function updatePager(data) {
   const last = shown ? data.offset + shown : 0;
   const pages = pageCount(data.total, data.limit);
   const current = currentPage(data);
-  pageInfoEl.textContent = data.total > 0 ? `${first}–${last} of ${data.total}, page ${current} of ${pages}` : "No tracks";
+  pageInfoEl.textContent = data.total > 0 ? `${first}–${last} of ${data.total}` : "No tracks";
+  document.getElementById("pageCount").textContent = pages ? `of ${pages}` : "";
   pageNumberEl.value = String(current || 1);
   pageNumberEl.max = String(Math.max(1, pages));
   pageNumberEl.disabled = pages <= 0;
@@ -2741,7 +2800,7 @@ function featuresIndicator(track) {
   const label = ready
     ? `Features for ${recipe} are ready: ${required.map(recipeTokenLabel).join(", ")}`
     : `${recipe} is missing: ${missingFeatures(track).join(", ")}`;
-  return `<span class="features-indicator ${ready ? "ready" : "missing"}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${ready ? "✓" : "!"}</span>`;
+  return `<span class="features-indicator ${ready ? "ready" : "missing"}" role="img" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${ready ? "✓" : "!"}</span>`;
 }
 
 function requiredFeatureSources() {

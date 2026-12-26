@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=20260915" />
-  <link rel="stylesheet" href="/static/styles.css?v=rhythm-lab-training-layout-20261002" />
+  <link rel="stylesheet" href="/static/styles.css?v=rhythm-lab-workspace" />
   <script src="/static/player.js?v=rhythm-lab-streaming-20261002" defer></script>
-  <script src="/static/app.js?v=rhythm-lab-sheetsage2-20261013" defer></script>
+  <script src="/static/app.js?v=rhythm-lab-workspace" defer></script>
   <title>Rhythm Lab</title>
 </head>
 <body data-view="library">
@@ -33,68 +33,96 @@
       <symbol id="icon-volume" viewBox="0 0 24 24"><path d="M11 3 5 8H1v8h4l6 5ZM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/></symbol>
       <symbol id="icon-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
       <symbol id="icon-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-9v14m4-17v20m4-15v10m4-13v16m4-10v4"/></symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h12a6 6 0 0 1 6 6v2"/></symbol>
+      <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
     </defs>
   </svg>
   <header class="top-bar">
     <a class="brand" href="/" aria-label="Rhythm Lab home"><svg aria-hidden="true"><use href="#icon-pulse"/></svg><strong>Rhythm Lab</strong></a>
-    <button id="shutdownLab" type="button" class="icon-button rhythm-lab-stop-button" title="Stop Rhythm Lab" aria-label="Stop Rhythm Lab"><svg aria-hidden="true"><use href="#icon-power"/></svg></button>
-    <div id="globalStatus" class="global-status" data-state="idle" role="status" aria-live="polite" aria-atomic="true">Ready</div>
-    <div class="profile-controls">
-      <select id="profileSelect" title="Active classifier profile" aria-label="Classifier profile"></select>
-      <button id="newProfile" type="button" class="header-button"><svg aria-hidden="true"><use href="#icon-plus"/></svg>New profile</button>
-      <button id="trainingTab" type="button" class="header-button tab-button"><svg aria-hidden="true"><use href="#icon-training"/></svg>Training</button>
-      <button id="settingsTab" type="button" class="header-button tab-button"><svg aria-hidden="true"><use href="#icon-settings"/></svg>Profile settings</button>
+    <div class="source-row">
+      <svg class="source-icon" aria-hidden="true"><use href="#icon-database"/></svg>
+      <strong id="sourceName">No library loaded</strong>
+      <span id="sourceStatus" class="source-status" role="status">Choose a library</span>
+      <div class="source-change">
+        <button id="changeSource" aria-label="Change library" title="Change library" type="button" aria-expanded="false" aria-controls="sourcePicker"><svg aria-hidden="true"><use href="#icon-folder"/></svg><span>Change library</span></button>
+        <div id="sourcePicker" class="source-picker" hidden>
+          <label for="sourcePath">Library database</label>
+          <input id="sourcePath" class="source-path" placeholder="C:\db\library.sqlite" aria-label="Library database" />
+          <div class="source-picker-actions"><button id="chooseSource" type="button">Browse</button><button id="loadSource" type="button" class="primary-button">Load library</button></div>
+        </div>
+      </div>
     </div>
+    <div id="globalStatus" class="global-status" data-state="idle" role="status" aria-live="polite" aria-atomic="true">Ready</div>
+    <div id="profileControls" class="profile-controls" hidden>
+      <label for="profileSelect">Profile</label>
+      <select id="profileSelect" title="Active classifier profile" aria-label="Classifier profile"></select>
+      <button id="newProfile" type="button" aria-label="New profile" title="New profile"><svg aria-hidden="true"><use href="#icon-plus"/></svg><span>New profile</span></button>
+    </div>
+    <button id="shutdownLab" type="button" class="icon-button rhythm-lab-stop-button" title="Stop Rhythm Lab" aria-label="Stop Rhythm Lab"><svg aria-hidden="true"><use href="#icon-power"/></svg></button>
   </header>
   <main id="workspace" class="workspace">
-    <section class="workspace-primary">
+    <section id="profileStart" class="profile-start" aria-labelledby="profileHeading">
+      <div class="profile-picker">
+        <header>
+          <h1 id="profileHeading">Choose a profile</h1>
+          <button id="startProfile" class="primary-button" type="button"><svg aria-hidden="true"><use href="#icon-plus"/></svg>New profile</button>
+        </header>
+        <p class="meta" id="profileIntro">Loading profiles…</p>
+        <div id="profileList" class="profile-list"></div>
+      </div>
+      <aside class="start-guide">
+        <svg class="signal" viewBox="0 0 300 84" aria-hidden="true">
+          <path d="M3 41v2m6-5v8m6-13v18m6-14v10m6-17v24m6-32v40m6-47v54m6-37v20m6-26v32m6-13v-6m6-4v14m6-21v28m6-33v38m6-49v60m6-66v72m6-56v40m6-29v18m6-24v30m6-36v42m6-32v22m6-16v10m6-20v30m6-40v50m6-44v38m6-29v20m6-15v10"/>
+          <path d="M153 33v18m6-24v30m6-35v40m6-31v22m6-18v14m6-10v6m6-14v22m6-34v46m6-57v68m6-60v52m6-42v32m6-26v20m6-28v36m6-47v58m6-44v30m6-22v14m6-12v10m6-17v24m6-30v36m6-26v16m6-12v8m6-14v20m6-13v6m6-5v4m6-3v2"/>
+        </svg>
+        <h2>How it works</h2>
+        <ol>
+          <li><b>Listen and label</b><p>Choose a profile to open your library. Assign labels as you listen.</p></li>
+          <li><b>Train a classifier</b><p>Check the label count for each class, then train and compare models.</p></li>
+          <li><b>Review candidates</b><p>Listen to the suggested tracks and refine your labels.</p></li>
+        </ol>
+      </aside>
+    </section>
+    <section class="workspace-primary" hidden>
       <section class="library-shell">
-        <div class="source-row">
-          <svg class="source-icon" aria-hidden="true"><use href="#icon-database"/></svg>
-          <strong id="sourceName">No library loaded</strong>
-          <span id="sourceStatus" class="source-status" role="status">Choose a library</span>
-          <div class="source-change">
-            <button id="changeSource" type="button" aria-expanded="false" aria-controls="sourcePicker"><svg aria-hidden="true"><use href="#icon-folder"/></svg>Change library</button>
-            <div id="sourcePicker" class="source-picker" hidden>
-              <label for="sourcePath">Library database</label>
-              <input id="sourcePath" class="source-path" placeholder="C:\db\library.sqlite" aria-label="Library database" />
-              <div class="source-picker-actions"><button id="chooseSource" type="button">Browse</button><button id="loadSource" type="button" class="primary-button">Load library</button></div>
-            </div>
-          </div>
-        </div>
         <div class="navigation-row">
           <nav class="tabs" aria-label="Rhythm Lab views">
-            <button id="libraryTab" type="button" class="tab-button active"><svg aria-hidden="true"><use href="#icon-music"/></svg>Library</button>
+            <button id="libraryTab" type="button" class="tab-button active" aria-current="page"><svg aria-hidden="true"><use href="#icon-music"/></svg>Library</button>
             <button id="candidatesTab" type="button" class="tab-button"><svg aria-hidden="true"><use href="#icon-users"/></svg>Candidates</button>
             <button id="collectionTab" type="button" class="tab-button"><svg aria-hidden="true"><use href="#icon-list"/></svg>Collection</button>
             <button id="likedTab" type="button" class="tab-button"><svg aria-hidden="true"><use href="#icon-heart"/></svg>Liked</button>
+            <button id="trainingTab" type="button" class="tab-button"><svg aria-hidden="true"><use href="#icon-training"/></svg>Training</button>
+            <button id="settingsTab" type="button" class="tab-button"><svg aria-hidden="true"><use href="#icon-settings"/></svg>Profile settings</button>
           </nav>
           <span id="summary" class="summary-strip"><span id="summaryCoverage"></span><span id="summaryLabels" hidden></span></span>
         </div>
       </section>
-      <header class="page-heading"><h1 id="pageTitle"></h1><p id="pageSubtitle" class="meta"></p></header>
+      <header class="page-heading"><h1 id="pageTitle">Profile settings</h1><p id="pageSubtitle" class="meta"></p></header>
       <section id="trackWorkspace" class="track-workspace">
         <div id="collectionControls" class="collection-controls" hidden>
           <select id="collectionSelect" title="Review collection" aria-label="Review collection"></select>
           <span id="collectionStatus" class="meta"></span>
           <button id="deleteCollection" type="button" class="text-button delete-collection" title="Delete the selected collection. Labels stay in the active profile."><svg aria-hidden="true"><use href="#icon-trash"/></svg>Delete collection</button>
         </div>
-        <div class="filter-toolbar">
+        <search class="filter-toolbar">
+          <input id="query" type="search" placeholder="Search tracks, artists or paths" aria-label="Search tracks" />
+          <button id="toggleFilters" type="button" aria-controls="commonFilters candidateFilters" aria-expanded="false"><svg aria-hidden="true"><use href="#icon-filter"/></svg>Filters</button>
           <section id="commonFilters" class="filters common-filters">
-            <input id="query" type="search" placeholder="Search tracks, artists or paths" aria-label="Search tracks" />
             <input id="bpmMin" type="number" min="0" step="0.1" placeholder="BPM from" aria-label="Minimum BPM" title="Minimum SONARA BPM. Leave empty for no lower bound." />
             <input id="bpmMax" type="number" min="0" step="0.1" placeholder="BPM to" aria-label="Maximum BPM" title="Maximum SONARA BPM. Leave empty for no upper bound." />
             <select id="label" aria-label="Label filter"></select>
           </section>
-          <section id="candidateFilters" class="filters candidate-filters-placeholder">
+          <section id="candidateFilters" class="filters">
             <select id="libraryOrder" title="Library order" aria-label="Library order"><option value="normal" selected>Normal order</option><option value="random">Random order</option></select>
             <button id="shuffleLibraryOrder" type="button" class="icon-button" title="Shuffle the random order" aria-label="Shuffle the random order"><svg aria-hidden="true"><use href="#icon-shuffle"/></svg></button>
             <select id="candidatePredicted" aria-label="Prediction filter"></select>
             <select id="candidateMinBroken" aria-label="Candidate order"><option value="positive_highest" selected>Highest positive probability</option><option value="negative_highest">Highest negative probability</option><option value="balanced">Uncertain first</option></select>
             <label class="probability-filter">Min score <input id="candidateMinPositive" type="number" min="0" max="1" step="0.05" value="0" aria-label="Minimum positive probability" title="Minimum positive probability" /></label>
           </section>
+          <button id="clearFilters" type="button" class="text-button" title="Reset search, filters and sorting in this view" disabled>Reset</button>
           <button id="load" type="button" class="icon-button" title="Reload this view" aria-label="Reload this view"><svg aria-hidden="true"><use href="#icon-refresh"/></svg></button>
-        </div>
+        </search>
         <div class="track-table-scroll">
           <div id="trackTableHeader" class="track-table-header" aria-hidden="true"></div>
           <section id="tracks" aria-label="Tracks"></section>
@@ -102,9 +130,9 @@
         <footer class="pager">
           <span id="pageControls" class="page-controls">
             <select id="pageSize" aria-label="Tracks per page"><option value="50">50 / page</option><option value="100" selected>100 / page</option><option value="200">200 / page</option><option value="500">500 / page</option></select>
-            <span id="pageInfo" class="meta"></span>
+            <span id="pageInfo" role="status" class="meta"></span>
             <button id="prevPage" type="button" class="icon-button" aria-label="Previous page"><svg aria-hidden="true"><use href="#icon-left"/></svg></button>
-            <label class="page-jump">Page <input id="pageNumber" class="page-number" type="number" min="1" step="1" value="1" aria-label="Page number" title="Page number" /></label>
+            <label class="page-jump">Page <input id="pageNumber" class="page-number" type="number" min="1" step="1" value="1" aria-label="Page number" title="Page number" /><span id="pageCount"></span></label>
             <button id="nextPage" type="button" class="icon-button" aria-label="Next page"><svg aria-hidden="true"><use href="#icon-right"/></svg></button>
           </span>
           <div id="keyboardHints" class="keyboard-hints"></div>
@@ -143,11 +171,11 @@
       </section>
       <section id="trainingPanel" class="training-panel" hidden></section>
     </section>
-    <aside id="contextualSidebar" class="contextual-sidebar"><div id="guidancePanel" class="guidance-panel"></div></aside>
+    <aside id="contextualSidebar" class="contextual-sidebar" aria-label="Profile overview" hidden><div id="guidancePanel" class="guidance-panel"></div></aside>
   </main>
-  <footer class="audio-transport" aria-label="Audio player">
+  <section class="audio-transport" aria-label="Audio player">
     <audio id="playerAudio" preload="none"></audio>
-    <div class="player-track"><strong id="playerTitle">No track playing</strong><span id="playerArtist">Select a track from the library</span><span id="playerError" role="status" hidden></span></div>
+    <div class="player-track"><svg aria-hidden="true"><use href="#icon-wave"/></svg><strong id="playerTitle">No track playing</strong><span id="playerArtist">Select a track from the library</span><span id="playerError" role="status" hidden></span></div>
     <div class="player-buttons">
       <button id="playerPrevious" type="button" class="transport-skip" aria-label="Previous track" disabled><svg aria-hidden="true"><use href="#icon-prev"/></svg></button>
       <button id="playerToggle" type="button" class="transport-toggle" aria-label="Play" disabled><svg aria-hidden="true"><use href="#icon-play"/></svg></button>
@@ -155,7 +183,7 @@
     </div>
     <div class="player-position"><input id="playerSeek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Playback position" disabled /><div class="player-times"><span id="playerCurrentTime">0:00</span><span id="playerDuration">0:00</span></div></div>
     <label class="player-volume"><svg aria-hidden="true"><use href="#icon-volume"/></svg><input id="playerVolume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" /></label>
-  </footer>
+  </section>
   <dialog id="profileDialog" aria-labelledby="newProfileHeading">
     <form id="newProfileForm" method="dialog" class="dialog-form">
       <header class="dialog-header"><div class="dialog-heading"><span class="dialog-icon"><svg aria-hidden="true"><use href="#icon-plus"/></svg></span><div><h2 id="newProfileHeading">New classifier profile</h2><p>Define what this classifier should recognize.</p></div></div><button id="closeProfileButton" type="button" class="text-button icon-button" aria-label="Close new profile"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></header>
@@ -164,7 +192,7 @@
         <section class="dialog-details">
           <h3 class="section-kicker">Profile details</h3>
           <div class="paired-fields"><label>Name <input id="newProfileName" placeholder="Vocal presence" required /><small>Human-readable name shown in the UI.</small></label><label>Key <input id="newProfileKey" placeholder="vocal_presence" required /><small>Unique profile identifier.</small></label></div>
-          <div class="dialog-type"><span>Type</span><div><div class="segmented-control" role="group" aria-label="Profile type"><button type="button" data-profile-type="binary" aria-pressed="true">Binary</button><button type="button" data-profile-type="multiclass" aria-pressed="false">Multiclass</button></div><select id="newProfileType" hidden aria-label="Profile type"><option value="binary" selected>Binary</option><option value="multiclass">Multiclass</option></select><p id="newProfileTypeHint" class="meta">Two training classes and one optional review label.</p></div></div>
+          <div class="dialog-type"><span>Type</span><div><fieldset class="segmented-control" aria-label="Profile type"><button type="button" data-profile-type="binary" aria-pressed="true">Binary</button><button type="button" data-profile-type="multiclass" aria-pressed="false">Multiclass</button></fieldset><select id="newProfileType" hidden aria-label="Profile type"><option value="binary" selected>Binary</option><option value="multiclass">Multiclass</option></select><p id="newProfileTypeHint" class="meta">Two training classes and one optional review label.</p></div></div>
           <label class="form-row description-row">Description <textarea id="newProfileDescription" placeholder="What this classifier should recognize"></textarea></label>
           <section class="form-section">
             <h3 class="section-kicker">Training thresholds</h3>

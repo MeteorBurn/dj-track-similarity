@@ -61,7 +61,7 @@ and memory. Use a small `--limit` first, then adjust device and batch sizes.
 
 The app depends on your Python environment, a system-available shared FFmpeg runtime, optional ML
 packages, GPU runtime, filesystem paths, and browser access to the backend. The repository does not
-version or vendor the required FFmpeg `8.1.1` full shared runtime. An `ffmpeg.exe` installed for
+version or vendor the required FFmpeg `9.x` full shared runtime. An `ffmpeg.exe` installed for
 another program is not a substitute, because TorchCodec loads the shared libraries directly. Run
 `dj-sim doctor` to inspect the selected runtime and the PyAV installation.
 

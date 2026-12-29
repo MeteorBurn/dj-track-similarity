@@ -18,7 +18,6 @@ from dj_track_similarity.analysis.sonara_features import (
 
 
 _BUILD_ID = "sha256:" + "1" * 64
-_VOCAL_BUILD_ID = "sha256:" + "2" * 64
 
 
 class FakeTrackAnalysis(dict):
@@ -31,8 +30,6 @@ class FakeSonara:
     __version__ = "current-test-build"
     SIMILARITY_VERSION = 2
     __sonara_build_id__ = _BUILD_ID
-    __sonara_vocalness_model_id__ = "sonara-vocalness-v2"
-    __sonara_vocalness_model_build_id__ = _VOCAL_BUILD_ID
     calls: list[dict[str, object]] = []
 
     @classmethod
@@ -131,16 +128,19 @@ def _core_result(path: str, features: tuple[str, ...]) -> FakeTrackAnalysis:
         bpm_raw=128.0,
         bpm_confidence=0.9,
         duration_sec=60.0,
-        energy=0.7,
         beats=np.asarray([0, 22], dtype=np.int64),
         onset_frames=np.asarray([0, 10, 20], dtype=np.int64),
         n_beats=2,
+        beat_times_sec=[0.0, 0.51],
+        four_bar_starts=None,
+        bar_low_db=[-20.0],
+        bar_mid_db=[-20.0],
+        bar_high_db=[-20.0],
+        bar_percussive_db=[-20.0],
         downbeats=np.asarray([0], dtype=np.int64),
         tempo_curve=np.asarray([128.0], dtype=np.float32),
-        energy_curve=np.asarray([0.2, 0.8], dtype=np.float32),
-        energy_curve_hop_sec=0.5,
         loudness_curve=np.asarray([-9.0], dtype=np.float32),
-        segments=[{"start_sec": 0.0, "end_sec": 60.0, "energy": 0.5}],
+        segments=[{"start_sec": 0.0, "end_sec": 60.0, "name": None}],
         chord_events=[{"label": "Am", "start_sec": 0.0, "end_sec": 60.0}],
         mfcc_mean=np.arange(13, dtype=np.float32),
         chroma_mean=np.arange(12, dtype=np.float32) / 12.0,
@@ -157,7 +157,6 @@ def _core_result(path: str, features: tuple[str, ...]) -> FakeTrackAnalysis:
             "hop_length": 512,
             "mode": "playlist",
             "requested_features": list(features),
-            "vocalness_model_id": "sonara-vocalness-v2",
         },
     )
 

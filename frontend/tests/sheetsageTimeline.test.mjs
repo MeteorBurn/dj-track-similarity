@@ -10,6 +10,8 @@ test("SheetSage2 timeline preserves stored gaps and derives tempo only from cons
     readFileSync(new URL("../src/sheetsageTimelineData.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText, { module, exports: module.exports });
+  const { sheetSage2KeyLabel } = module.exports;
+  assert.equal(sheetSage2KeyLabel("F#:phrygian_dominant"), "F# phrygian dominant");
   const event = (time_s, eighth_position, numerator = 4, denominator = 4, extra = {}) => ({
     time_s,
     rhythm: { numerator, denominator, eighth_position, timestamp_anchor: true },
@@ -20,12 +22,11 @@ test("SheetSage2 timeline preserves stored gaps and derives tempo only from cons
   const events = [
     event(0, 0, 4, 4, {
       structure: { label: "intro", end_s: 0.7 },
-      chord: { label: "C:maj", end_s: 0.4 },
       key: { label: "C:major", end_s: 1 },
       melody: [instrumental],
     }),
     event(0.25, 1), // Eighth subdivision, not an additional quarter-note beat.
-    event(0.5, 2, 4, 4, { chord: { label: "F:maj", end_s: 1 }, melody: [vocal] }),
+    event(0.5, 2, 4, 4, { melody: [vocal] }),
     event(1.5, 6, 4, 4, { // Missing position 2 must not become a false slow-tempo segment.
       structure: { label: "chorus", end_s: 2.5 },
       key: { label: "A:minor", end_s: 3 },
@@ -57,10 +58,6 @@ test("SheetSage2 timeline preserves stored gaps and derives tempo only from cons
   assert.deepEqual(actual.structure, [
     { start: 0, end: 0.7, label: "intro" },
     { start: 1.5, end: 2.5, label: "chorus" },
-  ]);
-  assert.deepEqual(actual.chord, [
-    { start: 0, end: 0.4, label: "C:maj" },
-    { start: 0.5, end: 1, label: "F:maj" },
   ]);
   assert.deepEqual(actual.key, [
     { start: 0, end: 1, label: "C:major" },

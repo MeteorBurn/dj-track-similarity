@@ -15,6 +15,7 @@ from ..analysis_models import (
     OUTPUT_KINDS_BY_FAMILY,
     current_embedding_spec,
 )
+from .analysis_candidates import require_sonara_timeline
 from .embeddings import EmbeddingTrackIdentity, validate_embedding_row_metadata
 from ..library_models import (
     AnalysisCoverage,
@@ -24,6 +25,7 @@ from ..library_models import (
     MaestAnalysis,
     MaestGenre,
     SonaraCore,
+    SonaraSegment,
     TrackSummary,
     VectorSummary,
 )
@@ -674,11 +676,6 @@ def _sonara_core(
             row["key_candidates_json"],
             "sonara.key_candidates_json",
         ),
-        energy_score=_optional_float(row["energy_score"]),
-        energy_level=_optional_int(row["energy_level"]),
-        danceability_score=_optional_float(row["danceability_score"]),
-        valence_score=_optional_float(row["valence_score"]),
-        acousticness_score=_optional_float(row["acousticness_score"]),
         dissonance_score=_optional_float(row["dissonance_score"]),
         spectral_centroid_hz=_optional_float(row["spectral_centroid_hz"]),
         spectral_bandwidth_hz=_optional_float(row["spectral_bandwidth_hz"]),
@@ -698,23 +695,6 @@ def _sonara_core(
         outro_start_seconds=_optional_float(row["outro_start_seconds"]),
         leading_silence_seconds=_optional_float(row["leading_silence_seconds"]),
         trailing_silence_seconds=_optional_float(row["trailing_silence_seconds"]),
-        energy_curve_hop_seconds=_optional_float(row["energy_curve_hop_seconds"]),
-        energy_curve_sample_count=_optional_int(row["energy_curve_sample_count"]),
-        energy_curve_min=_optional_float(row["energy_curve_min"]),
-        energy_curve_max=_optional_float(row["energy_curve_max"]),
-        energy_curve_mean=_optional_float(row["energy_curve_mean"]),
-        energy_curve_stddev=_optional_float(row["energy_curve_stddev"]),
-        vocal_probability=_optional_float(row["vocal_probability"]),
-        mood_happy_score=_optional_float(row["mood_happy_score"]),
-        mood_aggressive_score=_optional_float(row["mood_aggressive_score"]),
-        mood_relaxed_score=_optional_float(row["mood_relaxed_score"]),
-        mood_sad_score=_optional_float(row["mood_sad_score"]),
-        aggression_score=_optional_float(row["aggression_score"]),
-        aggression_confidence=_optional_float(row["aggression_confidence"]),
-        aggression_forcefulness=_optional_float(row["aggression_forcefulness"]),
-        aggression_harshness=_optional_float(row["aggression_harshness"]),
-        aggression_tension=_optional_float(row["aggression_tension"]),
-        aggression_rhythm=_optional_float(row["aggression_rhythm"]),
         vector_summaries=(
             *_SONARA_VECTOR_SUMMARIES,
             *(
@@ -730,6 +710,24 @@ def _sonara_core(
             for column in SONARA_DESCRIPTOR_COLUMNS
             if column not in SONARA_DESCRIPTOR_VECTOR_DIMS
         },
+    )
+
+
+def _sonara_segments(connection: sqlite3.Connection, *, track_id: int) -> tuple[SonaraSegment, ...]:
+    require_sonara_timeline(connection)
+    row = connection.execute(
+        """
+        SELECT json_extract(l.timeline_json, '$.segments') AS segments
+        FROM sonara_timeline l JOIN tracks t USING(track_id, track_uuid)
+        WHERE l.track_id = ?
+        """,
+        (track_id,),
+    ).fetchone()
+    if row is None:
+        return ()
+    return tuple(
+        SonaraSegment(segment["start_sec"], segment["end_sec"], segment.get("name"))
+        for segment in json.loads(row["segments"])
     )
 
 

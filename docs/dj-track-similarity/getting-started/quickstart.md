@@ -35,8 +35,8 @@ uv sync --locked --extra sonara --extra ml --extra rhythm-lab --extra dev
 The `sonara` extra resolves to a patched local wheel rather than to a package index. On a machine
 without that wheel, read [Install](./install.md) before running this.
 
-The `ml` extra resolves through `[tool.uv.sources]` too. On Windows AMD64 with Python 3.10, `uv`
-picks the PyTorch packages from the CUDA 13.0 index.
+The `ml` extra resolves through `[tool.uv.sources]` too. On Windows AMD64 with Python 3.12, `uv`
+picks the PyTorch packages from the CUDA 13.2 index.
 
 ## 2. Create a database and scan
 

@@ -47,7 +47,7 @@ test("an analysed library shows the range as fixed and disables editing", async 
 
   assert.match(markup, /value="79"/);
   assert.match(markup, /value="192"/);
-  assert.match(markup, /сбросьте анализ SONARA/);
+  assert.match(markup, /reset the SONARA analysis/);
 
   const bpmInputs = markup.match(/<input[^>]*type="number"[^>]*value="(?:79|192)"[^>]*>/g);
   assert.equal(bpmInputs?.length, 2, "both range inputs should render");

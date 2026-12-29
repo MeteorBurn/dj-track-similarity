@@ -79,6 +79,8 @@ class ScanJobPayload:
     reconcile_missing: bool = True
     min_duration_seconds: int | None = None
     max_duration_seconds: int | None = None
+    bit_depths: Collection[int] | None = None
+    sample_rates_hz: Collection[int] | None = None
     scan_limit: int | None = None
     extension_filtered_count: int = 0
     _accepted_count: int = field(default=0, init=False, repr=False)
@@ -139,6 +141,8 @@ class ScanJobManager:
         extensions: Collection[str] | None = None,
         min_duration_seconds: int | None = None,
         max_duration_seconds: int | None = None,
+        bit_depths: Collection[int] | None = None,
+        sample_rates_hz: Collection[int] | None = None,
     ) -> str:
         root_path = Path(root).expanduser().resolve(strict=False)
         if limit is not None and (
@@ -161,9 +165,13 @@ class ScanJobManager:
                 and selected_extensions == SUPPORTED_AUDIO_EXTENSIONS
                 and min_duration_seconds is None
                 and max_duration_seconds is None
+                and bit_depths is None
+                and sample_rates_hz is None
             ),
             min_duration_seconds=min_duration_seconds,
             max_duration_seconds=max_duration_seconds,
+            bit_depths=bit_depths,
+            sample_rates_hz=sample_rates_hz,
             scan_limit=limit,
         )
         # Import known active paths only once. Missing rows remain eligible for
@@ -217,6 +225,8 @@ class ScanJobManager:
         extensions: Collection[str] | None = None,
         min_duration_seconds: int | None = None,
         max_duration_seconds: int | None = None,
+        bit_depths: Collection[int] | None = None,
+        sample_rates_hz: Collection[int] | None = None,
     ) -> ScanJobStatus:
         job_id = self.create_job(
             root,
@@ -225,6 +235,8 @@ class ScanJobManager:
             extensions=extensions,
             min_duration_seconds=min_duration_seconds,
             max_duration_seconds=max_duration_seconds,
+            bit_depths=bit_depths,
+            sample_rates_hz=sample_rates_hz,
         )
         thread = threading.Thread(
             target=self.run_job,
@@ -243,6 +255,8 @@ class ScanJobManager:
         extensions: Collection[str] | None = None,
         min_duration_seconds: int | None = None,
         max_duration_seconds: int | None = None,
+        bit_depths: Collection[int] | None = None,
+        sample_rates_hz: Collection[int] | None = None,
     ) -> ScanJobStatus:
         job_id = self.create_job(
             root,
@@ -251,6 +265,8 @@ class ScanJobManager:
             extensions=extensions,
             min_duration_seconds=min_duration_seconds,
             max_duration_seconds=max_duration_seconds,
+            bit_depths=bit_depths,
+            sample_rates_hz=sample_rates_hz,
         )
         return self.run_job(job_id)
 
@@ -511,6 +527,8 @@ class ScanJobManager:
                         path_group,
                         min_duration_seconds=payload.min_duration_seconds,
                         max_duration_seconds=payload.max_duration_seconds,
+                        bit_depths=payload.bit_depths,
+                        sample_rates_hz=payload.sample_rates_hz,
                     )
                     futures[future] = None
 
@@ -593,7 +611,7 @@ class ScanJobManager:
                 self._append_event(
                     job_id,
                     "info",
-                    "Track skipped by duration filter or scan limit",
+                    f"Track skipped by {result.skip_reason}",
                     path=str(path),
                 )
                 continue

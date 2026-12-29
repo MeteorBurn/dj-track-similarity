@@ -5,12 +5,12 @@ how the current build stores and analyzes data.
 
 ## Server says the shared FFmpeg runtime is missing
 
-Run `dj-sim doctor` first. You need FFmpeg `8.1.1` as a full shared build, which means `ffmpeg.exe`
-alongside `avcodec-62.dll`, `avformat-62.dll`, `avutil-60.dll`, `avfilter-11.dll`,
-`swresample-6.dll`, and `swscale-9.dll`. Point `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` at that
+Run `dj-sim doctor` first. You need FFmpeg `9.x` as a full shared build, which means `ffmpeg.exe`
+alongside `avcodec-63.dll`, `avformat-63.dll`, `avutil-61.dll`, `avfilter-12.dll`,
+`swresample-7.dll`, and `swscale-10.dll`. Point `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` at that
 library directory, or put the directory on `PATH`. A lone `ffmpeg.exe` will not do, because the main
 application loads the shared libraries directly through TorchCodec. `dj-sim doctor` also confirms
-that PyAV `17.1.0` is imported from the active Python environment. The project does not load either
+that PyAV `19.1.0` is imported from the active Python environment. The project does not load either
 runtime from `libs`.
 
 ```powershell

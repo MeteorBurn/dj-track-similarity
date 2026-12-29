@@ -792,7 +792,6 @@ def test_eval_export_weighted_candidates_cli_writes_csv_columns(tmp_path: Path) 
         "candidate_album",
         "candidate_bpm",
         "candidate_musical_key",
-        "candidate_energy",
         "source_count",
         "sources_json",
         "score_profile_name",
@@ -806,9 +805,9 @@ def test_eval_export_seed_sample_cli_writes_csv(tmp_path: Path) -> None:
     output_path = tmp_path / "seed_sample.csv"
     db = LibraryDatabase(db_path)
     track_ids = [
-        _upsert_cli_candidate_track(db, tmp_path, "seed_a", bpm=120.0, energy=0.3),
-        _upsert_cli_candidate_track(db, tmp_path, "seed_b", bpm=128.0, energy=0.7),
-        _upsert_cli_candidate_track(db, tmp_path, "seed_c", bpm=136.0, energy=0.5),
+        _upsert_cli_candidate_track(db, tmp_path, "seed_a", bpm=120.0),
+        _upsert_cli_candidate_track(db, tmp_path, "seed_b", bpm=128.0),
+        _upsert_cli_candidate_track(db, tmp_path, "seed_c", bpm=136.0),
     ]
     for track_id in track_ids:
         _save_cli_seed_sample_analysis(db, track_id)
@@ -841,7 +840,6 @@ def test_eval_export_seed_sample_cli_writes_csv(tmp_path: Path) -> None:
         "album",
         "bpm",
         "musical_key",
-        "energy",
             "sonara_core",
             "mert_v2_embedding",
             "muq_embedding",
@@ -858,33 +856,33 @@ def _build_candidate_export_library(
     db_path: Path, tmp_path: Path
 ) -> tuple[int, list[int]]:
     db = LibraryDatabase(db_path)
-    seed_id = _upsert_cli_candidate_track(db, tmp_path, "seed", bpm=120.0, energy=0.5)
+    seed_id = _upsert_cli_candidate_track(db, tmp_path, "seed", bpm=120.0)
     candidate_a = _upsert_cli_candidate_track(
-        db, tmp_path, "candidate_a", bpm=121.0, energy=0.55
+        db, tmp_path, "candidate_a", bpm=121.0
     )
     candidate_b = _upsert_cli_candidate_track(
-        db, tmp_path, "candidate_b", bpm=122.0, energy=0.6
+        db, tmp_path, "candidate_b", bpm=122.0
     )
     candidate_c = _upsert_cli_candidate_track(
-        db, tmp_path, "candidate_c", bpm=130.0, energy=0.9
+        db, tmp_path, "candidate_c", bpm=130.0
     )
 
     _save_cli_candidate_analysis(
-        db, seed_id, embedding=[1.0, 0.0], bpm=120.0, energy=0.5, danceability=0.7
+        db, seed_id, embedding=[1.0, 0.0], bpm=120.0, rms_mean=0.25, onset_density=1.4
     )
     _save_cli_candidate_analysis(
         db,
         candidate_a,
         embedding=[0.99, 0.1],
         bpm=121.0,
-        energy=0.55,
-        danceability=0.72,
+        rms_mean=0.275,
+        onset_density=1.44,
     )
     _save_cli_candidate_analysis(
-        db, candidate_b, embedding=[0.8, 0.2], bpm=122.0, energy=0.6, danceability=0.75
+        db, candidate_b, embedding=[0.8, 0.2], bpm=122.0, rms_mean=0.3, onset_density=1.5
     )
     _save_cli_candidate_analysis(
-        db, candidate_c, embedding=[0.0, 1.0], bpm=130.0, energy=0.9, danceability=0.3
+        db, candidate_c, embedding=[0.0, 1.0], bpm=130.0, rms_mean=0.45, onset_density=0.6
     )
     return seed_id, [candidate_a, candidate_b, candidate_c]
 
@@ -944,9 +942,8 @@ def _use_small_optimizer_policy(monkeypatch) -> None:
 
 
 def _upsert_cli_candidate_track(
-    db: LibraryDatabase, tmp_path: Path, stem: str, *, bpm: float, energy: float
+    db: LibraryDatabase, tmp_path: Path, stem: str, *, bpm: float
 ) -> int:
-    del energy
     path = tmp_path / f"{stem}.wav"
     path.write_bytes(b"\0" * 10)
     return db.upsert_scanned_track(
@@ -971,8 +968,8 @@ def _save_cli_candidate_analysis(
     *,
     embedding: list[float],
     bpm: float,
-    energy: float,
-    danceability: float,
+    rms_mean: float,
+    onset_density: float,
 ) -> None:
     identity = _required_identity(db, track_id)
     target = _target(identity)
@@ -1009,8 +1006,8 @@ def _save_cli_candidate_analysis(
                 _sonara_row(
                     target,
                     bpm=bpm,
-                    energy=energy,
-                    danceability=danceability,
+                    rms_mean=rms_mean,
+                    onset_density=onset_density,
                 ),
             ),
         )
@@ -1025,8 +1022,8 @@ def _save_cli_seed_sample_analysis(db: LibraryDatabase, track_id: int) -> None:
         track_id,
         embedding=vector,
         bpm=120.0,
-        energy=0.5,
-        danceability=0.7,
+        rms_mean=0.25,
+        onset_density=1.4,
     )
     identity = _required_identity(db, track_id)
     target = _target(identity)
@@ -1207,8 +1204,8 @@ def _sonara_row(
     target: AnalysisTarget,
     *,
     bpm: float,
-    energy: float,
-    danceability: float,
+    rms_mean: float,
+    onset_density: float,
 ) -> SonaraRow:
     values = {field.name: None for field in fields(SonaraRow)}
     values.update(
@@ -1217,12 +1214,8 @@ def _sonara_row(
             "detected_bpm": bpm,
             "detected_key_camelot": "1A",
             "key_confidence": 0.9,
-            "energy_score": energy,
-            "danceability_score": danceability,
-            "valence_score": danceability,
-            "acousticness_score": 1.0 - energy,
-            "rms_mean": energy / 2.0,
-            "onset_density_per_second": danceability * 2.0,
+            "rms_mean": rms_mean,
+            "onset_density_per_second": onset_density,
             "mfcc_mean_blob": bytes(13 * 4),
             "chroma_mean_blob": bytes(12 * 4),
             "spectral_contrast_mean_blob": bytes(7 * 4),

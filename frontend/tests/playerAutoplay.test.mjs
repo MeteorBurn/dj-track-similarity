@@ -83,6 +83,21 @@ test("stream playback starts before metadata and uses the source timeline across
   h.ui.togglePreview(track, 45); h.render();
   assert.equal(h.audio.playCalls, 1, "unresolved metadata must not delay playback");
   assert.equal(h.audio.src, "/media/7?start=45");
+  assert.equal(h.ui.playbackState, "loading");
+  assert.equal(h.ui.playingTrackId, null);
+  assert.equal(h.ui.pendingTrackId, 7);
+  h.audio.emit("waiting"); h.render();
+  assert.equal(h.ui.playbackState, "loading", "initial waiting is not a rebuffer");
+  h.audio.emit("playing"); h.render();
+  assert.equal(h.ui.playbackState, "playing");
+  assert.equal(h.ui.playingTrackId, 7);
+  h.audio.emit("waiting"); h.render();
+  assert.equal(h.ui.playbackState, "buffering");
+  assert.equal(h.ui.playingTrackId, null);
+  assert.equal(h.ui.pendingTrackId, 7);
+  h.audio.emit("playing"); h.render();
+  assert.equal(h.ui.playbackState, "playing");
+  assert.equal(h.ui.pendingTrackId, null);
   h.audio.currentTime = 7; h.audio.emit("timeupdate");
   assert.deepEqual({ ...h.position() }, { trackId: 7, currentTime: 52, duration: 0 });
   h.ui.togglePreview(track, 60); h.render();
@@ -110,6 +125,8 @@ test("paused and rapid seeks retain playback intent and reject stale media event
   h.ui.togglePreview(track); h.render();
   oldAudio.paused = false; stale.play();
   assert.equal(oldAudio.paused, true, "a late play event cannot override explicit pause");
+  stale.playing(); stale.waiting(); h.render();
+  assert.equal(h.ui.playbackState, "paused");
   h.ui.seekPreview(track, 80); h.render();
   assert.equal(h.audio.playCalls, 0);
   assert.equal(h.ui.playingTrackId, null);
@@ -118,7 +135,10 @@ test("paused and rapid seeks retain playback intent and reject stale media event
   assert.equal(h.audio.playCalls, 1);
   h.ui.seekPreview(track, 100); h.ui.seekPreview(track, 120); h.render();
   assert.equal(h.audio.src, "/media/7?start=120");
-  for (const name of ["pause", "ended", "error", "timeupdate"]) stale[name]();
+  stale.playing(); h.render();
+  assert.equal(h.ui.playbackState, "loading");
+  h.audio.emit("playing");
+  for (const name of ["pause", "ended", "error", "timeupdate", "waiting"]) stale[name]();
   h.render();
   assert.equal(h.ui.playingTrackId, 7);
   assert.equal(h.position().currentTime, 120);
@@ -145,6 +165,7 @@ test("track changes, database changes, stop and unmount invalidate pending previ
   assert.deepEqual(h.errors, [], "stale metadata errors cannot affect the new selection");
   h.ui.stopPreview(); h.render();
   assert.equal(h.infos[2].signal.aborted, true);
+  assert.equal(h.ui.playbackState, "idle");
   h.infos[2].resolve({ duration_seconds: 777 }); await flush();
   assert.equal(h.position().trackId, null);
   h.ui.togglePreview({ track_id: 3 }); h.render(); const lastAudio = h.audio;
@@ -163,6 +184,7 @@ test("actual end advances once, terminal seeks avoid empty streams, and play fai
   h.audio.currentTime = 100; h.audio.ended = true; h.audio.paused = true;
   h.audio.emit("pause"); ended(); ended(); h.render();
   assert.deepEqual(h.ended, [7]);
+  assert.equal(h.ui.playbackState, "ended");
   assert.equal(h.ui.playingTrackId, null);
   h.ui.togglePreview(track); h.render();
   assert.equal(h.audio.src, "/media/7?start=0");
@@ -178,6 +200,7 @@ test("actual end advances once, terminal seeks avoid empty streams, and play fai
   h.audio.emit("durationchange");
   assert.equal(h.ui.playingTrackId, null);
   assert.equal(h.position().currentTime, 8, "source release after failure keeps the last position");
+  assert.equal(h.ui.playbackState, "error");
   assert.equal(h.errors.length, 1);
   assert.match(h.errors[0], /playback rejected/);
   h.unmount();
@@ -195,6 +218,7 @@ test("actual end advances once, terminal seeks avoid empty streams, and play fai
       failed.audio.emit("error"); failed.render();
     };
     if (metadataFirst) {
+      failed.audio.emit("playing");
       await rejectMetadata();
       assert.equal(failed.ui.playingTrackId, 7, "a metadata failure alone must not stop playback");
       assert.equal(failed.audio.paused, false);

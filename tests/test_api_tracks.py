@@ -256,7 +256,10 @@ def test_tracks_endpoint_returns_paginated_typed_current_summaries(
     assert filtered.status_code == 200
     assert filtered.json() == [payload["items"][0]]
     # The metadata tab reads the stored descriptors from the track detail.
-    core = client.get(f"/api/tracks/{beta.track_id}").json()["sonara_core"]
+    detail = client.get(f"/api/tracks/{beta.track_id}").json()
+    assert detail["sonara_segments"] == [{"start_sec": 0.0, "end_sec": 1.0, "name": None}]
+    assert client.get(f"/api/tracks/{gamma.track_id}").json()["sonara_segments"] == []
+    core = detail["sonara_core"]
     assert (core["rms_std"], core["time_signature"], core["tuning_offset_cents"]) == (0.125, "N/A", None)
     assert {"vector_type": "mel_bands_mean", "dim": 128} in core["vector_summaries"]
     assert {"vector_type": "mel_bands_std", "dim": 128} not in core["vector_summaries"]
@@ -606,7 +609,6 @@ def test_track_detail_endpoint_returns_full_typed_tags(
             {
                 "time_s": 0.0,
                 "rhythm": {"eighth_position": 0, "numerator": 4, "denominator": 4},
-                "chord": {"label": "C:maj", "end_s": 2.0},
                 "key": {"label": "C:major", "end_s": 2.0},
                 "structure": {"label": "intro", "end_s": 2.0},
                 "melody": [{"start_s": 0.0, "end_s": 0.5, "pitch_midi": 60,
@@ -615,7 +617,7 @@ def test_track_detail_endpoint_returns_full_typed_tags(
             {
                 "time_s": 0.5,
                 "rhythm": {"eighth_position": 2, "numerator": 4, "denominator": 4},
-                "chord": None, "key": None, "structure": None, "melody": [],
+                "key": None, "structure": None, "melody": [],
             },
         ],
     }

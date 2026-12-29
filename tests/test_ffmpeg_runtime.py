@@ -32,7 +32,7 @@ def _no_executable_probe(monkeypatch, tmp_path: Path):
 
 
 def _mock_avutil(
-    monkeypatch, version: bytes = f"{ffmpeg_runtime.REQUIRED_FFMPEG_VERSION}-full_build".encode()
+    monkeypatch, version: bytes = f"{ffmpeg_runtime.REQUIRED_FFMPEG_MAJOR}.1-full_build".encode()
 ) -> list[Path]:
     loaded = []
 
@@ -53,7 +53,7 @@ def test_configure_shared_runtime_preloads_libraries_once(
 ) -> None:
     project_runtime = ffmpeg_runtime._PROJECT_FFMPEG_DIRECTORY
     _write_required_libraries(project_runtime)
-    avdevice_path = project_runtime / "avdevice-62.dll"
+    avdevice_path = project_runtime / "avdevice-63.dll"
     if with_avdevice:
         avdevice_path.touch()
     else:
@@ -68,8 +68,8 @@ def test_configure_shared_runtime_preloads_libraries_once(
     expected_libraries = {
         project_runtime / name
         for name in (
-            "avutil-60.dll", "swresample-6.dll", "swscale-9.dll", "avcodec-62.dll",
-            "avformat-62.dll", "avfilter-11.dll",
+            "avutil-61.dll", "swresample-7.dll", "swscale-10.dll", "avcodec-63.dll",
+            "avformat-63.dll", "avfilter-12.dll",
         )
     }
     if with_avdevice:
@@ -135,6 +135,6 @@ def test_configure_shared_runtime_rejects_invalid_path_shared_libraries(
 
     with pytest.raises(
         RuntimeError,
-        match=f"FFmpeg {ffmpeg_runtime.REQUIRED_FFMPEG_VERSION} shared libraries are required",
+        match=f"FFmpeg {ffmpeg_runtime.REQUIRED_FFMPEG_MAJOR} shared libraries are required",
     ):
         configure_shared_ffmpeg_runtime()

@@ -45,7 +45,7 @@ OUTPUT_KINDS_BY_FAMILY: Mapping[str, frozenset[str]] = MappingProxyType(
 
 MAEST_MODEL_NAME = "discogs-maest-30s-pw-129e-519l"
 MERT_V2_MODEL_NAME = "m-a-p/MERT-v2-FullSong"
-SHEETSAGE2_MODEL_NAME = "m-a-p/SheetSage2"
+SHEETSAGE2_MODEL_NAME = "anime-song/SheetSage2-Refined"
 MUQ_MODEL_NAME = "OpenMuQ/MuQ-large-msd-iter"
 MULAN_MODEL_NAME = "OpenMuQ/MuQ-MuLan-large"
 MULAN_TEXT_MODEL_NAME = "xlm-roberta-base"
@@ -54,7 +54,10 @@ CLAP_TEXT_MODEL_NAME = "roberta-base"
 
 MAEST_MODEL_VERSION = "v0.0.0-beta"
 MERT_V2_MODEL_REVISION = "2c4d36a053fa7c7c3f94a681c829b33f1994eb2e"
-SHEETSAGE2_MODEL_REVISION = "b83c3d79a6d98bcffaf8f9ed112c90aa887887bc"
+SHEETSAGE2_MODEL_REVISION = "5e9c494941b8c0bb322d9f17f365a6f886d5e562"
+SHEETSAGE2_CODE_REVISION = "edb9e7562be134aac92d1eadf5bfe868453d9386"
+# The MERT-v2-FullSong revision merged into the encoder, from upstream's sheetsage2/NOTICE.md.
+SHEETSAGE2_BASE_MODEL_REVISION = "d8ba1c745e733b3908ce6ad16ebeb17ac7600a42"
 MUQ_MODEL_REVISION = "0562a57814f6f8bbd9fdea0a25921a2fce1a841a"
 MULAN_MODEL_REVISION = "57b8af8e903a6fa28b6ba1d7a1578b4d68fcc918"
 MULAN_TEXT_MODEL_REVISION = "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"
@@ -68,7 +71,7 @@ MERT_V2_CHECKPOINT_ID = (
     "sha256:e6dd2ab187d6dd62b6521cd7d8f932e237acf0c5757745a7232082e28391350d"
 )
 SHEETSAGE2_CHECKPOINT_ID = (
-    "sha256:b235f68091a5f5b644000f2b5acb57d1e70432aca2b34ab1b9cf27236e1f4274"
+    "sha256:68ea331558421117c5cdffe7f26c80ed1296fca3780508b7262810915e90ff26"
 )
 MUQ_CHECKPOINT_ID = (
     "sha256:273febab2be02872c37d2c37e48a9d6c52c1c9392f3eeeabd498efa281ccb7a6"
@@ -100,20 +103,36 @@ MERT_V2_SNAPSHOT_SHA256 = (
     ("model.safetensors", MERT_V2_CHECKPOINT_ID.removeprefix("sha256:")),
 )
 SHEETSAGE2_SNAPSHOT_SHA256 = (
-    ("config.json", "a986e63f5d831ecb823c11d19cfb371d763f25ae2e614ec9acd714c0b8bb87fd"),
-    ("generation_sheetsage2.py", "b58dbbfaebfba2a441a79b8c36183f0e4956acdd3aaf7c655c559933b4c20afd"),
-    ("tokenization_sheetsage2.py", "2ad9f7734e3d9f750fe575f22fd9ec03a9a4ab52497a6314e76f53ed9024fa75"),
-    ("chord_spelling_sheetsage2.py", "5a673e3c8caa6d0a4cda19227ce5587c611a2bf85343f6bc623e3d66d99ed8b1"),
-    ("durations_sheetsage2.py", "abbc297b70b63a86f8509b1db74d0e85d7b46dcb83867cf33741c43f9d49db83"),
-    ("labels_sheetsage2.py", "4a80870695dd91da6070e7d8d0ce6b50f3bf71c3f629417a86cf12f4ef4f97e0"),
-    ("schema_sheetsage2.py", "3ee069f0d4dcfb8080f730c43676318d471ab6b3cfef86c6c225aa63a9db182f"),
-    ("exports_sheetsage2.py", "11782cff50f96dac1bf1eedefed86b3cd60222e31b8456bee366eeb373b6a7e5"),
-    ("midi_sheetsage2.py", "32f80d13592c669e56683ebb4c415f13bf8278c8ad1fe43afa500347bed35099"),
-    ("notation_sheetsage2.py", "f75f0e8b268cd9e9c622d791d3fd77d2e68ad355a4e67018c7e15aeb2bc05af7"),
-    ("io_sheetsage2.py", "afb5b4d4a52b513b11cfdad40e7b9d2286dd4ff6585b89688dbb31b3d5376da6"),
-    ("model.safetensors", SHEETSAGE2_CHECKPOINT_ID.removeprefix("sha256:")),
-    ("LICENSE", "73593d6cad4ca80f3ab1448a4908f92ab802dfffe029561e3b12fa7d07c8b87c"),
-    ("THIRD_PARTY_NOTICES.md", "ab8b195c2c1475f254a04181a9841db2f2581c579b95858c78ee0040eb495a29"),
+    ("LICENSE", "951fa8b7033ceec8af0352029ef551c61ae5f80d515cb6577fcd84975a1197ec"),
+    ("config.json", "4673b3055583e03d400a62247bddf31d550ebfc6816da548b7269d95cf12a082"),
+    ("heads/beat-v7u.safetensors", "52e60b821924a3100ffd523c12d5851dd445f1f92356da4ed6c969daf5f3ab07"),
+    ("heads/chord-detail-c3.safetensors", "301048eaedcafa65d871cc822dedbaa29efddd9d7fae59c35349b0b91934c60a"),
+    ("heads/key-k10.safetensors", "af7985790665922da185ab20dab719ebd6c449f3793fa4f597fd4dd48f360d15"),
+    ("heads/melody-m4.safetensors", "0e5ddc07e8322a23667db266d35527a86ff28210d553503fe8cbcc71a9fa65ef"),
+    ("heads/section-s3.safetensors", "41d5d2aecc223f84f049ce841805910dad8ea287eeeeb78aacdcad28bcfc6bb4"),
+    ("sheetsage2/LICENSE", "73593d6cad4ca80f3ab1448a4908f92ab802dfffe029561e3b12fa7d07c8b87c"),
+    ("sheetsage2/NOTICE.md", "b951eb5571ee514d94ccab2f1b8e8c6e65e0879348c3ba5d15b9a1871af1d3f2"),
+    ("sheetsage2/model.safetensors", SHEETSAGE2_CHECKPOINT_ID.removeprefix("sha256:")),
+)
+# The model's code, from github.com/anime-song/SheetSage2-Refined at SHEETSAGE2_CODE_REVISION.
+SHEETSAGE2_CODE_SHA256 = (
+    ("LICENSE-CODE", "7445fab664dca9b137be6c972bbd22ec4a1723084eea96192c3b15dacc3aecd7"),
+    ("sheetsage2_refined/__init__.py", "0e1638e0a4620a08a3ee5d47decfbec977885496b36fb76c00622552544ec7d7"),
+    ("sheetsage2_refined/bar_tracker.py", "e766b665e8c387be59d38a7f7e5c88118d47140e9b117d080c49005e5ddd52a8"),
+    ("sheetsage2_refined/beats.py", "80ba725faa33a60b0413c968eb6ddc50ba99281451d1995680a3ffc2bf36fe5e"),
+    ("sheetsage2_refined/decoder.py", "0aa680f32000340a58be3f5954d31ece9990bde6f34822bf2362e4074aa08b8a"),
+    ("sheetsage2_refined/encoder.py", "48b225b5b610b2b9a47236a761610401c02b99e587bae16005bc1f13a87efc41"),
+    ("sheetsage2_refined/engine.py", "78f1ea13a82e2cb5b9c5d99724df59ce70c9bcf556948e99df8fd7c8761ce846"),
+    ("sheetsage2_refined/grammar.py", "81fa0a36353bba31fdd47fca6ec4464545113ddaf71d88ac7024c9ba48c5253a"),
+    ("sheetsage2_refined/heads.py", "58e1fc6b67cc3ecf0893a08087bba1352ac207398d23ec3c9f4f176ac8cc5b9c"),
+    ("sheetsage2_refined/keys.py", "fd13de14d2ed366e4ad120b2f99b5c0b5d469f42185d058e8fcb4fe1d3326f79"),
+    ("sheetsage2_refined/melody.py", "95ca05f80112483f6fa87e40b070e9fce8046479b9df91fc7c274a1e6098f022"),
+    ("sheetsage2_refined/model.py", "e62c9e6caa61c28e8f130f80ae7aa4652b7cfc780f2bcb26179caba20d18f5d3"),
+    ("sheetsage2_refined/pipeline.py", "a23977c3f68c440356345091afed4c35b1682d76e2eef1073e01087216dec912"),
+    ("sheetsage2_refined/sections.py", "3da8a599eb37cb515cd8123f4cd563d346621ab67ddc17651ba92ac3425e84b0"),
+    ("sheetsage2_refined/theory.py", "1bceec204d5fa4bfe515181baf83221f22d8d0109556cb44d881ffd42ffb0999"),
+    ("sheetsage2_refined/transcribe.py", "979261a93d0c6e625bf1c8adecf2a5fe896958d11c157c62d0a196f75427fbc1"),
+    ("sheetsage2_refined/vocab.py", "158d1f3bfb62f6db1afa1b0f7ed5b831ac470bf256c502ee58a6b97501c64151"),
 )
 MUQ_SNAPSHOT_SHA256 = (
     (
@@ -180,7 +199,7 @@ CLAP_TEXT_SNAPSHOT_SHA256 = (
 
 MAEST_PREPROCESSING = "shared-mono/maest-16khz-native-full-track"
 MERT_V2_PREPROCESSING = "shared-mono/mert-v2-24khz-amplitude-preserved-360s-last-layer-frame-weighted"
-SHEETSAGE2_PREPROCESSING = "shared-mono/sheetsage2-24khz-native-300s-accepted-time-layer-pooling"
+SHEETSAGE2_PREPROCESSING = "shared-mono/sheetsage2-24khz-consecutive-300s-windows-frame-mean"
 MUQ_PREPROCESSING = "shared-mono/muq-24khz-float32-consecutive-windows"
 MULAN_PREPROCESSING = "shared-mono/muq-mulan-24khz-float32-full-track"
 CLAP_PREPROCESSING = "shared-mono/clap-48khz-native-full-signal"
@@ -281,39 +300,39 @@ def _layer_hints(
 
 
 # What published probing says each layer of a layered family is good at. The
-# labels are Russian UI copy, the sources English citations; a layer without
+# labels are UI copy, the sources citations; a layer without
 # published evidence has no hint. The note says why a hint is no promise for
 # similarity search.
 EMBEDDING_LAYER_HINTS: Mapping[str, EmbeddingLayerHints] = MappingProxyType(
     {
         "maest": _layer_hints(
-            "Подсказки — статья MAEST (ISMIR 2023, Fig. 2): только теги "
-            "MagnaTagATune, блоки 5–12; вариант 13 — вход классификатора стилей.",
-            (range(7, 10), "музыкальные теги", "Tagging: MagnaTagATune"),
-            (range(13, 14), "выход стилей Discogs-519", "Input of the Discogs-519 style classifier"),
+            "Hints come from the MAEST paper (ISMIR 2023, Fig. 2): only "
+            "MagnaTagATune tags, blocks 5–12; option 13 is the style classifier’s input.",
+            (range(7, 10), "music tags", "Tagging: MagnaTagATune"),
+            (range(13, 14), "Discogs-519 style output", "Input of the Discogs-519 style classifier"),
         ),
         "mert_v2": _layer_hints(
-            "Подсказки — выбор слоёв авторами MERT-v2 FullSong для обученных "
-            "предсказателей на указанных задачах, а не гарантия специализации "
-            "поиска похожих треков.",
-            (range(12, 13), "инструменты", "Instruments: MTG-Jamendo"),
-            (range(13, 14), "настроение / тема", "Mood/theme: MTG-Jamendo"),
-            (range(16, 17), "жанр", "Genre: MTG-Jamendo"),
-            (range(22, 23), "top-50 теги", "Top-50 tags: MTG-Jamendo"),
-            (range(23, 24), "доли / тональность / теги", "Beat: GTZAN; key: GiantSteps; tagging: MagnaTagATune"),
-            (range(24, 25), "жанр / эмоции", "Genre: GTZAN; emotion: EmoMusic"),
+            "Hints are the layers the MERT-v2 FullSong authors chose for predictors "
+            "trained on the tasks named, not a guarantee of specialization in "
+            "similar-track search.",
+            (range(12, 13), "instruments", "Instruments: MTG-Jamendo"),
+            (range(13, 14), "mood / theme", "Mood/theme: MTG-Jamendo"),
+            (range(16, 17), "genre", "Genre: MTG-Jamendo"),
+            (range(22, 23), "top-50 tags", "Top-50 tags: MTG-Jamendo"),
+            (range(23, 24), "beats / key / tags", "Beat: GTZAN; key: GiantSteps; tagging: MagnaTagATune"),
+            (range(24, 25), "genre / emotion", "Genre: GTZAN; emotion: EmoMusic"),
         ),
         # Our MuQ layer is the paper's layer + 1: layer 1 is the conv front end.
         "muq": _layer_hints(
-            "Подсказки — лучшие слои пробинга в статье MuQ (arXiv 2501.01108, "
-            "Fig. 7) для модели того же семейства, а не нашего чекпоинта; не "
-            "гарантия для поиска похожих.",
-            (range(2, 4), "певец / высота тона", "Singer: VocalSet; pitch: NSynth"),
-            (range(4, 5), "инструмент", "Instrument: NSynth"),
-            (range(5, 7), "тональность", "Key: GiantSteps"),
-            (range(7, 8), "жанр / эмоции", "Genre: GTZAN; emotion: EMO"),
-            (range(8, 9), "вокальная техника", "Singing technique: VocalSet (weak spread)"),
-            (range(10, 14), "структура", "Structure: Harmonix (weak spread)"),
+            "Hints are the best probing layers in the MuQ paper (arXiv 2501.01108, "
+            "Fig. 7) for a model of the same family, not our checkpoint; they are no "
+            "guarantee for similarity search.",
+            (range(2, 4), "singer / pitch", "Singer: VocalSet; pitch: NSynth"),
+            (range(4, 5), "instrument", "Instrument: NSynth"),
+            (range(5, 7), "key", "Key: GiantSteps"),
+            (range(7, 8), "genre / emotion", "Genre: GTZAN; emotion: EMO"),
+            (range(8, 9), "vocal technique", "Singing technique: VocalSet (weak spread)"),
+            (range(10, 14), "structure", "Structure: Harmonix (weak spread)"),
         ),
     }
 )
@@ -532,14 +551,17 @@ class FingerprintOutput:
             raise ValueError("fingerprint.analyzed_at must be a non-empty string")
 
 
+SONARA_BAR_LEVEL_KEYS = ("bar_low_db", "bar_mid_db", "bar_high_db", "bar_percussive_db")
+SONARA_SEGMENT_NAMES = frozenset({"intro", "drop", "breakdown", "outro"})
 SONARA_TIMELINE_KEYS = frozenset(
     {
+        *SONARA_BAR_LEVEL_KEYS,
         "beats",
+        "beat_times_sec",
+        "four_bar_starts",
         "onsets",
         "chord_events",
         "downbeats",
-        "energy_curve",
-        "energy_curve_hop_seconds",
         "loudness_curve",
         "segments",
         "tempo_curve",
@@ -551,8 +573,10 @@ SONARA_TIMELINE_KEYS = frozenset(
 class TimelineOutput:
     """SONARA time-resolved structure of one track.
 
-    ``beats``, ``onsets`` and ``downbeats`` are frame indices: seconds are
-    ``frame * hop_length / sample_rate_hz``. The analyzer result is validated
+    ``beats``, ``onsets``, ``downbeats`` and ``four_bar_starts`` are frame
+    indices: seconds are ``frame * hop_length / sample_rate_hz``.
+    ``beat_times_sec`` holds the beats unrounded, and each ``bar_*_db`` one
+    level per downbeat. The analyzer result is validated
     here before it is written; stored rows are only identity-checked for
     readiness until something reads them.
     """
@@ -595,27 +619,43 @@ def _timeline_payload(payload: object) -> dict[str, object]:
     downbeats = _timeline_frames(payload["downbeats"], "timeline.downbeats")
     if not set(downbeats).issubset(beats):
         raise ValueError("timeline.downbeats must be a subset of timeline.beats")
+    beat_times = [
+        _timeline_number(value, f"timeline.beat_times_sec[{index}]")
+        for index, value in enumerate(_timeline_sequence(payload["beat_times_sec"], "timeline.beat_times_sec"))
+    ]
+    if len(beat_times) != len(beats):
+        raise ValueError("timeline.beat_times_sec length must equal len(beats)")
+    four_bar_starts = payload["four_bar_starts"]
+    if four_bar_starts is not None:
+        four_bar_starts = _timeline_frames(four_bar_starts, "timeline.four_bar_starts")
+        if not set(four_bar_starts).issubset(downbeats):
+            raise ValueError("timeline.four_bar_starts must be a subset of timeline.downbeats")
+    bar_levels = {
+        key: [
+            _timeline_number(value, f"timeline.{key}[{index}]")
+            for index, value in enumerate(_timeline_sequence(payload[key], f"timeline.{key}"))
+        ]
+        for key in SONARA_BAR_LEVEL_KEYS
+    }
+    for key, levels in bar_levels.items():
+        if len(levels) != len(downbeats):
+            raise ValueError(f"timeline.{key} length must equal len(downbeats)")
     tempo_curve = [
         _timeline_number(value, f"timeline.tempo_curve[{index}]", positive=True)
         for index, value in enumerate(_timeline_sequence(payload["tempo_curve"], "timeline.tempo_curve"))
     ]
     if len(tempo_curve) != max(len(beats) - 1, 0):
         raise ValueError("timeline.tempo_curve length must equal max(len(beats) - 1, 0)")
-    energy_curve = [
-        sonara_unit_interval(value, f"timeline.energy_curve[{index}]")
-        for index, value in enumerate(_timeline_sequence(payload["energy_curve"], "timeline.energy_curve"))
-    ]
-    if not energy_curve:
-        raise ValueError("timeline.energy_curve must not be empty")
     segments = _timeline_spans(
         payload["segments"],
         "timeline.segments",
-        extra_key="energy",
+        extra_key="name",
     )
     if not segments:
         raise ValueError("timeline.segments must not be empty")
     return {
         "beats": beats,
+        "beat_times_sec": beat_times,
         "onsets": _timeline_frames(payload["onsets"], "timeline.onsets"),
         "chord_events": _timeline_spans(
             payload["chord_events"],
@@ -623,12 +663,8 @@ def _timeline_payload(payload: object) -> dict[str, object]:
             extra_key="label",
         ),
         "downbeats": downbeats,
-        "energy_curve": energy_curve,
-        "energy_curve_hop_seconds": _timeline_number(
-            payload["energy_curve_hop_seconds"],
-            "timeline.energy_curve_hop_seconds",
-            positive=True,
-        ),
+        "four_bar_starts": four_bar_starts,
+        **bar_levels,
         "loudness_curve": [
             _timeline_number(value, f"timeline.loudness_curve[{index}]")
             for index, value in enumerate(_timeline_sequence(payload["loudness_curve"], "timeline.loudness_curve"))
@@ -687,7 +723,7 @@ def _timeline_spans(
     value: object,
     field_name: str,
     *,
-    extra_key: Literal["energy", "label"],
+    extra_key: Literal["name", "label"],
 ) -> list[dict[str, object]]:
     spans: list[dict[str, object]] = []
     previous_end = 0.0
@@ -699,13 +735,13 @@ def _timeline_spans(
         end = _timeline_number(raw["end_sec"], f"{name}.end_sec")
         if start < previous_end:
             raise ValueError(f"{field_name} must not overlap and must start at or after 0")
-        if end < start or (extra_key == "energy" and end == start):
+        if end < start or (extra_key == "name" and end == start):
             raise ValueError(f"{name}.end_sec must follow start_sec")
-        extra = (
-            sonara_unit_interval(raw["energy"], f"{name}.energy")
-            if extra_key == "energy"
-            else _required_text(raw["label"], f"{name}.label")
-        )
+        extra: object = raw[extra_key]
+        if extra_key == "label":
+            extra = _required_text(extra, f"{name}.label")
+        elif extra is not None and extra not in SONARA_SEGMENT_NAMES:
+            raise ValueError(f"{name}.name must be null or one of {sorted(SONARA_SEGMENT_NAMES)}")
         spans.append({"start_sec": start, "end_sec": end, extra_key: extra})
         previous_end = end
     return spans

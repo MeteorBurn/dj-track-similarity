@@ -7,7 +7,7 @@ from pathlib import Path
 import random
 from typing import TYPE_CHECKING
 
-from ..track_resolution import resolve_track_bpm, resolve_track_energy, resolve_track_key
+from ..track_resolution import resolve_track_bpm, resolve_track_key
 from ..transition_diagnostics import TransitionTrack
 from .candidates import ALLOWED_CANDIDATE_SOURCES, DEFAULT_CANDIDATE_SOURCES
 from .csv_io import CsvRow, write_csv_rows
@@ -25,7 +25,6 @@ SEED_SAMPLE_COLUMNS = (
     "album",
     "bpm",
     "musical_key",
-    "energy",
     "sonara_core",
     "mert_v2_embedding",
     "muq_embedding",
@@ -45,7 +44,6 @@ class SeedSampleTrack:
     album: str | None
     bpm: float | None
     musical_key: str | None
-    energy: float | None
     sonara_core: bool
     mert_v2_embedding: bool
     muq_embedding: bool
@@ -63,8 +61,8 @@ class SeedSampleTrack:
         return normalized or None
 
     @property
-    def has_bucketable_bpm_and_energy(self) -> bool:
-        return _finite_positive_number(self.bpm) and _finite_number(self.energy)
+    def has_bucketable_bpm(self) -> bool:
+        return _finite_positive_number(self.bpm)
 
     def csv_row(self) -> CsvRow:
         return {
@@ -74,7 +72,6 @@ class SeedSampleTrack:
             "album": _optional_text(self.album),
             "bpm": _optional_number(self.bpm),
             "musical_key": _optional_text(self.musical_key),
-            "energy": _optional_number(self.energy),
             "sonara_core": _analysis_flag(self.sonara_core),
             "mert_v2_embedding": _analysis_flag(self.mert_v2_embedding),
             "muq_embedding": _analysis_flag(self.muq_embedding),
@@ -178,7 +175,6 @@ def _transition_track_to_seed_sample_track(
     summary = track.summary
     sonara = track.sonara
     bpm = resolve_track_bpm(identity, summary, sonara)
-    energy = resolve_track_energy(identity, summary, sonara)
     musical_key = resolve_track_key(identity, summary, sonara)
     coverage = summary.analysis_coverage
     return SeedSampleTrack(
@@ -188,7 +184,6 @@ def _transition_track_to_seed_sample_track(
         album=summary.album,
         bpm=bpm,
         musical_key=musical_key,
-        energy=energy,
         sonara_core=sonara is not None,
         mert_v2_embedding=coverage.mert_v2,
         muq_embedding=coverage.muq,
@@ -196,7 +191,7 @@ def _transition_track_to_seed_sample_track(
         clap_embedding=coverage.clap,
         maest_analysis=coverage.maest_analysis,
         maest_embedding=coverage.maest_embedding,
-        bucket=_bucket_for_values(bpm, energy),
+        bucket=_bpm_bucket(bpm),
     )
 
 
@@ -249,8 +244,8 @@ def _clean_required_sources(
 def _has_enough_bucket_data(tracks: Sequence[SeedSampleTrack], target_count: int) -> bool:
     if target_count <= 1:
         return False
-    real_buckets = {track.bucket for track in tracks if track.has_bucketable_bpm_and_energy}
-    bucketable_count = sum(1 for track in tracks if track.has_bucketable_bpm_and_energy)
+    real_buckets = {track.bucket for track in tracks if track.has_bucketable_bpm}
+    bucketable_count = sum(1 for track in tracks if track.has_bucketable_bpm)
     return len(real_buckets) >= 2 and bucketable_count >= target_count
 
 
@@ -340,26 +335,11 @@ def _buckets_used(tracks: Sequence[SeedSampleTrack]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(track.bucket for track in tracks))
 
 
-def _bucket_for_values(bpm: float | None, energy: float | None) -> str:
-    return f"{_bpm_bucket(bpm)}__{_energy_bucket(energy)}"
-
-
 def _bpm_bucket(bpm: float | None) -> str:
     if not _finite_positive_number(bpm):
         return "bpm_unknown"
     bucket_start = int(float(bpm) // 10 * 10)
     return f"bpm_{bucket_start:03d}_{bucket_start + 9:03d}"
-
-
-def _energy_bucket(energy: float | None) -> str:
-    if not _finite_number(energy):
-        return "energy_unknown"
-    clean_energy = float(energy)
-    if clean_energy < 0.33:
-        return "energy_low"
-    if clean_energy < 0.66:
-        return "energy_mid"
-    return "energy_high"
 
 
 def _int_value(value: int, field_name: str) -> int:
@@ -389,7 +369,3 @@ def _analysis_flag(value: bool) -> int:
 
 def _finite_positive_number(value: float | None) -> bool:
     return value is not None and math.isfinite(float(value)) and float(value) > 0
-
-
-def _finite_number(value: float | None) -> bool:
-    return value is not None and math.isfinite(float(value))

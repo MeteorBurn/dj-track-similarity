@@ -9,7 +9,7 @@ Nine variables affect the Python side. None of them is required for a default lo
 
 | Variable | Read by | Purpose |
 | --- | --- | --- |
-| `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` | `ffmpeg_runtime.py` | Directory containing a complete FFmpeg `8.1.1` shared runtime. Checked before `PATH` discovery. When it is set and invalid, startup fails instead of falling back. |
+| `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR` | `ffmpeg_runtime.py` | Directory containing a complete FFmpeg `9.x` shared runtime. Checked before `PATH` discovery. When it is set and invalid, startup fails instead of falling back. |
 | `DJ_TRACK_SIMILARITY_LOG` | `logging_config.py` | Override the active log file path. Default: `logs/dj-track-similarity.log`. |
 | `DJ_TRACK_SIMILARITY_LOG_LEVEL` | `logging_config.py` | Override the file-log level. `dj-sim serve --log-level` sets the same thing per run. |
 | `DJ_TRACK_SIMILARITY_LOG_TRACK_EVENTS` | `logging_config.py` | Include successful per-track events in the file log, matching `dj-sim serve --log-track-events`. |
@@ -36,15 +36,15 @@ Two more variables belong to separate tools:
 
 ## FFmpeg runtime
 
-The main application requires FFmpeg `8.1.1` as a full shared runtime. Its exact discovery order is:
+The main application requires FFmpeg `9.x` as a full shared runtime. Its exact discovery order is:
 
 1. `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR`, when set to a valid complete runtime.
-2. The first valid complete FFmpeg `8.1.1` runtime directory on `PATH`.
+2. The first valid complete FFmpeg `9.x` runtime directory on `PATH`.
 
-On Windows, the configured directory must contain `ffmpeg.exe`, `avcodec-62.dll`,
-`avformat-62.dll`, `avutil-60.dll`, `avfilter-11.dll`, `swresample-6.dll`, and `swscale-9.dll`.
+On Windows, the configured directory must contain `ffmpeg.exe`, `avcodec-63.dll`,
+`avformat-63.dll`, `avutil-61.dll`, `avfilter-12.dll`, `swresample-7.dll`, and `swscale-10.dll`.
 Linux and macOS use the equivalent shared-library names. A candidate directory must also have an
-`ffmpeg` binary that reports exactly `8.1.1`. If the environment variable points to
+`ffmpeg` binary that reports exactly `9.x`. If the environment variable points to
 another directory, or no eligible library directory is available, server startup fails clearly and
 names the rejected candidates.
 
@@ -53,7 +53,7 @@ startup rather than at the first decode.
 
 The project does not version or vendor FFmpeg in the repository. The main application opens the
 shared libraries directly through TorchCodec, so `ffmpeg.exe` or `ffprobe.exe` alone does not
-satisfy this configuration. PyAV is a base dependency pinned to `17.1.0` and must load from the
+satisfy this configuration. PyAV is a base dependency pinned to `19.1.0` and must load from the
 active Python environment. Use `dj-sim doctor` to inspect both runtimes.
 
 ## Browser storage keys

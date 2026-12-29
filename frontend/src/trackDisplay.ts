@@ -9,7 +9,8 @@ export function formatTrackFileInfo(track: TrackSummary | null) {
     ["Audio Format", track?.audio_format || "—"],
     ["Sample Rate", track?.sample_rate_hz == null ? "—" : `${track.sample_rate_hz / 1000} kHz`],
     ["Bit Rate", track?.bit_rate_bps == null ? "—" : `${Math.round(track.bit_rate_bps / 1000)} kbps`],
-    ["Bit Depth", track?.bit_depth == null ? "—" : `${track.bit_depth}-bit`],
+    // Lossy formats such as MP3 have no bit depth, so there is nothing to show.
+    ...(track?.bit_depth == null ? [] : [["Bit Depth", `${track.bit_depth}-bit`]]),
   ];
   return {
     text: fields.map(([, value]) => value).join(" · "),

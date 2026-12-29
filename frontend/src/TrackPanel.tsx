@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownUp, AudioWaveform, ChevronsLeft, ChevronsRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
+import { ArrowDownUp, AudioWaveform, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
 import type { Track } from "./api";
 import { libraryPageSize } from "./libraryLoading";
 import {
@@ -32,6 +32,7 @@ export function TrackPanel({
   onToggleLibrarySortDirection,
   loadError,
   playingTrackId,
+  pendingTrackId,
   previewTrackId,
   tracks,
   total,
@@ -71,6 +72,7 @@ export function TrackPanel({
   onToggleLibrarySortDirection: () => void;
   loadError: string | null;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   previewTrackId: number | null;
   tracks: Track[];
   total: number;
@@ -97,8 +99,8 @@ export function TrackPanel({
   const syncedPageInput = currentPage ? String(currentPage) : "";
   const [pageInput, setPageInput] = useState(syncedPageInput);
   const addVisibleTitle = total === 0
-    ? "Нет треков текущей страницы для добавления"
-    : "Добавить треки текущей страницы в сет. Уже добавленные треки будут пропущены.";
+    ? "No tracks on the current page to add"
+    : "Add the tracks on the current page to the set. Tracks already in it are skipped.";
   const reverseSortActive = librarySortDirection === "reverse";
   const rangeStart = tracks.length ? offset + 1 : 0;
   const rangeEnd = tracks.length ? Math.min(total, offset + tracks.length) : 0;
@@ -125,14 +127,14 @@ export function TrackPanel({
       <section className="panel track-panel collapsed">
         <button
           className="panel-rail"
-          title="Развернуть «Библиотека и прослушивание»"
-          aria-label="Развернуть «Библиотека и прослушивание»"
+          title="Expand “Library and listening”"
+          aria-label="Expand “Library and listening”"
           aria-expanded={false}
           onClick={onToggleCollapsed}
           type="button"
         >
           <ChevronsRight size={17} />
-          <span className="panel-rail-label">2. Библиотека и прослушивание</span>
+          <span className="panel-rail-label">2. Library and listening</span>
         </button>
       </section>
     );
@@ -142,11 +144,11 @@ export function TrackPanel({
     <section className="panel track-panel">
       <div className="panel-title">
         <ListMusic size={18} />
-        <h2>2. Библиотека и прослушивание</h2>
+        <h2>2. Library and listening</h2>
         <button
           className="icon-button panel-collapse-button"
-          title="Свернуть «Библиотека и прослушивание» и отдать место поиску"
-          aria-label="Свернуть «Библиотека и прослушивание»"
+          title="Collapse “Library and listening” to give the space to search"
+          aria-label="Collapse “Library and listening”"
           aria-expanded
           onClick={onToggleCollapsed}
           type="button"
@@ -161,8 +163,8 @@ export function TrackPanel({
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           type="search"
-          aria-label="Поиск по библиотеке"
-          placeholder="Трек, артист, альбом или жанр…"
+          aria-label="Search the library"
+          placeholder="Track, artist, album or genre…"
           title={librarySearchHelp}
           disabled={!databaseSelected}
         />
@@ -192,9 +194,8 @@ export function TrackPanel({
         </div>
       </div>
       <div className="library-view-controls">
-        <div className="library-pagination-controls" role="group" aria-label="Пагинация библиотеки">
-          <button className="library-page-previous-button" title="Предыдущая страница библиотеки" disabled={!canGoBack} onClick={onPreviousPage} type="button">Prev</button>
-          <button className="library-page-next-button" title="Следующая страница библиотеки" disabled={!canGoForward} onClick={onNextPage} type="button">Next</button>
+        <div className="library-pagination-controls" role="group" aria-label="Library pagination">
+          <button className="icon-button" title="Previous library page" aria-label="Previous library page" disabled={!canGoBack} onClick={onPreviousPage} type="button"><ChevronLeft size={16} /></button>
           <input
             className="library-page-index-input"
             name="library-page-index"
@@ -203,8 +204,8 @@ export function TrackPanel({
             max={Math.max(1, pageCount)}
             value={pageInput}
             placeholder="0"
-            title={`Перейти к странице библиотеки от 1 до ${Math.max(1, pageCount)}. Введите номер и нажмите Enter или уберите фокус.`}
-            aria-label={`Номер страницы библиотеки, всего страниц: ${pageCount}`}
+            title={`Go to a library page from 1 to ${Math.max(1, pageCount)}. Type a number and press Enter or leave the field.`}
+            aria-label={`Library page number, total pages: ${pageCount}`}
             disabled={loading || pageCount === 0}
             onBlur={submitPageInput}
             onChange={(event) => setPageInput(event.target.value)}
@@ -215,33 +216,17 @@ export function TrackPanel({
               }
             }}
           />
-          <span
-            className="library-page-number-status"
-            title="Текущая страница / всего страниц"
-            aria-live="polite"
-          >
-            {loading ? "..." : `${currentPage} / ${pageCount}`}
-          </span>
-          <span
-            className="library-range-status"
-            title="Диапазон треков на текущей странице"
-            aria-live="polite"
-          >
-            {loading ? "..." : `${rangeStart}–${rangeEnd}`}
-          </span>
-          <span
-            className="library-filtered-total-status"
-            title="Общее число треков в текущей выборке"
-            aria-live="polite"
-          >
-            {loading ? "..." : `(${total})`}
-          </span>
+          <span title="Total pages">/ {pageCount}</span>
+          <button className="icon-button" title="Next library page" aria-label="Next library page" disabled={!canGoForward} onClick={onNextPage} type="button"><ChevronRight size={16} /></button>
         </div>
+        <span className="library-range-status" role="status">
+          {loading ? "Loading…" : total === 0 ? "0 tracks" : <>{rangeStart}–{rangeEnd} <span>of {total}</span></>}
+        </span>
         <div className="library-playback-controls">
           <button
             className={`icon-button liked-filter-button ${likedTrackCount > 0 ? "has-likes" : ""} ${likedOnly ? "active" : ""}`}
             title={likedTracksFilterTitle(likedOnly, likedTrackCount)}
-            aria-label="Показать список лайкнутых треков"
+            aria-label="Show liked tracks"
             aria-pressed={likedOnly}
             disabled={!databaseSelected || (!likedOnly && likedTrackCount === 0)}
             onClick={onToggleLikedOnly}
@@ -251,8 +236,8 @@ export function TrackPanel({
           </button>
           <button
             className={`icon-button library-preset-button ${libraryPreset === "syncopated" ? "active" : ""}`}
-            title="Показать только треки с сохранённым MAEST-флагом syncopated rhythm"
-            aria-label="Показать только треки с сохранённым MAEST-флагом syncopated rhythm"
+            title="Show only tracks with the stored MAEST syncopated rhythm flag"
+            aria-label="Show only tracks with the stored MAEST syncopated rhythm flag"
             aria-pressed={libraryPreset === "syncopated"}
             disabled={!databaseSelected}
             onClick={() => onToggleLibraryPreset("syncopated")}
@@ -260,11 +245,10 @@ export function TrackPanel({
           >
             <AudioWaveform size={16} />
           </button>
-          <div className="library-playback-order-controls">
           <button
             className={`icon-button library-playback-shuffle-button ${libraryPlaybackShuffle ? "active" : ""}`}
-            title={libraryPlaybackShuffle ? "Отключить случайный порядок воспроизведения на текущей странице" : "Включить случайный порядок воспроизведения на текущей странице"}
-            aria-label="Переключить случайный порядок воспроизведения на текущей странице"
+            title={libraryPlaybackShuffle ? "Turn off shuffle on the current page" : "Turn on shuffle on the current page"}
+            aria-label="Toggle shuffle on the current page"
             aria-pressed={libraryPlaybackShuffle}
             disabled={loading || tracks.length < 2}
             onClick={onToggleLibraryPlaybackShuffle}
@@ -274,8 +258,8 @@ export function TrackPanel({
           </button>
           <button
             className={`icon-button library-sort-direction-button ${reverseSortActive ? "active" : ""}`}
-            title={reverseSortActive ? "Показать загруженные треки в прямом порядке" : "Показать загруженные треки в обратном порядке"}
-            aria-label="Переключить порядок загруженных треков"
+            title={reverseSortActive ? "Show the loaded tracks in normal order" : "Show the loaded tracks in reverse order"}
+            aria-label="Toggle the order of the loaded tracks"
             aria-pressed={reverseSortActive}
             disabled={loading || tracks.length < 2}
             onClick={onToggleLibrarySortDirection}
@@ -283,24 +267,27 @@ export function TrackPanel({
           >
             <ArrowDownUp size={16} />
           </button>
-          </div>
+          <button
+            className="icon-button intent-add add-visible-tracks-button"
+            title={addVisibleTitle}
+            aria-label="Add the tracks on the current page to the set"
+            disabled={busy || total === 0}
+            onClick={onAddVisibleTracks}
+            type="button"
+          >
+            <Plus size={16} />
+          </button>
         </div>
-        <button
-          className="icon-button intent-add add-visible-tracks-button"
-          title={addVisibleTitle}
-          aria-label="Добавить треки текущей страницы в сет"
-          disabled={busy || total === 0}
-          onClick={onAddVisibleTracks}
-          type="button"
-        >
-          <Plus size={16} />
-        </button>
       </div>
       {loadError ? <small className="library-load-error" role="alert">{loadError}</small> : null}
       {!databaseSelected ? (
-        <div className="library-empty-state">Выберите SQLite базу данных.</div>
-      ) : !loading && tracks.length === 0 ? (
-        <div className="library-empty-state">В текущем запросе треков нет.</div>
+        <div className="library-empty-state">Choose a SQLite database in Database and analysis.</div>
+      ) : !loading && !loadError && tracks.length === 0 ? (
+        <div className="library-empty-state">
+          {query || likedOnly || libraryPreset !== "all"
+            ? "No matching tracks. Try a different search or clear your filters."
+            : "No tracks to show. Check your filters or import tracks in Database and analysis."}
+        </div>
       ) : null}
       {tracks.length ? (
         <TrackList
@@ -309,6 +296,7 @@ export function TrackPanel({
           seedSet={seedSet}
           playlistSet={playlistSet}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           previewTrackId={previewTrackId}
           onSeed={onSeed}
           onToggleLiked={onToggleLiked}

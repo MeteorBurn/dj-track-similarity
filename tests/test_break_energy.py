@@ -111,10 +111,6 @@ def _write_sonara_core(
             "detected_key_name": "A minor",
             "detected_key_camelot": "8A",
             "key_confidence": 0.9,
-            "energy_score": 0.7,
-            "danceability_score": 0.8,
-            "valence_score": 0.6,
-            "acousticness_score": 0.2,
             "mfcc_mean_blob": np.full(13, 0.5, dtype="<f4").tobytes(),
             "chroma_mean_blob": np.full(12, 0.5, dtype="<f4").tobytes(),
             "spectral_contrast_mean_blob": np.full(

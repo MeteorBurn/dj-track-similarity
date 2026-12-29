@@ -6,7 +6,7 @@ export function EmbeddingLayerSelect({ state, modelLabel }: { state: EmbeddingLa
   // A blend's option value is both of its layers, "13+12".
   const value = state.layer === null ? "" : state.blendLayer === null ? `${state.layer}` : `${state.layer}+${state.blendLayer}`;
   return <div className="embedding-layer-select">
-    <label>Слой {modelLabel}
+    <label>{modelLabel} layer
       <select name="embedding-layer" title={state.note ?? undefined} value={value} disabled={state.loading || !state.layers} onChange={event => {
         const [layer, blendLayer] = event.target.value.split("+").map(Number);
         state.selectLayer(layer, blendLayer ?? null);
@@ -18,13 +18,13 @@ export function EmbeddingLayerSelect({ state, modelLabel }: { state: EmbeddingLa
         ))}
         {state.blends.map(row => (
           <option key={`${row.layer}+${row.blend_layer}`} value={`${row.layer}+${row.blend_layer}`} disabled={row.track_count === 0}
-            title={`Выберите, чтобы искать по двум слоям сразу. Оценка трека равна среднему его похожести по L${row.layer} и по L${row.blend_layer}, поэтому выше оказываются треки, близкие в обоих слоях. Нужны оба слоя в базе; новые данные не записываются.`}>
-            L{row.layer}+L{row.blend_layer} – среднее двух слоёв
+            title={`Choose to search two layers at once. A track’s score is the average of its similarity in L${row.layer} and L${row.blend_layer}, so tracks close in both layers rank higher. Both layers must be in the database; no new data is written.`}>
+            L{row.layer}+L{row.blend_layer} – average of two layers
           </option>
         ))}
       </select>
     </label>
-    {onlyDefaultStored ? <small>Сохранён только L{state.defaultLayer}. Повторный анализ заполнит остальные слои.</small> : null}
-    {state.error ? <small className="error" role="alert">{state.error}</small> : !state.loading && state.layers && state.trackCount === 0 ? <small>Для {state.label} нет сохранённых эмбеддингов.</small> : null}
+    {onlyDefaultStored ? <small>Only L{state.defaultLayer} is stored. Analyzing again fills in the other layers.</small> : null}
+    {state.error ? <small className="error" role="alert">{state.error}</small> : !state.loading && state.layers && state.trackCount === 0 ? <small>There are no stored embeddings for {state.label}.</small> : null}
   </div>;
 }

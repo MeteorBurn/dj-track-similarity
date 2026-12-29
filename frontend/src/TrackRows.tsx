@@ -1,10 +1,13 @@
-import { Heart, Minus, Pause, Play, Plus, Search, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
-import type { Track } from "./api";
+import { Heart, LoaderCircle, Minus, Pause, Play, Plus, Search, SearchCheck, Tags, ThumbsDown, ThumbsUp } from "lucide-react";
+import type { CSSProperties } from "react";
+import type { AudioDedupFile, Track } from "./api";
 import { libraryTrackIdentityKey } from "./libraryLoading";
 import { displayTrack, formatTrackFileInfo } from "./trackDisplay";
+import type { PreviewTarget } from "./useSearchPlaylist";
 
 type TrackActions = {
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   onSeed: (track: Track) => void;
   onToggleLiked?: (track: Track) => void;
   onTogglePlaylist: (track: Track) => void;
@@ -12,12 +15,41 @@ type TrackActions = {
   onDetails: (track: Track) => void;
 };
 
+/** For the list around numbered rows: its last number sets one width for the whole number column. */
+export const rowIndexStyle = (lastNumber: number) => ({ "--row-index-digits": String(lastNumber).length }) as CSSProperties;
+
+export function TrackPreviewButton<T extends Track | AudioDedupFile | PreviewTarget>({
+  track, playingTrackId, pendingTrackId, onPreview, className, size = 15, disabledReason
+}: Pick<TrackActions, "playingTrackId" | "pendingTrackId"> & {
+  track: T | null;
+  onPreview: (track: T) => void;
+  className: string;
+  size?: number;
+  disabledReason?: string;
+}) {
+  const playing = playingTrackId === track?.track_id;
+  const pending = pendingTrackId === track?.track_id;
+  const Icon = pending ? LoaderCircle : playing ? Pause : Play;
+  const action = playing || pending ? "Pause" : "Play";
+  const name = track && "file_path" in track ? displayTrack(track)
+    : track && "file_name" in track ? track.file_name : null;
+  const label = disabledReason || (name ? `${action} · ${name}` : action);
+  return (
+    <button className={`icon-button ${className}`} type="button" title={label} aria-label={label}
+      disabled={!track || Boolean(disabledReason)} data-playing={playing || undefined}
+      aria-busy={pending || undefined} onClick={(event) => { event.stopPropagation(); if (track) onPreview(track); }}>
+      <Icon size={size} />
+    </button>
+  );
+}
+
 export function TrackList({
   tracks,
   startIndex = 0,
   seedSet,
   playlistSet,
   playingTrackId,
+  pendingTrackId,
   previewTrackId,
   onSeed,
   onToggleLiked,
@@ -32,10 +64,12 @@ export function TrackList({
   previewTrackId: number | null;
 }) {
   return (
-    <div className="track-list">
+    <div className="track-list" style={rowIndexStyle(startIndex + tracks.length)}>
       {tracks.map((track, index) => {
         const trackPreviewActive = playingTrackId === track.track_id;
         const trackPreviewSelected = previewTrackId === track.track_id;
+        const isSeed = seedSet.has(track.track_id);
+        const seedLabel = isSeed ? "Already a search seed" : "Use as a search seed";
         const fileInfo = formatTrackFileInfo(track);
         return (
           <div
@@ -44,11 +78,10 @@ export function TrackList({
             key={libraryTrackIdentityKey(track)}
           >
             <span className="row-index">{startIndex + index + 1}</span>
-            <button className="icon-button track-preview-button" title={trackPreviewActive ? "Pause preview" : "Preview"} aria-label={`${trackPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={() => onPreview(track)} type="button">
-              {trackPreviewActive ? <Pause size={15} /> : <Play size={15} />}
-            </button>
+            <TrackPreviewButton className="track-preview-button" track={track} playingTrackId={playingTrackId}
+              pendingTrackId={pendingTrackId} onPreview={onPreview} />
             <div className="track-title-cell">
-              <strong>{displayTrack(track)}</strong>
+              <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
               <span className="library-track-meta" title={fileInfo.title}>{fileInfo.text}</span>
             </div>
             <span className="library-track-duration">{track.audio_duration_seconds != null ? formatPlaybackTime(track.audio_duration_seconds) : "—"}</span>
@@ -57,8 +90,8 @@ export function TrackList({
             {onToggleLiked && (
               <button
                 className={`icon-button track-liked-button ${track.liked ? "active intent-liked" : ""}`}
-                title={track.liked ? "Убрать лайк" : "Лайкнуть"}
-                aria-label={track.liked ? `Убрать лайк с ${displayTrack(track)}` : `Лайкнуть ${displayTrack(track)}`}
+              title={track.liked ? "Remove like" : "Like"}
+                aria-label={track.liked ? `Remove the like from ${displayTrack(track)}` : `Like ${displayTrack(track)}`}
                 aria-pressed={track.liked}
                 onClick={() => onToggleLiked(track)}
                 type="button"
@@ -66,12 +99,20 @@ export function TrackList({
                 <Heart size={15} fill={track.liked ? "currentColor" : "none"} />
               </button>
             )}
-            <button className="icon-button track-metadata-button" title="Теги и жанры" aria-label={`Теги ${displayTrack(track)}`} onClick={() => onDetails(track)} type="button"><Tags size={15} /></button>
-            <button className={`icon-button track-seed-button ${seedSet.has(track.track_id) ? "active" : ""}`} title="Seed" aria-label={`Seed ${displayTrack(track)}`} onClick={() => onSeed(track)} type="button"><Search size={15} /></button>
+            <button className="icon-button track-metadata-button" title="Tags and genres" aria-label={`Tags of ${displayTrack(track)}`} onClick={() => onDetails(track)} type="button"><Tags size={15} /></button>
+            <button
+              className={`icon-button track-seed-button ${isSeed ? "active" : ""}`}
+              title={seedLabel}
+              aria-label={`${seedLabel} · ${displayTrack(track)}`}
+              onClick={() => onSeed(track)}
+              type="button"
+            >
+              {isSeed ? <SearchCheck size={15} /> : <Search size={15} />}
+            </button>
             <button
               className={`icon-button track-playlist-toggle-button ${playlistSet.has(track.track_id) ? "intent-remove active" : "intent-add"}`}
-              title={playlistSet.has(track.track_id) ? "Убрать из сета" : "В сет"}
-              aria-label={playlistSet.has(track.track_id) ? `Убрать ${displayTrack(track)} из сета` : `Добавить ${displayTrack(track)} в сет`}
+              title={playlistSet.has(track.track_id) ? "Remove from the set" : "Add to the set"}
+              aria-label={playlistSet.has(track.track_id) ? `Remove ${displayTrack(track)} from the set` : `Add ${displayTrack(track)} to the set`}
               onClick={() => onTogglePlaylist(track)}
               type="button"
             >
@@ -100,6 +141,7 @@ export function ResultRow({
   classifierScores,
   transition,
   playingTrackId,
+  pendingTrackId,
   isSeed,
   inPlaylist,
   onSeed,
@@ -138,7 +180,7 @@ export function ResultRow({
 }) {
   const breakdownTitle = scoreBreakdownTitle(scoreBreakdown, sonaraGroups, classifierScores, transition);
   const contrast = contrastParts(scoreBreakdown);
-  const trackPreviewActive = playingTrackId === track.track_id;
+  const seedLabel = isSeed ? "Already a search seed" : "Use as a search seed";
   const selectableClass = onSelect ? "selectable" : "";
   const selectedClass = selected ? "selected" : "";
   return (
@@ -156,11 +198,10 @@ export function ResultRow({
       } : undefined}
     >
       {rowIndex != null ? <span className="row-index">{rowIndex}</span> : null}
-      <button className="icon-button result-preview-button" title={trackPreviewActive ? "Pause preview" : "Preview"} aria-label={`${trackPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onPreview(track); }} type="button">
-        {trackPreviewActive ? <Pause size={15} /> : <Play size={15} />}
-      </button>
+      <TrackPreviewButton className="result-preview-button" track={track} playingTrackId={playingTrackId}
+        pendingTrackId={pendingTrackId} onPreview={onPreview} />
       <div className="track-title-cell">
-        <strong>{displayTrack(track)}</strong>
+        <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
         {reason ? (
           <span className="result-reason-chip" title={breakdownTitle}>{reason.replaceAll("_", " ")}</span>
         ) : null}
@@ -172,13 +213,13 @@ export function ResultRow({
           <span className="similarity-contrast">
             <span
               className="contrast-positive"
-              title="Совпадение с банком позитивных промптов"
+              title="Match with the positive prompt bank"
             >
               {contrast.positive.toFixed(2)}
             </span>
             <span
               className="contrast-negative"
-              title="Совпадение с ближайшим негативом. Вычитается из позитива с весом, показанным в поле Negative."
+              title="Match with the nearest negative. Subtracted from the positive with the weight shown in the Negative field."
             >
               {contrast.negative.toFixed(2)}
             </span>
@@ -189,8 +230,8 @@ export function ResultRow({
         <>
           <button
             className={`icon-button result-feedback-button intent-relevant ${feedbackVerdict === 1 ? "active" : ""}`}
-            title="По делу: трек соответствует выбранным пресетам. Вердикт пишется в базу и питает тюнер пресетов; повторный клик снимает его."
-            aria-label={`Отметить ${displayTrack(track)} как соответствующий пресетам`}
+            title="On point: the track matches the chosen presets. The verdict is saved to the database and feeds the preset tuner; click again to clear it."
+            aria-label={`Mark ${displayTrack(track)} as matching the presets`}
             aria-pressed={feedbackVerdict === 1}
             onClick={(event) => { event.stopPropagation(); onFeedback(track, 1); }}
             type="button"
@@ -199,8 +240,8 @@ export function ResultRow({
           </button>
           <button
             className={`icon-button result-feedback-button intent-irrelevant ${feedbackVerdict === -1 ? "active" : ""}`}
-            title="Мимо: трек не соответствует выбранным пресетам. Вердикт пишется в базу и питает тюнер пресетов; повторный клик снимает его."
-            aria-label={`Отметить ${displayTrack(track)} как не соответствующий пресетам`}
+            title="Off target: the track does not match the chosen presets. The verdict is saved to the database and feeds the preset tuner; click again to clear it."
+            aria-label={`Mark ${displayTrack(track)} as not matching the presets`}
             aria-pressed={feedbackVerdict === -1}
             onClick={(event) => { event.stopPropagation(); onFeedback(track, -1); }}
             type="button"
@@ -212,8 +253,8 @@ export function ResultRow({
       {onToggleLiked && (
         <button
           className={`icon-button track-liked-button ${track.liked ? "active intent-liked" : ""}`}
-          title={track.liked ? "Убрать лайк" : "Лайкнуть"}
-          aria-label={track.liked ? `Убрать лайк с ${displayTrack(track)}` : `Лайкнуть ${displayTrack(track)}`}
+          title={track.liked ? "Remove like" : "Like"}
+          aria-label={track.liked ? `Remove the like from ${displayTrack(track)}` : `Like ${displayTrack(track)}`}
           aria-pressed={track.liked}
           onClick={(event) => { event.stopPropagation(); onToggleLiked(track); }}
           type="button"
@@ -221,12 +262,20 @@ export function ResultRow({
           <Heart size={15} fill={track.liked ? "currentColor" : "none"} />
         </button>
       )}
-      <button className="icon-button result-metadata-button" title="Теги и жанры" aria-label={`Теги ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onDetails(track); }} type="button"><Tags size={15} /></button>
-      <button className={`icon-button result-seed-button ${isSeed ? "active" : ""}`} title="Seed" aria-label={`Seed ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onSeed(track); }} type="button"><Search size={15} /></button>
+      <button className="icon-button result-metadata-button" title="Tags and genres" aria-label={`Tags of ${displayTrack(track)}`} onClick={(event) => { event.stopPropagation(); onDetails(track); }} type="button"><Tags size={15} /></button>
+      <button
+        className={`icon-button result-seed-button ${isSeed ? "active" : ""}`}
+        title={seedLabel}
+        aria-label={`${seedLabel} · ${displayTrack(track)}`}
+        onClick={(event) => { event.stopPropagation(); onSeed(track); }}
+        type="button"
+      >
+        {isSeed ? <SearchCheck size={15} /> : <Search size={15} />}
+      </button>
       <button
         className={`icon-button result-playlist-toggle-button ${inPlaylist ? "intent-remove active" : "intent-add"}`}
-        title={inPlaylist ? "Убрать из сета" : "В сет"}
-        aria-label={inPlaylist ? `Убрать ${displayTrack(track)} из сета` : `Добавить ${displayTrack(track)} в сет`}
+        title={inPlaylist ? "Remove from the set" : "Add to the set"}
+        aria-label={inPlaylist ? `Remove ${displayTrack(track)} from the set` : `Add ${displayTrack(track)} to the set`}
         onClick={(event) => { event.stopPropagation(); onTogglePlaylist(track); }}
         type="button"
       >

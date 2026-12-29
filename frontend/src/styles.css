@@ -362,45 +362,38 @@ button {
 }
 
 .log-frame-dialog {
-  background: var(--surface);
-  border: 1px solid var(--button-border);
-  border-radius: 8px;
-  box-shadow: 0 22px 56px var(--shadow-dialog-deeper);
   display: flex;
   flex-direction: column;
-  height: min(900px, calc(100vh - 32px));
-  overflow: hidden;
-  padding: 14px;
-  position: relative;
-  width: min(1440px, calc(100vw - 32px));
+  gap: 12px;
+  width: min(1120px, 100%);
+  height: min(840px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }
+
+.log-frame-dialog:has(.process-log[data-compact]) {
+  height: auto;
+}
+
+.log-frame-dialog:focus-visible { outline: 2px solid var(--focus-ring); }
 
 .log-frame-title {
+  align-items: center;
   border-bottom: 1px solid var(--border-soft);
-  padding-bottom: 10px;
-  padding-right: 44px;
-}
-
-.close-log-frame-button {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-}
-
-.log-frame-title span {
-  color: var(--text-muted);
-  display: block;
-  font-size: 12px;
-  line-height: 1.3;
-  margin-top: 4px;
-}
-
-.log-frame-content {
   display: flex;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding-top: 10px;
+  gap: 8px;
+  padding-bottom: 10px;
 }
+
+.log-frame-title > svg { color: var(--accent); }
+.log-frame-title h2 { color: var(--text-strong); font-size: 17px; font-weight: 600; }
+.log-frame-title button { margin-left: auto; }
 
 .reference-compare-error {
   color: var(--danger-text);
@@ -846,23 +839,9 @@ h2 {
   background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
   border: 1px solid var(--border-soft);
   border-radius: 8px;
+  container: stages / inline-size;
   margin-bottom: 8px;
   padding: 8px;
-}
-
-.stage-card .stage-name {
-  align-content: center;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: max-content minmax(0, 1fr);
-  height: 34px;
-  min-height: 34px;
-}
-
-.stage-card .stage-description {
-  line-height: 12px;
-  text-align: left;
-  white-space: nowrap;
 }
 
 .segmented.sonara-mode-segmented {
@@ -930,103 +909,88 @@ h2 {
   align-items: center;
   display: grid;
   gap: 6px;
-  grid-template-columns: 34px minmax(0, 1fr) minmax(76px, max-content) 34px;
+  grid-template-columns: minmax(0, 1fr) minmax(52px, max-content) 34px;
   min-width: 0;
   width: 100%;
 }
 
 .stage-name {
   align-items: center;
-  background: var(--surface-muted);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--workbench-radius);
+  cursor: pointer;
   display: grid;
-  font-size: 12px;
-  font-weight: 720;
-  gap: 10px;
-  grid-template-columns: max-content minmax(0, 1fr);
-  justify-content: center;
-  min-height: 34px;
+  gap: 8px;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  min-height: var(--workbench-control-height);
   min-width: 0;
-  overflow: hidden;
-  padding: 6px 8px;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 4px 8px;
 }
 
-.stage-title,
-.stage-description {
-  display: block;
-  max-width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  width: 100%;
+.stage-name:has(:checked) {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-border);
+}
+
+.stage-name:has(:disabled) {
+  background: var(--surface-disabled);
+  border-color: var(--surface-disabled-border);
+  cursor: not-allowed;
+}
+
+.stage-name:hover:has(:enabled) {
+  border-color: var(--accent-border);
 }
 
 .stage-title {
   color: var(--text);
   font-size: 13px;
-  font-weight: 760;
-  line-height: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .stage-description {
   color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  justify-self: stretch;
-  line-height: 10px;
-  text-align: center;
-  width: 100%;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.stage-check {
-  align-items: center;
-  align-self: center;
-  background: var(--surface-muted);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  display: flex;
-  height: 34px;
-  justify-content: center;
-  width: 34px;
+@container stages (max-width: 420px) {
+  .stage-name {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1px 8px;
+  }
+  .stage-checkbox { grid-row: 1 / 3; }
+}
+
+@container stages (max-width: 280px) {
+  .stage-name { padding-inline: 5px; gap: 5px; }
+  .stage-description { display: none; }
+  .stage-title { font-size: 12px; }
+  .stage-checkbox { grid-row: auto; }
 }
 
 .stage-checkbox {
-  cursor: pointer;
-  height: 15px;
+  accent-color: var(--accent);
+  cursor: inherit;
+  height: 16px;
   margin: 0;
-  width: 15px;
+  min-height: 0;
+  width: 16px;
 }
 
 .stage-count {
-  align-self: center;
-  align-items: center;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
   color: var(--text-strong);
-  display: flex;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
-  box-sizing: border-box;
-  height: 34px;
-  justify-content: center;
-  justify-self: end;
-  min-height: 34px;
-  min-width: 76px;
-  padding: 0 8px;
+  font-weight: 600;
   text-align: center;
 }
 
-/* The primary action of the panel: whichever stage is checked above runs
-   from here, so it stands apart from the settings and OK buttons that share
-   the flatter accent-deep color — taller, bolder, with a resting glow. */
+/* Start runs the selected stages. Settings only open a dialog. */
 .stage-start-button {
   background: var(--accent-deep-bg);
   border-color: var(--accent-deep-bg);
@@ -1074,8 +1038,6 @@ h2 {
 }
 
 .confirmation-cancel-button,
-.library-page-previous-button,
-.library-page-next-button,
 .playlist-page-previous-button,
 .playlist-page-next-button {
   align-items: center;
@@ -1122,12 +1084,11 @@ h2 {
   width: 34px;
 }
 
-/* Five labeled buttons wrap every label cleanly at a word boundary down to
-   about 360px of row width; narrower than that "Database" no longer fits on
-   a line of its own at any width. The row is one third of a resizable grid
-   column, not the viewport, so its own size is what should decide this: a
-   container query, the same technique .results-list uses above for the same
-   reason. */
+.database-path-row input {
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
 .library-tools-row {
   container-name: library-tools;
   container-type: inline-size;
@@ -1154,10 +1115,14 @@ h2 {
   flex-shrink: 0;
 }
 
-/* Below the threshold, drop the labels rather than let a word overflow or
-   break mid-word: the icon plus the existing title/aria-label tooltip still
-   carries all five actions. */
-@container library-tools (max-width: 340px) {
+@container library-tools (max-width: 440px) {
+  .library-tools-row button.icon-button {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@container library-tools (max-width: 304px) {
   .library-tools-row button.icon-button {
     aspect-ratio: 1;
     flex: 0 0 34px;
@@ -1233,7 +1198,11 @@ h2 {
 }
 
 .stage-settings-button {
-  font-size: 15px;
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--accent-soft-border);
+  font-size: 12px;
+  font-weight: 600;
   gap: 5px;
   justify-content: center;
   min-width: 0;
@@ -1462,6 +1431,36 @@ h2 {
   color: var(--accent-hover);
 }
 
+/* Bit depth and sample rate share one line; the column ratio keeps all nine
+   chips the same width. */
+.scan-import-quality {
+  gap: 12px 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.scan-import-quality-group {
+  align-content: start;
+  display: grid;
+  gap: 5px;
+}
+
+.scan-import-quality-group > span {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+:is(.scan-import-bit-depths, .scan-import-sample-rates) {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scan-import-sample-rates {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
 .scan-import-settings {
   display: grid;
   gap: 10px;
@@ -1476,6 +1475,14 @@ h2 {
 @media (max-width: 620px) {
   .scan-import-formats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .scan-import-quality {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scan-import-sample-rates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1614,23 +1621,21 @@ h2 {
 
 .library-view-controls {
   align-items: center;
+  color: var(--text-track);
+  container: library-actions / inline-size;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  gap: 6px 8px;
   margin-bottom: 8px;
+  white-space: nowrap;
 }
 
 .library-pagination-controls {
   align-items: center;
   display: inline-flex;
-  gap: 6px;
-}
-
-.library-pagination-controls .library-page-previous-button,
-.library-pagination-controls .library-page-next-button {
-  height: 34px;
-  min-height: 34px;
-  padding: 7px 10px;
+  gap: 4px;
 }
 
 .library-page-index-input {
@@ -1643,24 +1648,17 @@ h2 {
   font-variant-numeric: tabular-nums;
   height: 34px;
   min-height: 34px;
-  padding: 7px 8px;
+  padding: 7px 3px;
   text-align: center;
-  width: 58px;
+  width: 52px;
 }
 
-.library-page-number-status,
-.library-range-status,
-.library-filtered-total-status {
-  align-items: center;
-  align-self: start;
-  color: var(--text-track);
-  display: inline-flex;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 2px;
-  white-space: nowrap;
+.library-range-status {
+  color: var(--text-muted);
+}
+
+@container library-actions (max-width: 540px) {
+  .library-range-status span { display: block; }
 }
 
 .library-playback-controls {
@@ -1669,9 +1667,8 @@ h2 {
   margin-left: auto;
 }
 
-.library-playback-order-controls {
-  display: flex;
-  gap: 6px;
+.library-playback-shuffle-button {
+  margin-left: 4px;
 }
 
 .library-load-error {
@@ -1803,94 +1800,73 @@ h2 {
   color: var(--inverse-text);
 }
 
+/* Current job in the log */
 .process-box {
   background: var(--surface-muted);
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-bottom: 8px;
-  padding: 8px;
+  border-radius: var(--workbench-radius);
 }
 
-.log-panel {
-  background: var(--surface-muted);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  margin-top: 4px;
-  min-height: 0;
-  overflow: hidden;
+.process-box summary {
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
 }
 
-.log-title {
+.process-box summary::-webkit-details-marker { display: none; }
+.process-box:not([open]) summary svg { transform: rotate(-90deg); }
+.process-box summary:hover { color: var(--accent); }
+
+.process-head {
   align-items: center;
-  border-bottom: 1px solid var(--border-soft);
-  color: var(--text-track);
   display: flex;
-  font-size: 12px;
-  font-weight: 720;
-  justify-content: space-between;
-  padding: 8px;
+  flex-wrap: wrap;
+  gap: 5px 8px;
 }
 
-.log-title span:last-child {
+.process-head strong { font-size: 13px; }
+.process-count { margin-left: auto; font-weight: 600; }
+.process-box progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.process-state, .log-level {
+  display: inline-block;
   background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 999px;
   color: var(--text-chip);
-  font-size: 11px;
-  min-width: 24px;
-  padding: 1px 7px;
-  text-align: center;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+}
+.process-state:is([data-state="running"], [data-state="queued"]) {
+  background: var(--blue-bg);
+  color: var(--blue-text);
 }
 
-.log-body {
+.process-details {
+  display: grid;
+  gap: 6px;
+  padding: 0 12px 10px;
+  max-height: min(24dvh, 220px);
+  overflow: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.process-grid {
   display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  padding: 8px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
-.log-body .process-box {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  flex: 0 0 auto;
-  margin: 0 0 8px;
-  padding: 0;
-}
-
-.log-body .process-log-list {
-  flex: 1 1 auto;
-  height: auto;
-  min-height: 0;
-}
-
-.log-body .process-log {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.log-body .process-head,
-.log-body .process-box progress,
-.log-body .process-grid,
-.log-body .analysis-muted,
-.log-body .analysis-current,
-.log-body .analysis-error {
-  flex: 0 0 auto;
-}
-
-.log-frame-panel {
-  flex: 1 1 auto;
-  margin-top: 0;
-  min-height: 0;
-  width: 100%;
+.analysis-muted, .analysis-model-progress { color: var(--text-muted); }
+.analysis-error { color: var(--danger-soft-text); }
+.analysis-model-progress {
+  display: grid;
+  gap: 4px 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
 }
 
 .analysis-limit small {
@@ -1934,138 +1910,179 @@ h2 {
   text-align: center;
 }
 
-.process-head,
-.process-grid {
-  align-items: center;
+/* Log filters and event history */
+.process-log {
   display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.log-toolbar {
+  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(160px, 1fr) 150px auto;
   gap: 8px;
-  justify-content: space-between;
 }
 
-.process-head strong {
-  font-size: 13px;
-  text-transform: uppercase;
+.log-levels, .log-search, .log-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.process-head span,
-.process-grid span,
-.analysis-muted,
-.analysis-current,
-.analysis-error {
+.log-levels button { font-weight: 600; }
+.log-levels button span {
   color: var(--text-muted);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 500;
 }
 
-.analysis-current {
+.log-levels [aria-pressed="true"] {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.log-levels [data-level="error"] span { color: var(--danger-text); }
+.log-levels [data-level="warn"] span { color: var(--warning-text); }
+
+.log-search {
+  gap: 8px;
+  padding-left: 10px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--workbench-radius);
+}
+
+.log-search svg { flex: none; }
+.log-toolbar .log-search input {
+  border: 0;
+  outline: none;
+  min-height: 32px;
+  padding: 4px 8px 4px 0;
+  background: transparent;
+}
+.log-search input::placeholder { color: var(--text-muted); opacity: 1; }
+.log-search:focus-within { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.log-toolbar select {
+  background: var(--surface);
   color: var(--text);
+  border: 1px solid var(--button-border);
+  border-radius: var(--workbench-radius);
+  height: var(--workbench-control-height);
+  min-width: 0;
+  padding-inline: 8px;
+  cursor: pointer;
 }
 
-.analysis-error {
-  color: var(--danger-soft-text);
+.log-footer { justify-content: space-between; flex-wrap: wrap; color: var(--text-muted); }
+.process-log-list {
+  flex: 1 1 auto;
+  min-height: 98px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--workbench-radius);
+  cursor: text;
 }
 
-.process-box progress {
-  height: 10px;
+.process-log-list:focus-visible, .process-box summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.process-log-list .empty-state { border: 0; height: 100%; }
+.process-log-list table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  text-align: left;
   width: 100%;
 }
 
-.process-grid {
-  flex-wrap: wrap;
-}
-
-.analysis-model-progress {
-  display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.analysis-model-progress span {
-  color: var(--text-muted);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.process-log {
-  border-top: 1px solid var(--border-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 2px;
-  min-height: 0;
-  padding-top: 7px;
-}
-
-.process-log-title {
-  align-items: center;
-  color: var(--text-track);
-  display: flex;
-  font-size: 12px;
-  font-weight: 720;
-  justify-content: space-between;
-}
-
-.process-log-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 180px;
-  overflow: auto;
-}
-
-.process-log-row {
-  align-items: center;
-  background: var(--surface);
-  border: 1px solid var(--border-muted);
-  border-radius: 5px;
-  display: grid;
-  gap: 6px;
-  grid-template-columns: 58px 42px minmax(0, 1fr);
-  min-height: 28px;
-  padding: 4px 6px;
-}
-
-.process-log-list.simple .process-log-row {
-  grid-template-columns: 58px 42px minmax(0, 1fr);
-}
-
-.process-log-row time,
-.process-log-row strong,
-.process-log-row span,
-.process-log-empty {
+.process-log-list th {
+  background: var(--surface-muted);
+  position: sticky;
+  top: 0;
   color: var(--text-muted);
   font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.process-log-row strong {
-  color: var(--text-track);
+  font-weight: 600;
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 
-.process-log-row.ok strong {
-  color: var(--accent);
+.process-log-list th:first-child { width: 90px; }
+.process-log-list th:nth-child(2) { width: 82px; }
+.process-log-list th:nth-child(3) { width: 116px; }
+.process-log-list :is(th, td) {
+  border-bottom: 1px solid var(--border-soft);
+  padding: 7px 12px;
+  vertical-align: top;
 }
 
-.process-log-row.error strong {
-  color: var(--danger-text);
+.process-log-list tr:last-child td { border-bottom: 0; }
+.process-log-list tbody tr:hover { background: var(--surface-raised); }
+.process-log-list time, .log-message span { color: var(--text-muted); }
+.log-source { font-weight: 600; }
+.log-message { color: var(--text-strong); overflow-wrap: anywhere; white-space: pre-wrap; }
+.log-level { min-width: 52px; text-align: center; }
+[data-level="ok"] .log-level, .process-state[data-state="completed"] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-active-text);
+}
+[data-level="warn"] .log-level, .process-state[data-state="cancelled"] {
+  background: var(--warning-soft-bg);
+  color: var(--warning-text);
+}
+[data-level="error"] .log-level, .process-state[data-state="failed"] {
+  background: var(--danger-muted-bg);
+  color: var(--danger-soft-text);
+}
+.process-log-list [data-level="error"] .log-message { color: var(--danger-soft-text); }
+
+@media (max-width: 800px) {
+  .log-toolbar { grid-template-columns: minmax(0, 1fr) 128px auto; }
+  .log-levels { grid-column: 1 / -1; }
 }
 
-.process-log-row.warn strong {
-  color: var(--warning-muted-text);
+@media (max-width: 600px) {
+  .log-frame-backdrop { padding: 8px; }
+  .log-frame-dialog { padding: 10px; gap: 8px; }
+  .log-frame-title { padding-bottom: 6px; }
+  .log-levels button { flex: 1 1 auto; padding-inline: 4px; gap: 4px; }
+  .process-log-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .process-log-list tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 5px 10px;
+    padding: 8px 10px;
+  }
+  .process-log-list tbody tr + tr { border-top: 1px solid var(--border-soft); }
+  .process-log-list td { padding: 0; border: 0; }
+  .log-message { grid-column: 1 / -1; }
 }
 
-.process-log-empty {
-  border: 1px dashed var(--border-dashed);
-  border-radius: 5px;
-  padding: 8px;
-  text-align: center;
+@media (max-width: 440px) {
+  .log-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .log-search { grid-column: 1 / -1; }
+}
+
+@media (max-height: 530px) {
+  .log-frame-backdrop { padding: 6px; }
+  .log-frame-dialog { gap: 4px; padding-block: 6px; }
+  .log-frame-title { padding-bottom: 4px; }
+  .process-box summary { gap: 2px; padding-block: 5px; }
+  .process-details { max-height: 14dvh; }
+  .process-log { gap: 4px; }
+  .process-log-list { min-height: min(98px, 22dvh); }
+}
+
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 530px) {
+  .log-toolbar { grid-template-columns: auto minmax(0, 1fr) 112px auto; gap: 6px; }
+  .log-levels { grid-column: auto; }
+  .log-levels button { padding-inline: 4px; }
 }
 
 /* Search, playlist, and track lists */
@@ -2277,8 +2294,7 @@ h2 {
    depends on the window width and not on any viewport breakpoint: at 1280px the
    panel is 355px wide and at 1920px it is 570px. The list measures itself and
    the row follows, which is why these are container queries and not media
-   queries. The same two things are given up here, in the same order, as in the
-   narrow-viewport block at the end of this file. */
+   queries. */
 .results-list {
   container-type: inline-size;
   container-name: results;
@@ -2327,25 +2343,6 @@ h2 {
 
   .result-row.has-row-index.has-feedback {
     grid-template-columns: auto 34px minmax(0, 1fr) minmax(42px, max-content) 34px 34px 34px 34px;
-  }
-}
-
-/* Narrower still, and the score goes too: the list is ranked, so the order and
-   the row number carry it, while a title cut to a few characters carries
-   nothing. */
-@container results (max-width: 400px) {
-  .result-row .similarity-score {
-    display: none;
-  }
-
-  .result-row {
-    grid-template-columns: 34px minmax(0, 1fr) 34px 34px 34px 34px;
-  }
-
-  .result-row.has-row-index,
-  .result-row.has-feedback,
-  .result-row.has-row-index.has-feedback {
-    grid-template-columns: auto 34px minmax(0, 1fr) 34px 34px 34px 34px;
   }
 }
 
@@ -2398,23 +2395,18 @@ h2 {
   white-space: nowrap;
 }
 
-/* Indexes run from one digit to six, since library rows carry the absolute
-   position in a list tens of thousands of tracks long. Centred in a fixed
-   track, a short number floated in the middle of it and a long one spilled over
-   the preview button, so the spacing moved with the digit count. The track is
-   sized by the number instead (see the `auto` leading column on the rows), so
-   the cell is exactly as wide as its digits: the number starts at the row
-   padding and the distance to the button is the row gap, at any length. */
+/* A number sits centred in a slot of its own, 26px here and 22px in the library.
+   Indexes run to six digits, since library rows carry the absolute position in
+   a list tens of thousands of tracks long. The slot therefore grows evenly on
+   both sides once the list's longest number (`rowIndexStyle`) no longer fits,
+   and every row of the list keeps the same one, so the buttons stay on a line. */
 .row-index {
+  --row-index-slot: 26px;
   color: var(--text-soft);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  /* The slot is sized by the number, so what frames it comes from the row: its
-     inline padding on the left and the column gap on the right. Those two are
-     not the same length, so the cell is pulled back by the difference and both
-     sides end up the column gap, whatever a given list sets them to. */
-  margin-inline-start: calc(var(--row-column-gap) - var(--row-inline-padding));
-  text-align: left;
+  min-width: max(var(--row-index-slot), calc(var(--row-index-digits, 1) * 1ch + 6px));
+  text-align: center;
 }
 
 /* Wide seed tiles wrap when the panel cannot fit another track. */
@@ -2429,12 +2421,33 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .seed-strip:not(:empty) {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+
+.seed-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--workbench-radius);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.seed-hint svg {
+  color: var(--accent);
+  flex: none;
 }
 
 .search-tabs {
@@ -2854,8 +2867,43 @@ h2 {
   line-height: 1.25;
 }
 
-.sonara-modifier-header {
-  margin-top: 6px;
+.sonara-control-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
+  gap: 6px;
+}
+
+.sonara-control-bar button {
+  padding: 4px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+}
+
+.sonara-control-bar span {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.sonara-control-bar button[aria-expanded="true"] {
+  background: var(--accent-soft-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.sonara-control-bar [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+@container search-workflow (max-width: 310px) {
+  .sonara-control-bar button { padding-inline: 3px; gap: 3px; }
+  .sonara-control-bar span { display: none; }
+}
+
+.sonara-search-settings [hidden],
+.embedding-search-requirement[hidden] {
+  display: none;
 }
 
 .range-grid {
@@ -2864,11 +2912,16 @@ h2 {
 }
 
 .mixer-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
 }
 
 .modifier-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mixer-grid:not([hidden]) + .modifier-grid {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
 }
 
 .range-control {
@@ -2888,9 +2941,8 @@ h2 {
 }
 
 .range-control strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .range-control em {
@@ -2904,8 +2956,15 @@ h2 {
   padding: 0;
 }
 
-.sonara-search-settings .range-control.is-off {
-  opacity: 0.6;
+.sonara-search-settings input[type="range"] {
+  margin: 0;
+  min-height: 24px;
+}
+
+.mixer-grid input { accent-color: var(--accent); }
+
+.sonara-search-settings .range-control.is-off input {
+  opacity: 0.65;
 }
 
 .sonara-search-settings .range-control.is-off .sonara-control-off {
@@ -2939,15 +2998,13 @@ h2 {
   color: var(--modifier-accent);
 }
 
-.sonara-modifier-grid .range-control span {
-  display: grid;
-  gap: 6px;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+.sonara-modifier-grid .range-control {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 
-.sonara-modifier-grid .range-control label {
-  min-width: 0;
-  overflow: hidden;
+.sonara-modifier-grid .range-control span {
+  grid-column: 1 / -1;
 }
 
 .sonara-modifier-score {
@@ -3208,16 +3265,14 @@ h2 {
      940px cap is what a tall screen may spend on the list: sixteen axes are
      worth the vertical room, and the viewport term still bounds a short one. */
   max-height: max(340px, min(940px, calc(100vh - 230px)));
-  /* The search panel is the narrow right-hand column, and label chips need
-     width to wrap into rows rather than one per line. The menu is anchored to
-     the panel's right edge and grows leftwards over the library instead. */
-  min-width: 100%;
+  /* The search panel scrolls, so it clips anything wider than itself: the menu
+     takes the panel's width and the label chips wrap inside it. */
   padding: 12px;
   position: absolute;
   right: 0;
   /* Selected chips grow below the trigger without moving the open menu. */
   top: calc(var(--preset-trigger-height) + 6px);
-  width: min(560px, calc(100vw - 24px));
+  width: 100%;
   z-index: 30;
 }
 
@@ -3701,9 +3756,9 @@ h2 {
   color: var(--accent-active-text);
   display: flex;
   flex: 0 1 auto;
-  font-size: 9px;
+  font-size: 12px;
   gap: 2px;
-  height: 22px;
+  height: 30px;
   max-width: 100%;
   min-width: 0;
   padding: 0 1px;
@@ -3714,8 +3769,8 @@ h2 {
   border-color: transparent;
   color: inherit;
   flex: none;
-  min-height: 18px;
-  width: 18px;
+  min-height: 26px;
+  width: 26px;
 }
 
 .seed-strip .seed-chip button.icon-button:hover:not(:disabled) {
@@ -3733,11 +3788,10 @@ h2 {
   white-space: nowrap;
 }
 
-.seed-strip button.seed-clear-button {
+.seed-controls button.seed-clear-button {
   flex: none;
-  height: 22px;
-  min-height: 22px;
-  width: 22px;
+  min-height: 26px;
+  width: 26px;
 }
 
 .search-filter-grid {
@@ -3750,7 +3804,7 @@ h2 {
 
 .search-workflow-section .similarity-search-controls {
   align-items: end;
-  grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr) minmax(72px, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.3fr) minmax(70px, 0.65fr);
   margin: 0;
   max-width: 616px;
 }
@@ -3772,7 +3826,7 @@ h2 {
   line-height: 1.1;
   min-width: 0;
   padding: 2px 6px;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .embedding-random-track-button svg {
@@ -3829,7 +3883,6 @@ h2 {
   width: 16px;
 }
 
-.stage-settings-button,
 .scan-import-ok-button,
 .embedding-search-button,
 .text-search-button,
@@ -3849,7 +3902,6 @@ h2 {
   }
 }
 
-.stage-settings-button:hover:not(:disabled),
 .scan-import-ok-button:hover:not(:disabled),
 .embedding-search-button:hover:not(:disabled),
 .text-search-button:hover:not(:disabled),
@@ -4109,7 +4161,7 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sonara-feature-grid dd {
   column-gap: 12px;
   display: grid;
-  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
 }
 
 .sonara-feature-value {
@@ -4288,7 +4340,6 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-grid { stroke: var(--border-soft); stroke-width: 1; }
 .sheetsage-interval rect { fill: var(--accent-muted-bg); stroke: var(--accent-muted-border); stroke-width: .5; }
 .sheetsage-interval text { fill: var(--text); font-size: 11px; pointer-events: none; }
-.sheetsage-chord rect { fill: var(--blue-bg); stroke: var(--border); }
 .sheetsage-key rect { fill: var(--surface-raised); stroke: var(--border-strong); }
 .sheetsage-tempo-line { stroke: var(--accent); stroke-width: 1.5; fill: none; }
 .sheetsage-beat, .sheetsage-downbeat { stroke: var(--text-muted); fill: none; }
@@ -4322,8 +4373,7 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-track-bg[data-lane="1"] { fill: color-mix(in srgb, var(--cluster-f0) 8%, var(--surface)); }
 .sheetsage-track-bg[data-lane="2"] { fill: color-mix(in srgb, var(--cluster-f1) 8%, var(--surface)); }
 .sheetsage-track-bg[data-lane="3"] { fill: color-mix(in srgb, var(--cluster-f2) 8%, var(--surface)); }
-.sheetsage-track-bg[data-lane="4"] { fill: color-mix(in srgb, var(--cluster-f4) 8%, var(--surface)); }
-.sheetsage-track-bg[data-lane="5"] { fill: color-mix(in srgb, var(--cluster-f5) 8%, var(--surface)); }
+.sheetsage-track-bg[data-lane="4"] { fill: color-mix(in srgb, var(--cluster-f5) 8%, var(--surface)); }
 .sheetsage-interval, .sheetsage-overview-section {
   --sheetsage-tone: var(--cluster-f2);
   --sheetsage-fill-strength: 40%;
@@ -4337,6 +4387,8 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 .sheetsage-interval[data-tone="2"], .sheetsage-overview-section[data-tone="2"] { --sheetsage-tone: var(--cluster-f1); }
 .sheetsage-interval[data-tone="3"], .sheetsage-overview-section[data-tone="3"] { --sheetsage-tone: var(--cluster-f4); }
 .sheetsage-interval[data-tone="4"], .sheetsage-overview-section[data-tone="4"] { --sheetsage-tone: var(--cluster-f3); }
+.sheetsage-interval[data-tone="5"], .sheetsage-overview-section[data-tone="5"] { --sheetsage-tone: var(--cluster-f5); }
+.sheetsage-interval[data-tone="6"], .sheetsage-overview-section[data-tone="6"] { --sheetsage-tone: var(--text-muted); --sheetsage-fill-strength: 12%; }
 .sheetsage-interval[data-tone] rect, .sheetsage-overview-section[data-tone] {
   fill: color-mix(in srgb, var(--sheetsage-tone) var(--sheetsage-fill-strength), var(--surface));
   stroke: color-mix(in srgb, var(--sheetsage-tone) var(--sheetsage-border-strength), var(--border));
@@ -4402,7 +4454,8 @@ button.feature-badge[aria-pressed="true"] {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
 }
-.sheetsage-feature-groups .sonara-feature-value {
+.sheetsage-feature-groups .sonara-feature-value,
+.sonara-feature-value-segments {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -4484,34 +4537,6 @@ button.feature-badge[aria-pressed="true"] {
   .stage-actions {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .result-row {
-    grid-template-columns: 34px minmax(0, 1fr) 34px 34px 34px 34px;
-  }
-
-  .result-row.has-row-index {
-    grid-template-columns: auto 34px minmax(0, 1fr) 34px 34px 34px 34px;
-  }
-
-  .result-row.has-feedback {
-    grid-template-columns: 34px minmax(0, 1fr) 34px 34px 34px 34px 34px 34px;
-  }
-
-  .result-row.has-row-index.has-feedback {
-    grid-template-columns: auto 34px minmax(0, 1fr) 34px 34px 34px 34px 34px 34px;
-  }
-
-  .result-row.has-feedback .result-feedback-button.intent-relevant,
-  .result-row.has-feedback .result-feedback-button.intent-irrelevant {
-    grid-column: auto;
-    grid-row: auto;
-  }
-
-  .result-row meter,
-  .result-row .similarity-score {
-    display: none;
-  }
-
 }
 
 /* Audio dedup review */
@@ -4527,52 +4552,81 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-dialog {
-  /* Room for the longer of the two search mode names, so the search row keeps
-     its shape whichever mode is chosen. The surface, border, radius and shadow
-     come from the shared workbench dialog rule. */
-  --dedup-mode-control-width: 160px;
   display: flex;
   flex-direction: column;
-  /* Reviewing duplicates means reading whole groups of files at once, so the
-     dialog takes the screen it is given instead of stopping at a size that fits
-     barely one group on a tall monitor. */
-  height: calc(100vh - 32px);
-  max-width: min(1680px, calc(100vw - 32px));
-  padding: 18px;
-  position: relative;
+  height: 100%;
+  max-width: 1680px;
+  min-width: 0;
+  outline: none;
+  padding: 14px 18px;
   width: 100%;
 }
 
-.dedup-title {
-  border-bottom: 1px solid var(--border-soft);
-  flex: 0 0 auto;
-  padding-bottom: 12px;
-  padding-right: 44px;
+.dedup-dialog.dedup-start {
+  height: auto;
+  max-height: 100%;
+  max-width: 600px;
 }
 
-.dedup-title-copy {
-  display: grid;
-  gap: 3px;
-}
-
-.dedup-title-copy h2 {
+.dedup-title,
+.dedup-title h2,
+.dedup-totals,
+.dedup-totals span {
   align-items: center;
   display: flex;
-  font-size: 17px;
+}
+
+.dedup-title {
+  flex: none;
+  gap: 10px;
+}
+
+.dedup-title h2 {
   gap: 8px;
-  margin: 0;
+  margin: 0 auto 0 0;
+  white-space: nowrap;
 }
 
-.dedup-title-copy > span {
+.dedup-title h2 svg,
+.dedup-run > span svg {
+  color: var(--accent);
+}
+
+.dedup-totals {
+  border-left: 1px solid var(--border);
   color: var(--text-muted);
+  flex: 1;
+  flex-wrap: wrap;
   font-size: 12px;
-  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  gap: 5px 16px;
+  margin-left: 6px;
+  padding-left: 16px;
 }
 
-.dedup-close-button {
-  position: absolute;
-  right: 18px;
-  top: 18px;
+.dedup-totals span {
+  gap: 5px;
+}
+
+.dedup-totals strong {
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.dedup-suspect {
+  color: var(--warning-text);
+}
+
+.dedup-scan-button {
+  background: var(--accent-muted-bg);
+  border-color: var(--accent-muted-border);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dedup-scan-button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
 }
 
 /* One scroller for the whole review: the controls scroll away with the groups
@@ -4585,14 +4639,15 @@ button.feature-badge[aria-pressed="true"] {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 12px;
   margin: 0 -14px 0 -4px;
   min-height: 0;
   overflow-y: auto;
   /* No padding above: a pinned bar keeps clear of its scroller's padding, and
      the groups would show through that strip. The controls bring their own
      distance from the header instead. */
-  padding: 0 4px 12px;
+  padding: 0 4px 4px;
+  scroll-padding-top: 58px;
+  overscroll-behavior: contain;
   /* The offset parent the list's position is read against. */
   position: relative;
   scrollbar-color: var(--border-strong) transparent;
@@ -4600,103 +4655,149 @@ button.feature-badge[aria-pressed="true"] {
   scrollbar-width: thin;
 }
 
-/* The search and the report side by side while each column still holds its
-   fields in one row and at most drops its button to a second: the search takes
-   the width of its own controls and the report gets the rest, most of it for
-   the folder field. Narrower than that the sections stack. */
-.dedup-setup {
-  display: grid;
-  flex: 0 0 auto;
-  gap: 12px;
-  margin-top: 14px;
+.dedup-scan {
+  padding-top: 14px;
 }
 
-@media (min-width: 1100px) {
-  .dedup-setup {
-    grid-template-columns: fit-content(48%) minmax(0, 1fr);
+.dedup-scan-grid {
+  display: grid;
+  gap: 14px 24px;
+}
+
+.dedup-scan-mode h3 {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  line-height: 20px;
+}
+
+.dedup-scan-mode .segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dedup-scan-mode button,
+.dedup-toggle {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 36px;
+}
+
+.dedup-scan-grid p {
+  color: var(--body-copy);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+  max-width: 80ch;
+}
+
+.dedup-toggle {
+  gap: 8px;
+  width: 100%;
+}
+
+.dedup-toggle > span {
+  background: var(--text-muted);
+  border-radius: 10px;
+  margin-left: auto;
+  padding: 3px;
+  width: 30px;
+}
+
+.dedup-toggle > span::before {
+  background: var(--surface);
+  border-radius: 50%;
+  content: "";
+  display: block;
+  height: 12px;
+  transition: transform 140ms ease;
+  width: 12px;
+}
+
+.dedup-toggle[aria-checked="true"] {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.dedup-toggle[aria-checked="true"] > span {
+  background: var(--accent);
+}
+
+.dedup-toggle[aria-checked="true"] > span::before {
+  transform: translateX(12px);
+}
+
+.dedup-run,
+.dedup-run > span {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.dedup-run {
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 12px;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.dedup-dialog svg {
+  flex: none;
+}
+
+@media (min-width: 900px) {
+  .dedup-dialog:not(.dedup-start) .dedup-scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dedup-dialog:not(.dedup-start) .dedup-scan-option {
+    padding-top: 28px;
   }
 }
 
-/* The radius and the surface come from the shared workbench rule. Rows start
-   at the top: beside a taller neighbour the section has height to spare, and
-   it belongs under the controls rather than between them. */
 .dedup-section {
-  align-content: start;
   border: 1px solid var(--border-soft);
   display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
+  flex: none;
+  gap: 10px 20px;
+  grid-template-columns: minmax(465px, 1fr) minmax(490px, 1.35fr);
+  margin-top: 12px;
+  padding: 10px 12px;
 }
 
-.dedup-section-title {
-  align-items: center;
-  color: var(--text-muted);
-  display: flex;
-  font-size: 11px;
-  font-weight: 700;
-  gap: 6px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.dedup-section-counter {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: 0;
-  margin-left: auto;
-  text-transform: none;
-}
-
-.dedup-scan-grid,
 .dedup-report-row,
 .dedup-filter-row {
   align-items: end;
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .dedup-control {
   display: grid;
   gap: 4px;
-  min-width: 132px;
+  min-width: 0;
 }
 
-.dedup-control-grow {
-  flex: 1 1 180px;
+.dedup-report-row label,
+.dedup-path {
+  flex: 1;
 }
 
-.dedup-mode-control {
-  flex: 0 0 var(--dedup-mode-control-width);
-  width: var(--dedup-mode-control-width);
+.dedup-filter-row label:not(.dedup-path) {
+  width: 118px;
 }
 
-/* The run button sits in the same row as the mode and the spectral toggle, so
-   it takes the width of its own label rather than mirroring the select. */
-.dedup-run-button {
-  justify-content: center;
-}
-
-/* Wide enough for a band like "0.70 - 0.95", and fixed, so the field keeps its
-   place when the confidence level switches it between a band and an entry. */
-.dedup-fingerprint-control {
-  flex: 0 0 136px;
-  width: 136px;
-}
-
-/* The band a locked level stands for reads as ordinary field text, not as the
-   faint hint a placeholder normally is. */
-.dedup-fingerprint-control input:disabled::placeholder {
+.dedup-control input:disabled::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 .dedup-control > span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -4711,7 +4812,7 @@ button.feature-badge[aria-pressed="true"] {
   color: var(--app-text);
   font-size: 13px;
   height: 34px;
-  min-height: 34px;
+  min-width: 0;
   padding: 0 8px;
   width: 100%;
 }
@@ -4722,8 +4823,6 @@ button.feature-badge[aria-pressed="true"] {
   border-color: var(--accent-border);
 }
 
-/* A filter with no report behind it, or one a running scan is about to
-   replace, has to read as unavailable rather than as an empty field. */
 .dedup-control input:disabled,
 .dedup-control select:disabled {
   background: var(--surface-disabled);
@@ -4732,66 +4831,24 @@ button.feature-badge[aria-pressed="true"] {
   cursor: not-allowed;
 }
 
-.dedup-toggle {
-  align-items: center;
-  background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  font-size: 13px;
-  font-weight: 600;
-  gap: 7px;
-  height: 34px;
-  padding: 0 11px;
-  white-space: nowrap;
-}
-
-.dedup-toggle:hover:not(:disabled) {
-  border-color: var(--accent-border-hover);
-}
-
-.dedup-toggle-checkbox {
-  align-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  display: inline-flex;
-  height: 15px;
-  justify-content: center;
-  width: 15px;
-}
-
-.dedup-toggle.active .dedup-toggle-checkbox {
-  border-color: var(--accent-border);
-}
-
-/* The two scan controls explained under the row that sets them: they differ in
-   what they can find, not only in how long they take, and a tooltip is the
-   wrong place for the choices taken before a long run. */
-.dedup-scan-notes {
-  display: grid;
-  gap: 5px;
-}
-
-.dedup-mode-description {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.45;
-  margin: 0;
-  max-width: 76ch;
-}
-
-/* The control each note belongs to, named at its head. */
-.dedup-mode-description b {
-  color: var(--app-text);
-}
-
-/* What the applied filter caught, stated under the row that applied it. */
 .dedup-filter-summary {
-  color: var(--text-muted);
+  color: var(--accent-active-text);
   font-size: 12px;
+  grid-column: 1 / -1;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dedup-remove-report:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.dedup-xlsx-link:hover,
+.dedup-xlsx-link:focus-visible {
+  border-color: var(--accent-border-hover);
+  color: var(--accent-hover);
 }
 
 .dedup-primary-button,
@@ -4804,7 +4861,8 @@ button.feature-badge[aria-pressed="true"] {
   display: flex;
   font-weight: 600;
   gap: 6px;
-  height: 34px;
+  height: var(--workbench-control-height);
+  justify-content: center;
   padding: 0 12px;
   white-space: nowrap;
 }
@@ -4818,13 +4876,13 @@ button.feature-badge[aria-pressed="true"] {
 .dedup-primary-button {
   background: var(--accent-deep-bg);
   border: 1px solid var(--accent-border);
-  color: var(--inverse-text);
+  color: var(--surface);
 }
 
 .dedup-primary-button:hover:not(:disabled) {
   background: var(--accent-deep-hover);
   border-color: var(--accent-border);
-  color: var(--inverse-text);
+  color: var(--surface);
 }
 
 .dedup-secondary-button {
@@ -4840,7 +4898,7 @@ button.feature-badge[aria-pressed="true"] {
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 12px;
-  height: 30px;
+  min-height: 30px;
   padding: 0 10px;
 }
 
@@ -4868,6 +4926,7 @@ button.feature-badge[aria-pressed="true"] {
 
 .dedup-progress {
   display: grid;
+  margin-top: 14px;
   gap: 6px;
 }
 
@@ -4903,7 +4962,8 @@ button.feature-badge[aria-pressed="true"] {
   width: 100%;
 }
 
-.dedup-alert {
+.dedup-alert,
+.dedup-group-warning {
   align-items: center;
   background: var(--danger-soft-bg);
   border: 1px solid var(--danger-soft-border);
@@ -4913,7 +4973,18 @@ button.feature-badge[aria-pressed="true"] {
   font-size: 12px;
   gap: 6px;
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 7px 9px;
+}
+
+.dedup-body > .dedup-alert,
+.dedup-dialog > .dedup-alert {
+  margin-top: 10px;
+}
+
+.dedup-dialog > .dedup-alert {
+  max-height: 25%;
+  overflow-y: auto;
 }
 
 /* The groups and the bar pinned over them. The bar's sticky range is this box,
@@ -4933,21 +5004,15 @@ button.feature-badge[aria-pressed="true"] {
   background: var(--surface);
   border-bottom: 1px solid var(--border-soft);
   box-shadow: -1px 0 var(--surface), 1px 0 var(--surface);
-  display: grid;
-  gap: 8px;
-  padding: 10px 0;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-/* What gets marked on the left, which page it is marked on on the right. */
-.dedup-list-tools {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
   justify-content: space-between;
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .dedup-list-marks {
@@ -4974,6 +5039,7 @@ button.feature-badge[aria-pressed="true"] {
 
 /* The same turning spinner the running process indicators use, so a waiting
    group list looks like every other wait in the app. */
+.dedup-run .lucide-loader-circle,
 .dedup-loading svg {
   animation: spin 1s linear infinite;
 }
@@ -4991,7 +5057,7 @@ button.feature-badge[aria-pressed="true"] {
   border-radius: var(--workbench-radius);
   display: grid;
   gap: 9px;
-  padding: 11px;
+  padding: 9px 11px 11px;
 }
 
 .dedup-group.has-selection {
@@ -5007,27 +5073,16 @@ button.feature-badge[aria-pressed="true"] {
 
 .dedup-group-id {
   color: var(--text-strong);
-  font-size: 12px;
+  font-size: 14px;
+  margin: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
-/* Pulled in tighter than the head's gap: the count belongs to the group number
-   beside it, not to the chips that follow. */
 .dedup-group-count {
   color: var(--text-muted);
-  font-size: 11px;
-  margin-left: -3px;
-}
-
-/* A sentence about the group as a whole: the fingerprint verdict is about the
-   pair rather than about either copy. It reads under the group's chips and above
-   the cards, where it does not compete with the group actions for the same row. */
-.dedup-group-fingerprint {
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.4;
-  margin: -3px 0 0;
+  font-size: 12px;
+  margin-right: 4px;
 }
 
 .dedup-group-actions {
@@ -5092,16 +5147,9 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-group-warning {
-  align-items: center;
-  background: var(--danger-soft-bg);
-  border: 1px solid var(--danger-soft-border);
-  border-radius: 6px;
-  color: var(--danger-text);
-  display: flex;
-  font-size: 12px;
-  gap: 6px;
-  margin: 0;
-  padding: 7px 9px;
+  background: var(--warning-soft-bg);
+  border-color: var(--warning-soft-border);
+  color: var(--warning-text);
 }
 
 .dedup-copies {
@@ -5111,24 +5159,24 @@ button.feature-badge[aria-pressed="true"] {
 }
 
 .dedup-copy {
-  --dedup-copy-rule: var(--border-soft);
+  container: dedup-copy / inline-size;
   background: var(--surface);
   border: 1px solid var(--border-soft);
   border-radius: var(--workbench-radius);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 11px;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
   transition: background 140ms ease, border-color 140ms ease;
 }
 
 .dedup-copy-keeper {
-  --dedup-copy-rule: var(--accent-soft-border);
   border-color: var(--accent-muted-border);
 }
 
 .dedup-copy-doomed {
-  --dedup-copy-rule: var(--danger-muted-border);
   background: var(--danger-muted-bg);
   border-color: var(--danger-border);
 }
@@ -5141,26 +5189,46 @@ button.feature-badge[aria-pressed="true"] {
   border-style: dashed;
 }
 
-.dedup-copy-stale :is(.dedup-copy-name, .dedup-copy-artist, .dedup-spec-main, .dedup-copy-path) {
-  color: var(--text-disabled);
+.dedup-copy-stale :is(.dedup-copy-name, .dedup-copy-artist, .dedup-copy-specs, .dedup-copy-path) {
+  color: var(--text-muted);
 }
 
-/* The head is the ruler the columns line up on: fixed height, closed by a
-   hairline, so the technical lines of two copies start at the same y and can
-   be compared by eye instead of by reading. */
 .dedup-copy-head {
   align-items: center;
-  border-bottom: 1px solid var(--dedup-copy-rule);
   display: flex;
-  gap: 8px;
-  min-height: 42px;
-  padding-bottom: 9px;
+  gap: 9px;
 }
 
 button.dedup-play-button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  width: 32px;
+  background: var(--accent-muted-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent);
+  flex: none;
+  min-height: 36px;
+  width: 36px;
+}
+
+button.dedup-play-button[data-playing] {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-border);
+  color: var(--accent-active-text);
+}
+
+.dedup-copy button.metadata-copy-value-button {
+  border-color: transparent;
+  color: var(--text-muted);
+  height: 24px;
+  width: 24px;
+}
+
+.dedup-copy button.metadata-copy-value-button:hover:not(:disabled) {
+  border-color: var(--border);
+  color: var(--accent-hover);
+}
+
+.dedup-copy .metadata-copy-value-button svg {
+  height: 14px;
+  width: 14px;
 }
 
 .dedup-copy-identity {
@@ -5168,9 +5236,7 @@ button.dedup-play-button {
   display: grid;
   flex: 1;
   gap: 1px;
-  /* Two lines of room whether or not tags gave this copy an artist, so a
-     titled copy and an untitled one keep the same head height. */
-  min-height: 32px;
+  min-height: 39px;
   min-width: 0;
 }
 
@@ -5179,10 +5245,6 @@ button.dedup-play-button {
   display: flex;
   gap: 4px;
   min-width: 0;
-}
-
-.dedup-copy > .dedup-copy-file-row {
-  align-items: flex-start;
 }
 
 .dedup-copy-name {
@@ -5204,95 +5266,71 @@ button.dedup-play-button {
   white-space: nowrap;
 }
 
-.dedup-role {
-  align-items: center;
-  border-radius: 4px;
-  display: flex;
-  flex: 0 0 auto;
-  font-size: 10px;
-  font-weight: 700;
-  gap: 3px;
-  letter-spacing: 0.03em;
-  padding: 3px 7px;
-  text-transform: uppercase;
-}
-
-.dedup-role-keep {
-  background: var(--accent-soft-bg);
-  color: var(--accent);
-}
-
-.dedup-role-copy {
-  background: var(--surface-subtle);
-  color: var(--text-muted);
-}
-
 .dedup-copy-path {
   color: var(--text-muted);
   cursor: text;
-  /* The folder alone: the file name is already the card's heading, and two
-     copies of one recording differ by directory. Two lines are reserved in
-     every card and the full path is in the tooltip, so a deep path cannot push
-     one column's technical lines below the other's. */
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   display: -webkit-box;
   font-size: 11px;
   line-height: 1.35;
   margin: 0;
-  min-height: 30px;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
   user-select: text;
 }
 
-/* Stacked, not wrapped into one row: each line answers a different question and
-   they stay comparable between the two copies only when they line up. */
+.dedup-copy > .dedup-copy-file-row {
+  min-height: 30px;
+}
+
 .dedup-copy-specs {
-  display: grid;
-  gap: 5px;
-  justify-items: start;
-}
-
-/* The comparison payload: whichever copy wins, it wins on this line. The six
-   facts sit in fixed tracks rather than flowing, so the bitrate of one copy is
-   directly above the bitrate of the other and the eye compares by position
-   instead of by reading. The tracks fit the widest realistic value of each
-   fact: "1,411 kbps", "192,000 Hz", "1.42 GB". */
-.dedup-spec-main {
+  background: var(--surface-muted);
+  border-radius: var(--workbench-radius);
   color: var(--text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: 12px;
+  display: grid;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  gap: 0 6px;
-  letter-spacing: 0.01em;
+  gap: 6px;
+  grid-template-columns: .8fr 1.2fr 1.25fr .9fr .95fr .9fr;
+  margin: 0;
+  padding: 7px 10px;
 }
 
-/* One compact line, the facts separated the way the track details read. */
-.dedup-spec-cell + .dedup-spec-cell::before {
-  color: var(--text-disabled);
-  content: "/";
-  margin-right: 6px;
+.dedup-copy-specs dd {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 2px 0 0;
 }
 
-/* Only the facts that disagree between the copies of this group carry full
-   contrast: the shared ones are context, not the decision. */
-.dedup-spec-cell.differs {
+.dedup-copy-specs .differs dd {
   color: var(--text-strong);
+  font-weight: 700;
+}
+
+@container dedup-copy (max-width: 455px) {
+  .dedup-copy-specs {
+    grid-template-columns: .85fr 1fr 1.15fr;
+  }
 }
 
 .dedup-spec-muted {
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }
 
-/* A block of the card in its own right, sitting under the facts with the
-   card's own 8px rhythm around it. It takes only the width of its reading, so
-   the tint marks the verdict rather than banding the whole column. */
+.dedup-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dedup-role,
 .dedup-spectral {
   align-items: center;
   border: 1px solid transparent;
@@ -5303,6 +5341,12 @@ button.dedup-play-button {
   gap: 4px;
   padding: 3px 7px;
   width: fit-content;
+}
+
+.dedup-role {
+  background: var(--accent-strong-bg);
+  border-color: var(--accent-soft-border);
+  color: var(--accent-active-text);
 }
 
 .dedup-spectral-ok {
@@ -5339,115 +5383,134 @@ button.dedup-play-button {
   padding: 4px 7px;
 }
 
-.dedup-copy-stale-note > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
 .dedup-copy-details {
-  color: var(--text-muted);
-  font-size: 11px;
-}
-
-.dedup-copy-details-title {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.dedup-copy-details ul {
-  display: grid;
-  gap: 3px;
+  color: var(--body-copy);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 3px 23px;
   line-height: 1.4;
-  margin: 3px 0 0;
+  margin: 0;
   padding-left: 14px;
 }
 
 .dedup-copy-details li::marker {
-  color: var(--text-faint);
-}
-
-/* The card's closing rule, mirroring the head's. It pins the action to one line
-   across the whole group however much evidence each copy carries, and the space
-   it leaves above reads as the evidence area rather than as a gap. */
-.dedup-copy-foot {
-  border-top: 1px solid var(--dedup-copy-rule);
-  display: grid;
-  margin-top: auto;
-  padding-top: 9px;
+  color: var(--text-muted);
 }
 
 .dedup-copy-action {
-  align-items: center;
-  background: var(--button-bg);
-  border: 1px solid var(--button-border);
-  border-radius: 6px;
   color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
+  flex: none;
   font-size: 12px;
   font-weight: 600;
-  gap: 6px;
-  height: 32px;
-  justify-content: center;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  min-width: 90px;
+  padding: 0 8px;
 }
 
-.dedup-copy-action:hover:not(:disabled) {
-  border-color: var(--danger-border-hover);
-  color: var(--danger-text);
-}
-
-/* On a marked card the button lifts out of the tinted surface instead of
-   blending into it: the card says "going", the control says "press to keep". */
-.dedup-copy-action.selected {
-  background: var(--surface);
+.dedup-copy-action:hover:not(:disabled),
+.dedup-copy-action[aria-pressed="true"] {
+  background: var(--danger-soft-bg);
   border-color: var(--danger-border-hover);
   color: var(--danger-deep-text);
 }
 
-.dedup-copy-action.selected:hover:not(:disabled) {
-  background: var(--surface);
-  border-color: var(--danger-border-hover);
-  color: var(--danger-text-hover);
-}
-
-/* No margin above: the body scrolls right up to this rule, and its own bottom
-   padding is what keeps the last group clear of it. */
 .dedup-footer {
-  align-items: end;
+  align-items: center;
   border-top: 1px solid var(--border-soft);
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 9px;
+  flex: none;
+  font-size: 13px;
+  gap: 10px;
+  margin-top: 6px;
   padding-top: 12px;
 }
 
 .dedup-footer-summary {
-  color: var(--app-text);
-  flex: 1 1 180px;
-  font-size: 13px;
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  flex: 1;
   font-variant-numeric: tabular-nums;
-  padding-bottom: 7px;
+  gap: 10px;
 }
 
 .dedup-footer-summary strong {
   color: var(--danger-deep-text);
-  font-size: 15px;
+  font-weight: 600;
 }
 
-.dedup-footer-idle {
-  color: var(--text-muted);
+.dedup-footer .dedup-control {
+  align-items: center;
+  grid-template-columns: auto minmax(130px, 1fr);
+  gap: 8px;
 }
 
-/* The copies grid needs no breakpoint: auto-fit already drops to one column
-   when two no longer fit, and forcing it earlier wasted half the width. */
-@media (max-width: 900px) {
-  .dedup-group-actions {
-    margin-left: 0;
+@media (max-width: 1130px) {
+  .dedup-section { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 840px) {
+  .dedup-title { flex-wrap: wrap; gap: 6px 8px; }
+  .dedup-totals { border: none; flex-basis: 100%; margin: 0; order: 1; padding: 0; }
+  .dedup-body { scroll-padding-top: 104px; }
+  .dedup-footer { flex-wrap: wrap; }
+  .dedup-footer-summary { flex-basis: 100%; justify-content: space-between; }
+  .dedup-footer .dedup-control { margin-left: auto; }
+}
+
+@media (max-width: 620px) {
+  .dedup-backdrop { padding: 6px; }
+  .dedup-dialog { padding: 10px; }
+  .dedup-body { margin-right: -8px; }
+  .dedup-totals { gap: 4px 12px; }
+  .dedup-run { align-items: stretch; flex-direction: column; }
+  .dedup-scan-mode button { font-size: 12px; padding-inline: 4px; }
+  .dedup-section { padding: 8px; }
+  .dedup-xlsx-link { padding: 0 9px; }
+  .dedup-xlsx-link span { display: none; }
+  .dedup-filter-row { flex-wrap: wrap; }
+  .dedup-filter-row label:not(.dedup-path) { flex: 1 1 45%; }
+  .dedup-path { flex: 1 1 50%; }
+  .dedup-list-marks { width: 100%; gap: 4px; }
+  .dedup-list-marks button { flex: 1; font-size: 12px; padding-inline: 5px; }
+  .dedup-paging { justify-content: end; width: 100%; }
+  .dedup-paging > span { margin-right: auto; }
+  .dedup-group { padding: 8px; }
+  .dedup-group-actions { margin-left: 0; }
+  .dedup-copy { padding: 9px; }
+  .dedup-footer { gap: 6px; padding-top: 8px; }
+  .dedup-footer-summary { font-size: 12px; }
+  .dedup-footer .dedup-control { display: block; flex: 1; }
+  .dedup-footer .dedup-control span { position: absolute; clip-path: inset(50%); }
+  .dedup-delete-button { font-size: 12px; padding-inline: 8px; }
+}
+
+@media (max-width: 475px) {
+  .dedup-list-marks button { white-space: normal; }
+  .dedup-list-marks svg { display: none; }
+  .dedup-scan-button { gap: 4px; padding-inline: 6px; }
+  .dedup-scan-button svg:first-child { display: none; }
+  .dedup-copy-head { gap: 6px; }
+  .dedup-copy-name {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
+  .dedup-copy-action {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 2px;
+    min-height: 44px;
+    min-width: 58px;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-height: 520px) {
+  .dedup-list-bar { position: static; }
+  .dedup-body { scroll-padding-top: 4px; }
 }
 
 /* Reference workbench: near-black surfaces, cyan controls and a fixed transport. */
@@ -5492,26 +5555,28 @@ button.dedup-play-button {
 .topbar .notice { font-size: 11px; }
 .workspace { max-width: none; height: calc(100dvh - 160px); grid-template-columns: minmax(280px, 28fr) minmax(400px, 41fr) minmax(330px, 30fr); gap: 12px; }
 .panel { border-radius: 7px; padding: 13px; }
-.panel-title { min-height: 34px; padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); margin-bottom: 12px; }
+.panel-title { flex: none; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); margin-bottom: 12px; }
 .panel-title h2 { font-size: 16px; font-weight: 600; }
-.panel-title > svg { color: var(--text-muted); }
+.panel-title > svg { color: var(--accent); }
 .stage-card { border-radius: 6px; }
 .stage-row { min-height: 36px; }
-.stage-settings-button, .stage-start-button { background: linear-gradient(110deg, var(--accent-deep-bg), var(--accent-deep-hover)); border-color: var(--accent-border); color: var(--inverse-text); min-height: 38px; border-radius: 5px; }
+.stage-start-button { background: linear-gradient(110deg, var(--accent-deep-bg), var(--accent-deep-hover)); border-color: var(--accent-border); color: var(--inverse-text); min-height: 38px; border-radius: 5px; }
 .model-search-tab { border-radius: 5px; min-height: 35px; }
 .model-search-tab.active { box-shadow: inset 0 0 12px var(--accent-soft-bg); }
 .track-list { gap: 0; container-type: inline-size; container-name: library-tracks; }
 .track-list .track-row { grid-template-columns: auto 36px minmax(0, 1fr) 42px 56px 36px repeat(4, 32px); border: 0; border-bottom: 1px solid var(--border-soft); border-radius: 0; min-height: 62px; min-width: 0; --row-inline-padding: 7px; --row-column-gap: 6px; gap: var(--row-column-gap); padding: var(--row-inline-padding); background: var(--surface); transition: none; }
-.track-list .track-row:hover { background: var(--surface-raised); border-bottom-color: var(--border); }
+.track-list .track-row:hover { background: var(--surface-muted); border-bottom-color: var(--border); }
 .track-list .track-row.has-playback { background: var(--accent-soft-bg); }
 .track-list .track-row.is-playing { background: linear-gradient(90deg, var(--accent-strong-bg), var(--accent-soft-bg)); border-bottom-color: transparent; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--accent-border); }
 .track-list .track-row:focus-within { outline: 1px solid var(--focus-ring); outline-offset: -1px; }
-.track-list .track-row > .row-index { grid-column: 1; grid-row: 1; font-size: 10px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.track-list .track-row > .row-index { --row-index-slot: 22px; grid-column: 1; grid-row: 1; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .track-list .track-row > .icon-button { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border-radius: 5px; justify-self: center; grid-row: 1; }
 .track-list .track-row > .icon-button svg { width: 16px; height: 16px; flex-shrink: 0; }
 .track-list .track-row > .track-preview-button { grid-column: 2; width: 36px; height: 36px; color: var(--accent); background: var(--accent-muted-bg); border: 1px solid var(--accent-soft-border); }
 .track-list .is-playing .track-preview-button { color: var(--accent-active-text); background: var(--accent-strong-bg); border-color: var(--accent-border); }
 .track-list .track-row > .icon-button:not(.track-preview-button) { padding: 3px; background: transparent; border-color: transparent; }
+.track-list .track-row > .track-seed-button.active,
+.track-list .track-row > .icon-button:not(.track-preview-button):hover { background: var(--accent-soft-bg); border-color: var(--accent-soft-border); }
 .track-list .track-row > .icon-button:not(.track-preview-button) svg { width: 18px; height: 18px; }
 .track-list .track-row > .track-liked-button { grid-column: 7; }
 .track-list .track-row > .track-metadata-button { grid-column: 8; }
@@ -5525,9 +5590,17 @@ button.dedup-play-button {
 .library-track-key { grid-column: 6; color: var(--preset-texture-text); background: var(--preset-texture-bg); border-radius: 4px; padding: 4px 0; }
 .library-track-duration { grid-column: 4; color: var(--text-muted); font-size: 11px; }
 .library-track-bpm, .library-track-key { font-size: 12px; }
-@container library-tracks (max-width: 640px) {
-  .track-list .track-row { grid-template-columns: auto 36px minmax(0, 1fr) repeat(4, 32px); --row-column-gap: 4px; gap: 6px var(--row-column-gap); }
-  .track-list .track-title-cell { grid-column: 3 / -1; }
+@container library-tracks (min-width: 450px) and (max-width: 640px) {
+  .track-list .track-row { --row-column-gap: 4px; gap: 2px var(--row-column-gap); }
+  .track-list .track-row > :is(.row-index, .icon-button) { grid-row: 1 / 3; }
+  .track-list .track-title-cell { display: contents; }
+  .track-list .track-title-cell strong { grid-column: 3 / 7; grid-row: 1; }
+  .library-track-meta { grid-column: 3; grid-row: 2; }
+  .library-track-duration, .library-track-bpm, .library-track-key { grid-row: 2; }
+}
+@container library-tracks (width < 450px) {
+  .track-list .track-row { grid-template-columns: auto 36px minmax(0, 1fr) repeat(4, 32px); --row-column-gap: 4px; gap: 2px var(--row-column-gap); }
+  .track-list .track-title-cell { grid-column: 3 / -2; }
   .track-list .track-row > .icon-button:not(.track-preview-button) { grid-row: 2; }
   .track-list .track-row > .track-liked-button { grid-column: 4; }
   .track-list .track-row > .track-metadata-button { grid-column: 5; }
@@ -5535,7 +5608,7 @@ button.dedup-play-button {
   .track-list .track-row > .track-playlist-toggle-button { grid-column: 7; }
   .library-track-bpm { grid-column: 1 / 3; grid-row: 2; }
   .library-track-key { grid-column: 3; grid-row: 2; width: 36px; max-width: 100%; justify-self: start; }
-  .library-track-duration { display: none; }
+  .library-track-duration { grid-column: -2; justify-self: end; }
 }
 .text-preset-label { padding: 5px 11px; min-height: 29px; }
 .text-preset-axis-labels { gap: 6px; }
@@ -5554,22 +5627,28 @@ button.dedup-play-button {
 .player-track-info { display: flex; flex-direction: column; gap: 6px; width: clamp(320px, 17vw, 400px); min-width: 0; }
 .player-track-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .player-track-info span { color: var(--text-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.player-play { display: grid; place-items: center; width: 49px; height: 49px; min-width: 49px; border-radius: 50%; color: var(--accent-active-text); border: 1px solid var(--accent); background: var(--accent-deep-bg); box-shadow: 0 0 15px var(--accent-soft-bg); }
+.player-detail { display: flex; align-items: center; gap: 8px; }
+.player-track-info .player-state { flex: none; font-weight: 600; color: var(--text); }
+.player-detail:has(.player-state:empty) { display: none; }
+.player-state:is([data-state="loading"], [data-state="buffering"], [data-state="playing"]) { color: var(--accent); }
+.player-state[data-state="error"] { color: var(--danger-text); }
+.player-track-info strong:focus-visible { outline: 1px solid var(--focus-ring); }
+@media (prefers-reduced-motion: no-preference) {
+  .player-play[aria-busy="true"] svg, button.icon-button[aria-busy="true"] .lucide-loader-circle { animation: spin 1s linear infinite; }
+}
+.player-play { display: grid; place-items: center; width: 49px; height: 49px; min-width: 49px; border-radius: 50%; color: var(--inverse-text); border: 1px solid var(--accent); background: var(--accent-deep-bg); box-shadow: 0 0 15px var(--accent-soft-bg); }
+.player-play:hover:not(:disabled) { background: var(--accent-deep-hover); color: var(--inverse-text); }
 .player-timeline { flex: 1; display: flex; gap: 18px; align-items: center; min-width: 100px; }
 .player-timeline input { width: 100%; accent-color: var(--accent); }
 .player-timeline span { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Bare heart, like the library rows: the frame would compete with the BPM/KEY boxes. */
 .player-dock > button.icon-button.track-liked-button { width: 40px; min-height: 40px; background: transparent; border-color: transparent; }
-/* Skip buttons: bare like repeat, huddled with the play button as one transport group. */
-.player-dock > button.icon-button.player-skip-button { width: 40px; min-height: 40px; margin-right: -12px; color: var(--text-muted); background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.player-skip-button { width: 40px; min-height: 40px; color: var(--text-muted); background: transparent; border-color: transparent; }
 .player-dock > button.icon-button.player-skip-button:hover:not(:disabled) { color: var(--text); border-color: transparent; }
-/* "Next" sits right of play, so it huddles from the other side. */
-.player-dock > .player-play + button.icon-button.player-skip-button { margin-right: 0; margin-left: -12px; }
 /* Same bare tag button as the library rows, sized like its dock neighbours. */
 .player-dock > button.icon-button.track-metadata-button,
-.player-dock > button.icon-button.track-seed-button { width: 40px; min-height: 40px; margin-left: -16px; background: transparent; border-color: transparent; }
-/* Sits tight against the heart: the dock gap would read as a separate group. */
-.player-dock > button.icon-button.player-repeat-button { width: 40px; min-height: 40px; margin-right: -16px; color: var(--text-muted); background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.track-seed-button { width: 40px; min-height: 40px; background: transparent; border-color: transparent; }
+.player-dock > button.icon-button.player-repeat-button { width: 40px; min-height: 40px; color: var(--text-muted); background: transparent; border-color: transparent; }
 .player-dock > button.icon-button.player-repeat-button:hover { color: var(--text); border-color: transparent; }
 .player-dock > button.icon-button.player-repeat-button.active { color: var(--accent); }
 .player-bpm, .player-key { display: flex; flex-direction: column; justify-content: center; gap: 2px; height: 40px; min-width: 62px; text-align: center; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; }
@@ -5577,6 +5656,13 @@ button.dedup-play-button {
 .player-key strong { color: var(--preset-texture-text); }
 .player-volume { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
 .player-volume input { width: 95px; accent-color: var(--accent); }
+/* Group the transport and actions only where the desktop gap leaves room. */
+@media (min-width: 1051px) {
+  .player-dock > .player-skip-button { margin-right: -12px; }
+  .player-dock > .player-play + .player-skip-button { margin-right: 0; margin-left: -12px; }
+  .player-dock > .track-metadata-button, .player-dock > .track-seed-button { margin-left: -16px; }
+  .player-dock > .player-repeat-button { margin-right: -16px; }
+}
 @media (max-width: 1450px) {
   .topbar { gap: 14px; }
   .topbar h1 { font-size: 20px; }
@@ -5585,6 +5671,10 @@ button.dedup-play-button {
   .workspace { grid-template-columns: minmax(270px, 28fr) minmax(360px, 41fr) minmax(310px, 31fr); }
   .player-track-info { width: 300px; }
 }
+@media (min-width: 1181px) and (max-width: 1300px) {
+  .player-track-info { width: 220px; }
+  .player-dock { gap: 16px; }
+}
 /* The transport and tag buttons would squeeze the seek bar to nothing here;
    BPM and key stay visible in the library rows. */
 @media (max-width: 1180px) {
@@ -5592,21 +5682,79 @@ button.dedup-play-button {
   .player-track-info { width: 220px; }
 }
 @media (max-width: 1050px) {
-  .topbar { height: auto; min-height: 64px; flex-wrap: wrap; padding: 10px 0; }
+  .app-shell:has(> .player-dock) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(240px, 1fr) auto;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .topbar { height: auto; min-height: 64px; min-width: 0; max-width: 100%; flex-wrap: wrap; padding: 10px 0; }
   .workbench-nav { order: 3; width: 100%; height: 34px; }
-  .workspace, .workspace:is(.setup-collapsed, .library-collapsed, .search-collapsed) { height: auto; grid-template-columns: minmax(0, 1fr); }
-  .panel { max-height: 700px; min-height: 160px; }
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    overflow: auto;
+  }
+  .panel { flex: none; max-height: min(700px, 100%); min-height: 160px; }
   .panel.collapsed { min-height: 48px; }
   .panel-rail-label { writing-mode: horizontal-tb; transform: none; }
-  .player-dock { position: sticky; bottom: 8px; z-index: 20; gap: 10px; }
+  .player-dock { gap: 6px; min-width: 0; }
   .player-bpm, .player-key, .player-volume { display: none; }
-  .player-track-info { width: 220px; }
+  .player-track-info { width: clamp(126px, 20vw, 220px); }
+}
+@media (max-width: 800px) {
+  .player-artwork { display: none; }
+}
+@media (max-width: 720px) {
+  .player-dock {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    height: auto;
+    padding: 8px;
+    gap: 4px 0;
+    justify-items: center;
+  }
+  .player-track-info, .player-timeline { grid-column: 1 / -1; width: 100%; gap: 8px; }
+  .player-track-info { flex-direction: row; align-items: center; justify-content: space-between; }
+  .player-detail { flex: none; }
+  .player-file { display: none; }
+  .player-timeline { grid-row: 3; }
+  .player-dock > button.icon-button:is(.player-skip-button, .player-repeat-button, .track-liked-button, .track-metadata-button, .track-seed-button) {
+    width: min(100%, 42px);
+    min-height: 38px;
+  }
+  .player-play { width: min(100%, 44px); height: 42px; min-width: 0; padding: 0; }
 }
 @media (max-width: 600px) {
   .topbar-actions { flex-wrap: wrap; }
-  .player-artwork { display: none; }
-  .player-track-info { width: 100px; }
-  .player-timeline { flex-direction: column; gap: 2px; }
+  .topbar { align-items: stretch; gap: 8px; }
+  .workbench-nav { justify-content: space-between; }
+  .workbench-nav button { font-size: 11px; padding-inline: 4px; letter-spacing: 0; }
+  .library-range-status { font-size: 11px; }
+}
+
+/* On short screens the workspace scrolls between the header and the entire dock. */
+@media (max-width: 1050px) and (max-height: 575px) {
+  .app-shell:has(> .player-dock) { grid-template-rows: max-content minmax(0, 1fr) auto; }
+  .topbar { flex-direction: row; gap: 4px 8px; padding-block: 4px; }
+  .topbar-actions { flex-wrap: nowrap; }
+  .panel { max-height: max(240px, 100%); }
+  .player-dock { margin-top: 4px; }
+}
+@media (min-width: 460px) and (max-width: 720px) and (max-height: 480px) {
+  .topbar-actions { width: auto; }
+  .topbar h1 { font-size: 16px; gap: 6px; }
+  .player-dock { grid-template-columns: minmax(0, 1fr) repeat(7, 42px); padding-block: 4px; }
+  .player-track-info { grid-column: 1; flex-direction: column; align-items: start; gap: 2px; }
+  .player-track-info strong { max-width: 100%; }
+  .player-detail { max-width: 100%; }
+  .player-detail .player-state { flex-shrink: 1; }
+  .player-timeline { grid-row: 2; }
+  .player-timeline input { min-height: 26px; }
 }
 
 .workbench-nav button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
@@ -5683,18 +5831,18 @@ button.dedup-play-button {
   box-shadow: none;
 }
 .search-tabs button:hover:not(:disabled) { border-color: var(--accent-border); color: var(--accent); }
-@container search-workflow (max-width: 300px) {
+@container search-workflow (max-width: 340px) {
   .search-tabs button {
     font-size: var(--font-size-compact-selector);
     padding-inline: 2px;
   }
 
-  .similarity-search-controls :is(select, button) {
-    font-size: var(--font-size-compact-selector);
+  .search-workflow-section .similarity-search-controls {
+    grid-template-columns: minmax(0, 1fr) 76px;
   }
 
-  .similarity-search-controls :is(select, input) {
-    padding-inline: 6px;
+  .similarity-search-controls .embedding-random-track-button {
+    grid-column: 1 / -1;
   }
 }
 .search-tab-panel { gap: 12px; }
@@ -5714,6 +5862,9 @@ button.dedup-play-button {
   border: 1px solid var(--accent-border);
   border-radius: var(--workbench-radius);
   color: var(--inverse-text);
+}
+:root[data-theme="dark"] .workspace :is(.stage-start-button, .embedding-search-button, .text-search-button) {
+  color: var(--app-bg);
 }
 .text-preset-menu {
   border-color: var(--accent-soft-border);
@@ -5771,7 +5922,6 @@ button.dedup-play-button {
     position: fixed;
     inset: 70px 12px auto;
     width: auto;
-    min-width: 0;
     max-height: calc(100dvh - 170px);
     z-index: 40;
   }
@@ -5792,7 +5942,8 @@ button.dedup-play-button {
   border-radius: var(--workbench-radius);
 }
 .track-panel .search-input:focus-within {
-  border-color: var(--accent-border);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .track-panel .search-input > svg {
   flex: 0 0 auto;
@@ -5814,7 +5965,7 @@ button.dedup-play-button {
 }
 .track-panel .search-input input::placeholder { color: var(--text-muted); opacity: 1; }
 .track-panel .library-search-mode-toggle { height: 28px; border: 0; border-radius: 4px; gap: 2px; }
-.track-panel .library-search-mode-toggle button { border: 0; border-radius: 4px; padding: 0 7px; font-size: 10px; }
+.track-panel .library-search-mode-toggle button { border: 0; border-radius: 4px; padding: 0 7px; font-size: 11px; }
 .track-panel .library-search-mode-toggle button.active { background: var(--accent-soft-bg); color: var(--accent); }
 .track-panel .search-input:has(input:disabled) { opacity: .65; }
 @media (max-width: 600px) {
@@ -5840,47 +5991,43 @@ button.dedup-play-button {
     max-height: 65dvh;
     overflow: auto;
   }
-  .results-list .result-row,
-  .results-list .result-row.has-row-index,
-  .results-list .result-row.has-feedback,
-  .results-list .result-row.has-row-index.has-feedback {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    --row-column-gap: 4px;
-    gap: 8px var(--row-column-gap);
-    padding: 10px var(--row-inline-padding);
-  }
-  .results-list .result-row > .row-index {
-    grid-row: 1;
-    grid-column: 1;
-    align-self: start;
-    font-size: 11px;
-  }
-  .results-list .result-row > .track-title-cell {
-    grid-row: 1;
-    grid-column: 2 / -1;
-  }
   .results-list .result-row .track-title-cell strong {
     white-space: normal;
     overflow-wrap: anywhere;
     font-size: 13px;
     line-height: 1.4;
   }
-  .results-list .result-row > .icon-button {
-    grid-row: 2;
-    grid-column: auto;
-    width: 36px;
-    height: 36px;
-    justify-self: center;
-  }
-  .results-list .result-row.has-feedback > .result-feedback-button.intent-relevant { grid-row: 3; grid-column: 5; }
-  .results-list .result-row.has-feedback > .result-feedback-button.intent-irrelevant { grid-row: 3; grid-column: 6; }
-  .results-list .result-row > .similarity-score { display: block; grid-row: 3; grid-column: 1 / 3; text-align: left; }
   .playlist-list .playlist-row { grid-template-columns: auto 34px minmax(0, 1fr) 34px 34px; --row-column-gap: 4px; gap: var(--row-column-gap); }
   .playlist-row .track-title-cell strong { white-space: normal; overflow-wrap: anywhere; }
 }
 
-@media (max-width: 720px) {
-  .library-pagination-controls { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+/* Keep the title and the numeric score when the meter no longer fits. */
+@container results (max-width: 460px) {
+  .results-list .result-row.has-row-index {
+    grid-template-columns: 34px max-content minmax(0, 1fr) repeat(4, 34px);
+    gap: 5px;
+  }
+  .result-row > .row-index { grid-area: 1 / 1; color: var(--text-muted); }
+  .result-row > .track-title-cell { display: contents; }
+  .result-row .track-title-cell strong { grid-area: 1 / 2 / 2 / -1; }
+  .result-row .result-reason-chip { grid-area: 2 / 3; align-self: center; justify-self: start; }
+  .result-row > .result-preview-button { grid-area: 2 / 1; }
+  .result-row > .similarity-score { grid-area: 2 / 2; text-align: left; font-size: 13px; font-weight: 600; }
+  .result-row > .track-liked-button { grid-area: 2 / -5; }
+  .result-row > .result-metadata-button { grid-area: 2 / -4; }
+  .result-row > .result-seed-button { grid-area: 2 / -3; }
+  .result-row > .result-playlist-toggle-button { grid-area: 2 / -2; }
+  .result-row .similarity-contrast { justify-content: flex-start; gap: 3px; }
+  .results-list .result-row.has-feedback > .result-feedback-button { grid-row: 3; }
+}
+@container results (max-width: 346px) {
+  .results-list .result-row.has-row-index {
+    grid-template-columns: 34px minmax(0, 1fr) repeat(4, 32px);
+    gap: 4px;
+  }
+  .result-row > .icon-button:not(.result-preview-button) { width: 32px; min-height: 32px; }
+  .result-row > .track-title-cell { display: flex; grid-area: 1 / 2 / 2 / -1; }
+  .result-row .result-reason-chip { align-self: flex-start; }
 }
 
 .embedding-layer-select { display: grid; gap: 4px; min-width: 0; max-width: 100%; margin-bottom: 8px; }
@@ -6408,7 +6555,7 @@ th.cluster-map-number { text-align: right; }
   padding-inline: 8px;
 }
 
-/* Reserved even while empty, so choosing «слот» does not move the buttons. */
+/* Reserved even while empty, so choosing "slot" does not move the buttons. */
 .djset-reference-slot {
   flex: 0 0 56px;
 }

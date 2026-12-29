@@ -10,23 +10,24 @@ from types import ModuleType
 
 
 FFMPEG_SHARED_DIR_ENV_VAR = "DJTS_FFMPEG"
-REQUIRED_FFMPEG_VERSION = "8.1.3"
+# Libraries keep one ABI within a major release, so any 9.x build fits.
+REQUIRED_FFMPEG_MAJOR = "9"
 # Dependency order for pinning the shared Windows DLLs before any consumer imports.
 REQUIRED_FFMPEG_LIBRARIES = {
-    "avutil": 60,
-    "swresample": 6,
-    "swscale": 9,
-    "avcodec": 62,
-    "avformat": 62,
-    "avfilter": 11,
+    "avutil": 61,
+    "swresample": 7,
+    "swscale": 10,
+    "avcodec": 63,
+    "avformat": 63,
+    "avfilter": 12,
 }
 # Pin the bundled device library too when present, without requiring it for
 # runtimes that provide only the six libraries used by file decoding.
 _WINDOWS_FFMPEG_PRELOAD_LIBRARIES = {
     **REQUIRED_FFMPEG_LIBRARIES,
-    "avdevice": 62,
+    "avdevice": 63,
 }
-REQUIRED_PYAV_VERSION = "19.0.2"
+REQUIRED_PYAV_VERSION = "19.1.0"
 _PROJECT_FFMPEG_DIRECTORY = Path(__file__).resolve().parents[3] / "libs" / "ffmpeg" / "bin"
 _DLL_DIRECTORY_HANDLES: dict[Path, object] = {}
 _DLL_LIBRARY_HANDLES: dict[Path, tuple[ctypes.CDLL, ...]] = {}
@@ -94,7 +95,7 @@ def inspect_audio_runtime() -> AudioRuntimeInfo:
     expected_avcodec = REQUIRED_FFMPEG_LIBRARIES["avcodec"]
     if not avcodec_version or avcodec_version[0] != expected_avcodec:
         raise RuntimeError(
-            f"PyAV must use FFmpeg {REQUIRED_FFMPEG_VERSION} (libavcodec "
+            f"PyAV must use FFmpeg {REQUIRED_FFMPEG_MAJOR} (libavcodec "
             f"{expected_avcodec}), but reported {avcodec_version or 'unknown'}"
         )
 
@@ -173,7 +174,7 @@ def _validated_candidate(directory: Path, source: str, rejected: list[str]) -> P
     except RuntimeError as error:
         rejected.append(f"{source}={directory} {error}")
         return None
-    if version != REQUIRED_FFMPEG_VERSION:
+    if version.split(".")[0] != REQUIRED_FFMPEG_MAJOR:
         rejected.append(f"{source}={directory} version {version}")
         return None
     return directory
@@ -185,7 +186,7 @@ def _missing_runtime_message(rejected: list[str]) -> str:
     )
     detail = f" Rejected candidates: {'; '.join(rejected)}." if rejected else ""
     return (
-        f"FFmpeg {REQUIRED_FFMPEG_VERSION} shared libraries are required "
+        f"FFmpeg {REQUIRED_FFMPEG_MAJOR} shared libraries are required "
         f"({required}). They ship in libs/ffmpeg/bin; restore them from the "
         f"repository, set {FFMPEG_SHARED_DIR_ENV_VAR} to another build's library "
         f"directory, or put that directory on PATH. "

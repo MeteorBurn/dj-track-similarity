@@ -13,72 +13,72 @@ const presetCopy: Record<string, { name: string; short: string; summary: string;
   hypnotic_loop: {
     name: "Hypnotic Loop",
     short: "Loop",
-    summary: "Темп почти стоит, растёт плотность деталей; в конце сет отпускает.",
-    stages: { start: "старт", texture: "фактура", peak: "пик", outro: "выход" },
+    summary: "The tempo barely moves while the detail gets denser; the set lets go at the end.",
+    stages: { start: "start", texture: "texture", peak: "peak", outro: "outro" },
   },
   textural_blend: {
     name: "Textural Blend",
     short: "Blend",
-    summary: "Один темп и одна атмосфера, меняется только грув: прямая бочка переходит в ломаный ритм. Грув ведут классификаторы.",
-    stages: { straight: "прямой", broken: "ломаный" },
+    summary: "One tempo and one atmosphere, only the groove changes: a straight kick turns into a broken rhythm. Classifiers drive the groove.",
+    stages: { straight: "straight", broken: "broken" },
   },
   melancholic_plateau: {
     name: "Melancholic Plateau",
     short: "Plateau",
-    summary: "Ровное плато без пиков: интенсивность дышит в одной полосе, темп стоит. Настроение задаёт ориентир.",
-    stages: { start: "старт", deepening: "погружение", dip: "провал", drive: "ход", resolution: "развязка" },
+    summary: "A level plateau without peaks: intensity breathes within one band and the tempo holds. The guide sets the mood.",
+    stages: { start: "start", deepening: "deepening", dip: "dip", drive: "drive", resolution: "resolution" },
   },
   progressive_acceleration: {
     name: "Progressive Acceleration",
     short: "Accel",
-    summary: "Прямой подъём темпа и плотности от первого трека к последнему, без спадов.",
-    stages: { groove: "грув", build: "нагнетание", tension: "напряжение", peak: "пик" },
+    summary: "A straight climb in tempo and density from the first track to the last, with no dips.",
+    stages: { groove: "groove", build: "build", tension: "tension", peak: "peak" },
   },
   arch: {
     name: "The Arch",
     short: "Arch",
-    summary: "Разогрев, подъём к пику в середине и долгий спад к тихому финалу.",
-    stages: { calm: "начало", development: "развитие", climax: "пик", decline: "спад", closing: "финал" },
+    summary: "A warm-up, a climb to a peak in the middle and a long decline to a quiet ending.",
+    stages: { calm: "opening", development: "development", climax: "peak", decline: "decline", closing: "finale" },
   },
   twin_summits: {
     name: "Twin Summits",
     short: "Summits",
-    summary: "Два пика и намеренная долина между ними: после неё второй пик звучит выше.",
-    stages: { opening: "начало", summit_1: "пик I", valley: "долина", summit_2: "пик II", release: "отпускание" },
+    summary: "Two peaks with a deliberate valley between them that makes the second peak sound higher.",
+    stages: { opening: "opening", summit_1: "peak I", valley: "valley", summit_2: "peak II", release: "release" },
   },
   staircase: {
     name: "The Staircase",
     short: "Stairs",
-    summary: "Террасы: уровень держится несколько треков, потом один переход поднимает весь сет.",
-    stages: { terrace_1: "терраса I", terrace_2: "терраса II", terrace_3: "терраса III", terrace_4: "терраса IV" },
+    summary: "Terraces: the level holds for a few tracks, then one transition lifts the whole set.",
+    stages: { terrace_1: "terrace I", terrace_2: "terrace II", terrace_3: "terrace III", terrace_4: "terrace IV" },
   },
   harmonic_spiral: {
     name: "Harmonic Spiral",
     short: "Spiral",
-    summary: "Темп стоит, движется тональность: шаги по кругу Camelot со сменой лада. Стартовый ключ задаёт трек в слоте 1, иначе зерно.",
-    stages: { anchor: "якорь", step: "шаг", flip: "лад", wide: "шире", back: "возврат" },
+    summary: "The tempo holds and the key moves: steps around the Camelot wheel with changes of mode. The track in slot 1 sets the starting key, otherwise the random seed does.",
+    stages: { anchor: "anchor", step: "step", flip: "mode", wide: "wide", back: "return" },
   },
   long_descent: {
     name: "The Long Descent",
     short: "Descent",
-    summary: "Старт с пика и постепенное снятие слоёв до тихого финала.",
-    stages: { inherit: "пик", strip_1: "снятие I", strip_2: "снятие II", strip_3: "снятие III", finish: "финал" },
+    summary: "Starts at the peak and gradually strips layers away to a quiet ending.",
+    stages: { inherit: "peak", strip_1: "strip I", strip_2: "strip II", strip_3: "strip III", finish: "finale" },
   },
   genre_drift: {
     name: "Genre Drift",
     short: "Drift",
-    summary: "Плотность растёт понемногу, меняется жанр: от minimal/deep-tech к ломаному ритму, без резкой смены. Жанр ведут классификаторы.",
-    stages: { home: "дом", neighbour: "рядом", crossover: "стык", territory: "слом", arrival: "финал" },
+    summary: "Density grows little by little and the genre changes, from minimal/deep-tech to broken rhythm, with no abrupt switch. Classifiers drive the genre.",
+    stages: { home: "home", neighbour: "nearby", crossover: "crossover", territory: "break", arrival: "finale" },
   },
 };
 
 const funnelLabels: Record<DjSetFunnelKey, string> = {
-  library: "библиотека",
-  sonara: "с SONARA",
-  bpm_band: "коридор BPM",
-  tempo: "надёжный темп",
-  pool: "порода",
-  direction: "смещение",
+  library: "library",
+  sonara: "with SONARA",
+  bpm_band: "BPM band",
+  tempo: "reliable tempo",
+  pool: "character",
+  direction: "shift",
 };
 
 function readable(key: string) {
@@ -103,8 +103,8 @@ type DjSetStageRules = Pick<DjSetStage, "key_step" | "key_flip" | "classifiers">
 export function djSetStageRules({ key_step, key_flip, classifiers }: DjSetStageRules) {
   const rules: string[] = [];
   if (key_step !== null) {
-    const key = key_step === 0 ? "ключ старта" : `ключ ${key_step > 0 ? "+" : "−"}${Math.abs(key_step)} по Camelot`;
-    rules.push(key_flip ? `${key}, другой лад` : key);
+    const key = key_step === 0 ? "starting key" : `key ${key_step > 0 ? "+" : "−"}${Math.abs(key_step)} on Camelot`;
+    rules.push(key_flip ? `${key}, other mode` : key);
   }
   for (const { classifier_key, low, high } of classifiers) {
     rules.push(`${classifier_key.replaceAll("_", "-")} ${low}–${high}`);
@@ -187,11 +187,11 @@ export function djSetSlotPlan(tracks: number, stages: DjSetStage[]): DjSetSlotPl
 export function djSetSlotReason(slot: DjSetSlot, preset: string, stages: DjSetStage[]) {
   const walksKey = stages.find((stage) => stage.key === slot.stage)?.key_step != null;
   return [
-    `${djSetStageLabel(preset, slot.stage)}${slot.drop_entry ? " (сброс)" : ""}`,
+    `${djSetStageLabel(preset, slot.stage)}${slot.drop_entry ? " (drop)" : ""}`,
     `${slot.score_breakdown.bpm.toFixed(1)} BPM`,
     ...(walksKey && slot.track.sonara_key_camelot ? [slot.track.sonara_key_camelot] : []),
-    ...(slot.pinned ? ["закреплён"] : []),
-    ...(slot.out_of_tolerance ? ["темп вне допуска"] : []),
+    ...(slot.pinned ? ["pinned"] : []),
+    ...(slot.out_of_tolerance ? ["tempo out of tolerance"] : []),
   ].join(" · ");
 }
 
@@ -199,10 +199,10 @@ export function djSetSlotReason(slot: DjSetSlot, preset: string, stages: DjSetSt
 export function djSetAuditText(response: DjSetBuildResponse) {
   return [
     djSetPresetName(response.preset),
-    `переходов ${response.audit.transitions}`,
-    `вне допуска ${response.audit.out_of_tolerance}`,
-    ...(response.audit.worst_slot === null ? [] : [`труднее всего вход в слот ${response.audit.worst_slot}`]),
-    `зерно ${response.seed}`,
-    `${response.elapsed_seconds.toFixed(1)} с`,
+    `transitions ${response.audit.transitions}`,
+    `out of tolerance ${response.audit.out_of_tolerance}`,
+    ...(response.audit.worst_slot === null ? [] : [`hardest entry: slot ${response.audit.worst_slot}`]),
+    `random seed ${response.seed}`,
+    `${response.elapsed_seconds.toFixed(1)} s`,
   ].join(" · ");
 }

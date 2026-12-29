@@ -33,12 +33,9 @@ GROUP_WEIGHTS = {
     "rhythm": {
         "onset_density_per_second": 1.4,
         "zero_crossing_rate": 0.9,
-        "danceability_score": 0.9,
         "chord_changes_per_second": 0.4,
     },
     "dynamics": {
-        "energy_score": 1.2,
-        "energy_level": 0.7,
         "rms_mean": 1.0,
         "rms_max": 0.7,
         "integrated_loudness_lufs": 0.9,
@@ -63,15 +60,10 @@ DEFAULT_MIXER_WEIGHTS = {
     "tempo": 0.35,
 }
 MODIFIER_FIELDS = {
-    "energy": "energy_score",
-    "valence": "valence_score",
-    "acousticness": "acousticness_score",
     "brightness": "spectral_centroid_hz",
     "rhythm_density": "onset_density_per_second",
     "dynamic_range": "dynamic_range_db",
     "loudness": "integrated_loudness_lufs",
-    "vocalness": "vocal_probability",
-    "aggression": "aggression_score",
 }
 # The Harmonic knob reflects harmonic color (chroma, dissonance, chord movement).
 # Tonal-text agreement is a lighter nudge so a matching key helps without dominating the group.
@@ -185,7 +177,7 @@ def score_candidate(
     breakdown: dict[str, float] = {}
 
     # A field driven by an active modifier is scored directionally by that modifier. Exclude it from
-    # group similarity so the two do not fight (e.g. the Energy modifier pushing away from the seed
+    # group similarity so the two do not fight (e.g. the Loudness modifier pushing away from the seed
     # while the Dynamics group pulls toward it), which otherwise cancels the knob out.
     modifier_fields = {
         MODIFIER_FIELDS[name] for name, direction in modifiers.items() if direction != 0
@@ -213,25 +205,19 @@ def score_candidate(
     for modifier_name, direction in modifiers.items():
         if direction == 0:
             continue
-        scored_modifier = score_modifier(
+        modifier_score = score_modifier(
             item,
             modifier_name,
             direction,
             ranges,
             feature_centroid,
         )
-        if scored_modifier is None:
+        if modifier_score is None:
             continue
-        modifier_score, confidence = scored_modifier
         modifier_weight = abs(direction) * MODIFIER_GAIN
         weighted_score += modifier_score * modifier_weight
         total_weight += modifier_weight
         breakdown[f"modifier_{modifier_name}"] = round(modifier_score, 6)
-        if confidence is not None:
-            breakdown[f"modifier_{modifier_name}_confidence"] = round(
-                confidence,
-                6,
-            )
 
     if total_weight <= 0:
         return None
@@ -306,7 +292,7 @@ def score_modifier(
     direction: float,
     ranges: dict[tuple[str, int | None], tuple[float, float]],
     feature_centroid: dict[tuple[str, int | None], float],
-) -> tuple[float, float | None] | None:
+) -> float | None:
     field = MODIFIER_FIELDS[modifier_name]
     key = (field, None)
     if key not in ranges or key not in feature_centroid:
@@ -319,17 +305,7 @@ def score_modifier(
         return None
     signed_delta = value - feature_centroid[key]
     desired_delta = signed_delta if direction > 0 else -signed_delta
-    score = max(0.0, min(1.0, 0.5 + desired_delta / 2.0))
-    if modifier_name != "aggression":
-        return score, None
-    confidence = feature_value(item.features, "aggression_confidence", None)
-    if confidence is None:
-        return None
-    bounded_confidence = max(0.0, min(1.0, confidence))
-    # Aggression confidence measures evidence support, not rank certainty. It
-    # therefore shrinks only the directional deviation from neutral rather than
-    # treating an uncertain value as a low aggression score.
-    return 0.5 + bounded_confidence * (score - 0.5), bounded_confidence
+    return max(0.0, min(1.0, 0.5 + desired_delta / 2.0))
 
 
 def clean_mixer_weights(mixer_weights: dict[str, float] | None) -> dict[str, float]:

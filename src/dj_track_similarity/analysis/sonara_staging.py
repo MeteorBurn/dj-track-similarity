@@ -22,7 +22,6 @@ from .sonara_runtime import (
     DEFAULT_SONARA_BPM_MIN,
     SONARA_ANALYSIS_MODE,
     SONARA_SAMPLE_RATE,
-    SONARA_VOCALNESS_MODEL_SELECTOR,
     sonara_requested_features,
 )
 from .staging import (
@@ -338,7 +337,6 @@ def analyze_staged_sonara_group(
         bpm_min=bpm_min,
         bpm_max=bpm_max,
         features=list(sonara_requested_features()),
-        vocalness_model=SONARA_VOCALNESS_MODEL_SELECTOR,
     )
     if len(raw_results) != len(staged):
         raise RuntimeError("SONARA staged worker result count mismatch")

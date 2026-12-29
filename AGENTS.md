@@ -52,9 +52,9 @@ the blocker.
   The environment guide owns installation via `.\install.ps1`, the locked
   SONARA/CUDA sources and inspection without environment changes. Audio uses
   shared FFmpeg libraries only, never `ffmpeg.exe` or `ffprobe.exe`.
-- SONARA source: the fork checkout at `H:\sonara` (`MeteorBurn/sonara`, a fork
+- SONARA source: the fork checkout at `S:\sonara` (`MeteorBurn/sonara`, a fork
   of `kkollsga/sonara`). Read it for descriptor definitions on the branch
-  checked out there (`git -C H:\sonara branch --show-current`), not `main`.
+  checked out there (`git -C S:\sonara branch --show-current`), not `main`.
   The wheel in `libs/wheels/` is what runs, and the checkout may differ from
   it or hold others' uncommitted edits.
 - Follow `.gitattributes`: source text uses LF, `.cmd`/`.bat` use CRLF;
@@ -88,7 +88,11 @@ the blocker.
   set only as rows of the shared result list (`results-list`), in the order
   the builder returned, and tracks join the current set only through the
   existing "+" controls: do not add replace/save buttons, reordering or other
-  set management to it without a new request.
+  set management to it without a new request. The SET view is separate: self-contained pages
+  in `frontend/public/set/` that the SET button opens in a frame. They read
+  every track from the selected library through `/api/set/*` (SONARA only,
+  nothing written, no copies of library data in the repository) and hand tracks
+  over to the current set; keep its interface in those pages, not in the app.
 - SONARA and ML never share a run. Preserve SONARA's atomic four-output writes
   and BPM lock, and ML's current-SONARA prerequisite; the model-layer guide owns
   run, readiness and REFERENCE-map contracts.
@@ -121,13 +125,17 @@ the blocker.
   version suffix, and upstream identities (checkpoint hashes, model revisions,
   external format versions) are not ours to number. TEST POLICY governs what
   the suite is allowed to pin.
-- `dev` is the primary working branch until the user decides otherwise.
-  For Git delivery authorized under the global rules, use `dev`: fetch before
-  committing, compare ancestry with `origin/dev`, and account for parallel
-  worktrees. New branches start from `origin/dev`.
+- `rework-stage1` is the working branch while the SONARA rework runs; `dev`
+  receives it only as merges, on the user's word: never commit to `dev`
+  directly. The tag `dev-pre-rework` keeps the pre-rework state as a fallback.
+  For Git delivery authorized under the
+  global rules, fetch before committing, compare ancestry with
+  `origin/rework-stage1`, and account for parallel worktrees.
   Update `main` only on a separate explicit user request, using fast-forward
-  after ancestry and worktree checks. Keep `dev` as the working branch.
+  after ancestry and worktree checks.
 - Do not stage local databases, audio, logs, reports, model artifacts or generated output.
+  SONARA wheels never enter Git: no `git add -f` on `libs/wheels/`, and check
+  unpushed commits for them before a push.
 - Use executable source and tests to establish current behavior. They do not
   override the user's requested behavior or these safety constraints. Treat
   discrepancies as findings to resolve within the task.
@@ -172,8 +180,8 @@ the blocker.
 - Automated model/audio/database tests use temporary SQLite/WAV fixtures and
   stubs, never real project databases, music files, or downloaded model runs.
   Manual measurements and probes read audio only from the datasets in
-  `H:\datasets` or generated signals in a temp directory. The user's tracks
-  in `H:\mik12-100-tracks`, which feed the DJTS library, serve final checks
+  `S:\datasets` or generated signals in a temp directory. The user's tracks
+  in `S:\mik12-100-tracks`, which feed the DJTS library, serve final checks
   only (read-only, located through the database). Never browse or open other
   folders, such as parts of the music drive that are not in the database.
   Agents never load models on the GPU while an owner's analysis job runs;
@@ -214,7 +222,7 @@ This project has a knowledge graph at graphify-out/ with god nodes, community st
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
 Rules:
-- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.

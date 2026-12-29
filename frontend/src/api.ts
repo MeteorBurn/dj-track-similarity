@@ -75,7 +75,6 @@ export type SheetSage2TimelineEvent = {
   time_s: number;
   rhythm: { eighth_position: number; numerator: number | null; denominator: number | null } | null;
   structure: { label: string; end_s: number } | null;
-  chord: { label: string; end_s: number } | null;
   key: { label: string; end_s: number } | null;
   melody: Array<{ start_s: number; end_s: number; pitch_midi: number; source_track: "vocal" | "instrumental" }>;
 };
@@ -136,11 +135,6 @@ export interface SonaraCore {
     predominant_chord: string | null;
     chord_changes_per_second: number | null;
     key_candidates: Record<string, unknown>[];
-    energy_score: number | null;
-    energy_level: number | null;
-    danceability_score: number | null;
-    valence_score: number | null;
-    acousticness_score: number | null;
     dissonance_score: number | null;
     spectral_centroid_hz: number | null;
     spectral_bandwidth_hz: number | null;
@@ -160,23 +154,6 @@ export interface SonaraCore {
     outro_start_seconds: number | null;
     leading_silence_seconds: number | null;
     trailing_silence_seconds: number | null;
-    energy_curve_hop_seconds: number | null;
-    energy_curve_sample_count: number | null;
-    energy_curve_min: number | null;
-    energy_curve_max: number | null;
-    energy_curve_mean: number | null;
-    energy_curve_stddev: number | null;
-    vocal_probability: number | null;
-    mood_happy_score: number | null;
-    mood_aggressive_score: number | null;
-    mood_relaxed_score: number | null;
-    mood_sad_score: number | null;
-    aggression_score: number | null;
-    aggression_confidence: number | null;
-    aggression_forcefulness: number | null;
-    aggression_harshness: number | null;
-    aggression_tension: number | null;
-    aggression_rhythm: number | null;
     rms_std: number | null;
     rms_delta_mean: number | null;
     rms_iqr: number | null;
@@ -214,6 +191,7 @@ export interface SonaraCore {
     time_signature: string | null;
     time_signature_confidence: number | null;
     native_sample_rate: number | null;
+    native_channels: number | null;
     loudness_short_term_max_db: number | null;
     sample_peak_dbfs: number | null;
     crest_factor_db: number | null;
@@ -224,6 +202,12 @@ export interface SonaraCore {
     stereo_correlation_p05: number | null;
     vector_summaries: Array<{ vector_type: string; dim: number }>;
     analyzed_at: string;
+}
+
+export interface SonaraSegment {
+    start_sec: number;
+    end_sec: number;
+    name: "intro" | "drop" | "breakdown" | "outro" | null;
 }
 
 export interface Maest {
@@ -273,12 +257,6 @@ export type SheetSage2Features = {
   dominant_meter: string | null;
   meter_change_count: number | null;
   meter_durations_s: Record<string, number>;
-  chord_segment_count: number | null;
-  chord_unique_count: number | null;
-  chord_change_count: number | null;
-  chord_change_rate_per_minute: number | null;
-  dominant_chord: string | null;
-  chord_durations_s: Record<string, number>;
   dominant_key: string | null;
   key_change_count: number | null;
   major_fraction: number | null;
@@ -296,6 +274,7 @@ export interface TrackDetail extends TrackSummary {
     file: FileTechnical;
     file_tags: FileTags | null;
     sonara_core: SonaraCore | null;
+    sonara_segments: SonaraSegment[];
     sheetsage2_features: SheetSage2Features | null;
     maest: Maest | null;
     embeddings: EmbeddingSummary[];
@@ -372,13 +351,13 @@ export type ClusterMapEvidence = {
 
 export type ClusterMapCurves = {
   duration: number | null;
-  energy: number[];
-  energy_hop: number;
   loudness: number[];
   loudness_hop: number;
   tempo_times: number[];
   tempo_values: number[];
-  segments: [number, number, number][];
+  segments: [number, number][];
+  /** Stretches of at least 12 s at least 6 LU below the track's body level, in seconds. */
+  breaks: [number, number][];
   mode_runs: [number, number, boolean][];
 };
 
@@ -447,8 +426,7 @@ export type EmbeddingRandomTrackPayload = {
 
 /** DJ SET builder, `POST /api/djset/build`. The server rejects unknown fields. */
 export type DjSetDirectionAxis =
-  | "energy" | "valence" | "acousticness" | "brightness"
-  | "rhythm_density" | "dynamic_range" | "loudness" | "aggression";
+  | "brightness" | "rhythm_density" | "dynamic_range" | "loudness";
 export type DjSetDirectionRelation = "lower" | "similar" | "higher";
 /** One stretch of the set: the targets at its first and last slot. */
 export type DjSetStage = {
@@ -560,15 +538,10 @@ export type SonaraMixerWeights = {
 };
 
 export type SonaraModifiers = {
-  energy: number;
-  valence: number;
-  acousticness: number;
   brightness: number;
   rhythm_density: number;
   dynamic_range: number;
   loudness: number;
-  vocalness: number;
-  aggression: number;
 };
 
 export type ScanStats = {
@@ -597,6 +570,8 @@ export type ScanRequest = {
   extensions: string[];
   min_duration_seconds?: number;
   max_duration_seconds?: number;
+  bit_depths?: number[];
+  sample_rates_hz?: number[];
 };
 
 export type AnalysisJobStatus = {

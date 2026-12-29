@@ -21,6 +21,7 @@ from .routes_rhythm_lab import register_rhythm_lab_routes
 from .routes_search import register_search_routes
 from .text_search_context import TextSearchRunCache
 from .routes_server import register_server_routes
+from .routes_set import register_set_routes
 from .routes_tags_export import register_tags_export_routes
 from .state import AppDatabaseState, DatabaseBusy, DatabaseNotSelected
 from ..classifier.scoring import promoted_classifiers
@@ -62,7 +63,7 @@ def open_folder_dialog() -> Path | None:
     try:
         root.attributes("-topmost", True)
         root.update()
-        selected = filedialog.askdirectory(parent=root, title="Выберите папку с музыкой", mustexist=True)
+        selected = filedialog.askdirectory(parent=root, title="Choose the music folder", mustexist=True)
     finally:
         root.destroy()
     return Path(selected) if selected else None
@@ -82,7 +83,7 @@ def open_database_file_dialog() -> Path | None:
         root.update()
         selected = filedialog.asksaveasfilename(
             parent=root,
-            title="Выберите SQLite базу",
+            title="Choose a SQLite database",
             defaultextension=".sqlite",
             filetypes=[("SQLite database", "*.sqlite"), ("All files", "*.*")],
             confirmoverwrite=False,
@@ -150,6 +151,7 @@ def create_app(
     register_analysis_routes(app, state, promoted_classifiers=promoted_classifiers)
     register_evaluation_routes(app, state)
     register_djset_routes(app, state)
+    register_set_routes(app, state)
     text_adapters = TextEmbeddingAdapterCache(_text_embedding_adapter)
 
     async def close_runtime_owners() -> None:

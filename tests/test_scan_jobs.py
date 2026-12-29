@@ -15,14 +15,21 @@ from dj_track_similarity.scan_jobs import ScanJobManager, ScanJobPayload
 from dj_track_similarity.track_models import FileTags, ScannedFile
 
 
-def _audio(root: Path, name: str, *, seconds: float = 0.01) -> Path:
+def _audio(
+    root: Path,
+    name: str,
+    *,
+    seconds: float = 0.01,
+    sample_rate: int = 44_100,
+    sample_bytes: int = 2,
+) -> Path:
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as handle:
         handle.setnchannels(1)
-        handle.setsampwidth(2)
-        handle.setframerate(44_100)
-        handle.writeframes(b"\x00\x00" * round(44_100 * seconds))
+        handle.setsampwidth(sample_bytes)
+        handle.setframerate(sample_rate)
+        handle.writeframes(b"\x00" * sample_bytes * round(sample_rate * seconds))
     return path
 
 
@@ -189,6 +196,48 @@ def test_scan_job_filters_extensions_and_duration_without_marking_others_missing
     assert status.added == 1
     assert status.skipped == 3
     assert [item.file_path for item in database.list_track_paths()] == [accepted.resolve().as_posix()]
+
+
+def test_scan_job_filters_bit_depth_and_sample_rate(tmp_path: Path) -> None:
+    music = tmp_path / "music"
+    music.mkdir()
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    gone = _audio(music, "gone.wav")
+    assert manager.run_sync(music).added == 1
+    gone.unlink()
+    _audio(music, "24-44.wav", sample_bytes=3)
+    _audio(music, "24-48.wav", sample_bytes=3, sample_rate=48_000)
+    _audio(music, "16-44.wav")
+    _audio(music, "24-96.wav", sample_bytes=3, sample_rate=96_000)
+    # A lossy file has no bit depth, so only its sample rate can exclude it.
+    _mislabeled_mp3(music, "lossy.flac")
+
+    status = manager.run_sync(
+        music,
+        bit_depths={24},
+        sample_rates_hz={44_100, 48_000},
+    )
+
+    assert status.state == "completed"
+    assert status.added == 3
+    assert status.skipped == 2
+    skipped = {
+        Path(event.path).name: event.message
+        for event in status.events
+        if event.path and event.message.startswith("Track skipped")
+    }
+    assert skipped == {
+        "16-44.wav": "Track skipped by bit depth filter",
+        "24-96.wav": "Track skipped by sample rate filter",
+    }
+    # A filtered scan is partial and must not mark unseen tracks missing.
+    assert {Path(item.file_path).name for item in database.list_track_paths()} == {
+        "gone.wav",
+        "24-44.wav",
+        "24-48.wav",
+        "lossy.flac",
+    }
 
 
 def test_prepare_audio_path_group_reads_duration_once(

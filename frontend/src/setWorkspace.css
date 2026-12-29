@@ -1,0 +1,4 @@
+/* The SET view takes the place of the workspace and its player; both stay mounted. */
+.set-workspace { border: 0; display: block; height: calc(100dvh - 74px); width: 100%; }
+.set-workspace[hidden] { display: none; }
+.app-shell:has(> .set-workspace:not([hidden])) > :is(.workspace, .player-dock) { display: none; }

@@ -124,6 +124,27 @@ def test_pipeline_fails_when_its_stage_fails() -> None:
     assert status.stages["sonara"].state == "failed"
 
 
+def test_pipeline_fails_when_its_stage_raises_outside_exception() -> None:
+    class NativePanic(BaseException):
+        """Stands in for pyo3's PanicException, which is not an Exception."""
+
+    class PanickingJobs(FakeJobs):
+        def run_job(self, job_id):
+            raise NativePanic("out of memory")
+
+    manager = AnalysisPipelineManager(PanickingJobs([]), AnalysisStageQueue())
+    job_id = manager.create_job(stage="ml", limit=None, ml={"models": ["mert_v2"]})
+
+    with pytest.raises(NativePanic):
+        manager.run_job(job_id)
+
+    status = manager.get(job_id)
+    assert status.state == "failed"
+    assert status.finished_at is not None
+    assert status.stages["ml"].state == "failed"
+    assert status.stages["ml"].error == "out of memory"
+
+
 def test_pipeline_without_sonara_stage_requires_existing_sonara() -> None:
     audio = FakeJobs([], sonara_count=0)
     manager = AnalysisPipelineManager(audio, AnalysisStageQueue())

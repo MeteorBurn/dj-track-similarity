@@ -254,9 +254,7 @@ def test_missing_data_returns_none_components_and_warnings() -> None:
     )
 
     assert diagnostics.components["bpm_risk"] is None
-    assert diagnostics.components["energy_jump_risk"] is None
     assert "missing_bpm" in diagnostics.warnings
-    assert "missing_energy" in diagnostics.warnings
 
 
 def test_aggregate_ignores_missing_components() -> None:
@@ -289,7 +287,6 @@ def test_transition_risk_v2_adds_typed_sonara_feature_components() -> None:
             sonara_values={
                 "onset_density_per_second": 0.25,
                 "spectral_centroid_hz": 1000.0,
-                "valence_score": 0.8,
             },
         ),
         _track(
@@ -297,7 +294,6 @@ def test_transition_risk_v2_adds_typed_sonara_feature_components() -> None:
             sonara_values={
                 "onset_density_per_second": 0.75,
                 "spectral_centroid_hz": 2000.0,
-                "valence_score": 0.2,
             },
         ),
     )
@@ -305,7 +301,6 @@ def test_transition_risk_v2_adds_typed_sonara_feature_components() -> None:
     assert diagnostics.risk_version == "v2"
     assert diagnostics.components["density_jump_risk"] == pytest.approx(0.5)
     assert diagnostics.components["texture_clash_risk"] == pytest.approx(0.5)
-    assert diagnostics.components["mood_clash_risk"] == pytest.approx(0.55)
     assert diagnostics.components["confidence_missingness_risk"] == 0.0
     assert diagnostics.transition_risk_v1 is None
 
@@ -316,13 +311,8 @@ def test_transition_risk_v2_uses_grid_stability_and_structure_fields() -> None:
             1,
             sonara_values={
                 "analyzed_duration_seconds": 200.0,
-                "outro_start_seconds": 180.0,
+                "outro_start_seconds": 188.0,
                 "beat_grid_stability": 1.0,
-                "energy_level": 6.0,
-                "energy_curve_mean": 0.5,
-                "energy_curve_stddev": 0.1,
-                "energy_curve_min": 0.2,
-                "energy_curve_max": 0.8,
             },
         ),
         _track(
@@ -330,18 +320,13 @@ def test_transition_risk_v2_uses_grid_stability_and_structure_fields() -> None:
             sonara_values={
                 "intro_end_seconds": 20.0,
                 "beat_grid_stability": 0.64,
-                "energy_level": 7.0,
-                "energy_curve_mean": 0.6,
-                "energy_curve_stddev": 0.1,
-                "energy_curve_min": 0.2,
-                "energy_curve_max": 0.9,
             },
         ),
     )
 
     assert diagnostics.components["grid_instability_risk"] == pytest.approx(0.2)
     assert diagnostics.components["structure_transition_risk"] == pytest.approx(
-        0.05
+        0.25
     )
     assert "grid_instability_risk" in diagnostics.available_components
     assert "structure_transition_risk" in diagnostics.available_components
@@ -354,7 +339,6 @@ def test_missing_vocal_classifier_scores_do_not_add_missingness_risk() -> None:
             sonara_values={
                 "onset_density_per_second": 0.25,
                 "spectral_centroid_hz": 1000.0,
-                "valence_score": 0.8,
             },
         ),
         _track(
@@ -362,7 +346,6 @@ def test_missing_vocal_classifier_scores_do_not_add_missingness_risk() -> None:
             sonara_values={
                 "onset_density_per_second": 0.75,
                 "spectral_centroid_hz": 2000.0,
-                "valence_score": 0.2,
             },
         ),
         classifier_risk_weights={"voice_presence": 1.0},
@@ -377,13 +360,13 @@ def test_transition_risk_v1_remains_available() -> None:
         _track(
             1,
             tag_bpm=120.0,
-            sonara_values={"energy_score": 0.1},
         ),
         _track(
             2,
             tag_bpm=126.0,
-            sonara_values={"energy_score": 0.9},
         ),
+        source_count=1,
+        max_source_count=4,
         risk_version="v1",
     )
 
@@ -391,12 +374,11 @@ def test_transition_risk_v1_remains_available() -> None:
     assert set(diagnostics.components) == {
         "bpm_risk",
         "key_risk",
-        "energy_jump_risk",
         "source_disagreement_risk",
     }
     assert "density_jump_risk" not in diagnostics.components
     assert diagnostics.transition_risk == pytest.approx(
-        (0.4166666667 + 0.8) / 2
+        (0.4166666667 + 0.75) / 2
     )
 
 

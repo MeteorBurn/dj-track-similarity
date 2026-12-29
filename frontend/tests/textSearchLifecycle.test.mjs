@@ -58,12 +58,47 @@ function harness(api) {
     commitGenericSearchResults: (ticket, origin, results) => { if (ticket.token !== token) return false; commits.push({ origin, results }); return true; },
     finishGenericSearchRequest: () => {},
   };
-  function render() { cursor = 0; const value = useTextSearch(options); const queued = effects; effects = []; queued.forEach((fn) => fn()); return value; }
+  function render(hook = useTextSearch, props = options) {
+    cursor = 0;
+    const value = hook(props);
+    const queued = effects;
+    effects = [];
+    queued.forEach((fn) => fn());
+    return value;
+  }
   return { render, requests, commits, load };
 }
 function response(run = "run", capability = "absent") {
   return { results: [{ track: { track_uuid: "track" }, score: 0.3 }], execution: { run_id: run, query_key: "query", feedback_capability: capability } };
 }
+
+test("DJ SET discards an affected draft and rejects a late build without losing an unrelated draft", async () => {
+  const pending = deferred();
+  const track = { track_id: 1, catalog_uuid: "A", track_uuid: "one" };
+  const draft = { slots: [{ track }] };
+  let builds = 0;
+  const h = harness({
+    djsetPresets: async () => [],
+    djsetBuild: async () => ++builds === 1 ? draft : pending.promise,
+  });
+  const { useDjSet } = h.load("./useDjSet");
+  const props = { databaseIdentity: "A", seedTracks: [], embeddingCounts: {}, catalogRemoval: null };
+  const render = () => h.render(useDjSet, props);
+  render().build();
+  await flush();
+  assert.equal(render().result, draft);
+  props.catalogRemoval = { matches: item => item.track_id === 2 };
+  render();
+  assert.equal(render().result, draft);
+  render().build();
+  props.catalogRemoval = { matches: item => item.track_id === 1 };
+  render();
+  assert.equal(render().result, null);
+  pending.resolve(draft);
+  await flush();
+  assert.equal(render().result, null);
+  assert.equal(render().pendingSince, null);
+});
 
 test("A/B keeps each model's bank and automatic weight while preserving a successful arm on failure", async () => {
   const first = deferred(), second = deferred(); const calls = [];

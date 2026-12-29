@@ -30,17 +30,6 @@ def resolve_track_key(
     return _text(values.get("detected_key_name"))
 
 
-def resolve_track_energy(
-    identity: TrackIdentity,
-    track: TrackSummary,
-    sonara: SonaraFeatureRow | None = None,
-) -> float | None:
-    """Resolve energy only from an identity-validated SONARA Core row."""
-
-    values = _validated_sonara_values(identity, track, sonara)
-    return finite_float_or_none(values.get("energy_score"))
-
-
 def resolve_track_camelot(
     identity: TrackIdentity,
     track: TrackSummary,

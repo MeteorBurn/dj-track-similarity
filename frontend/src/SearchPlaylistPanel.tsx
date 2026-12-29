@@ -1,7 +1,7 @@
 import { TextExecutionDetails } from "./TextExecutionDetails";
 import type { TextSearchExecution } from "./api";
 import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useState } from "react";
-import { ChevronsLeft, ChevronsRight, Pause, Play, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Play, Plus, Search, Trash2, X } from "lucide-react";
 import { AnalysisJobStatus, EmbeddingSource, PromotedClassifier, SearchResult, SonaraMixerWeights, SonaraModifiers, Track } from "./api";
 import { TextSearchTab } from "./TextSearchTab";
 import {
@@ -18,7 +18,7 @@ import { DjSetFunnel, DjSetTab } from "./DjSetTab";
 import { djSetAuditText, djSetSlotReason } from "./djSetView";
 import { useClusterMap } from "./useClusterMap";
 import { useDjSet } from "./useDjSet";
-import { MAX_SEED_TRACKS, type PreviewTarget } from "./useSearchPlaylist";
+import { MAX_SEED_TRACKS, type CatalogRemoval, type PreviewTarget } from "./useSearchPlaylist";
 import type { EmbeddingLayerState } from "./useEmbeddingLayers";
 import { appendVisibleTracksToPlaylist } from "./libraryView";
 import {
@@ -30,7 +30,7 @@ import {
   type PrimarySearchTab,
   type SeedSearchModel
 } from "./searchSurfaceState";
-import { ResultRow } from "./TrackRows";
+import { ResultRow, rowIndexStyle, TrackPreviewButton } from "./TrackRows";
 import { displayTrack } from "./trackDisplay";
 import { errorText } from "./errors";
 
@@ -48,15 +48,10 @@ export type SearchHelpText = {
   sonaraMixerDynamics: string;
   sonaraMixerHarmonic: string;
   sonaraMixerTempo: string;
-  sonaraModifierEnergy: string;
-  sonaraModifierValence: string;
-  sonaraModifierAcousticness: string;
   sonaraModifierBrightness: string;
   sonaraModifierRhythmDensity: string;
   sonaraModifierDynamicRange: string;
   sonaraModifierLoudness: string;
-  sonaraModifierVocalness: string;
-  sonaraModifierAggression: string;
 };
 
 const primaryTabPresentation: Record<PrimarySearchTab, { label: string; title: string }> = {
@@ -84,17 +79,17 @@ function SearchCandidatesAddButton({ results, playlist, busy, modelLabel, onAdd 
   const tracks = results.map(({ track }) => track);
   const additions = appendVisibleTracksToPlaylist(playlist, tracks).length - playlist.length;
   const title = busy
-    ? "Дождитесь завершения текущей операции"
+    ? "Wait for the current operation to finish"
     : !tracks.length
-      ? "Нет кандидатов для добавления в сет"
+      ? "No candidates to add to the set"
       : !additions
-        ? "Все показанные кандидаты уже в сете"
-        : `Добавить кандидатов ${modelLabel} в сет: ${additions} новых из ${tracks.length} показанных`;
+        ? "Every candidate shown is already in the set"
+        : `Add ${modelLabel} candidates to the set: ${additions} new of ${tracks.length} shown`;
   return (
     <button
       className="icon-button intent-add add-search-candidates-button"
       title={title}
-      aria-label={`Добавить кандидатов ${modelLabel} в сет`}
+      aria-label={`Add ${modelLabel} candidates to the set`}
       disabled={busy || additions === 0}
       onClick={() => onAdd(tracks, modelLabel)}
       type="button"
@@ -129,6 +124,7 @@ export function SearchPlaylistPanel({
   promptNegativeWeight,
   textExecution,
   databaseIdentity,
+  catalogRemoval,
   busy,
   filters,
   setFilters,
@@ -165,7 +161,9 @@ export function SearchPlaylistPanel({
   togglePlaylist,
   onAddSearchCandidates,
   playingTrackId,
+  pendingTrackId,
   preview,
+  sourceKey,
   onSeek,
   setPreview,
   setMetadataTrack
@@ -194,6 +192,7 @@ export function SearchPlaylistPanel({
   promptNegativeWeight: number | null;
   textExecution: TextSearchExecution | null;
   databaseIdentity: string | null;
+  catalogRemoval: CatalogRemoval | null;
   busy: boolean;
   filters: SearchFiltersState;
   setFilters: Dispatch<SetStateAction<SearchFiltersState>>;
@@ -250,7 +249,9 @@ export function SearchPlaylistPanel({
   togglePlaylist: (track: Track) => void;
   onAddSearchCandidates: (tracks: Track[], modelLabel: string) => void;
   playingTrackId: number | null;
+  pendingTrackId: number | null;
   preview: PreviewTarget | null;
+  sourceKey: number | undefined;
   onSeek: (track: PreviewTarget, seconds: number) => void;
   setPreview: (track: PreviewTarget, candidates?: Track[]) => void;
   setMetadataTrack: (track: Track) => void;
@@ -259,12 +260,13 @@ export function SearchPlaylistPanel({
   const [embeddingSearchErrors, setEmbeddingSearchErrors] = useState<Partial<Record<EmbeddingSource, string>>>({});
   const clusterMap = useClusterMap({
     databaseIdentity,
+    catalogRemoval,
     model: seedSearchModel,
     layerState: embeddingLayers,
     seedTracks,
     limit: filters.limit,
   });
-  const djSet = useDjSet({ databaseIdentity, seedTracks, embeddingCounts });
+  const djSet = useDjSet({ databaseIdentity, catalogRemoval, seedTracks, embeddingCounts });
   const djSetResult = activeSearchTab === "djset" ? djSet.result : null;
   const showGenericSearchResults = genericSearchResultIsCurrent(
     activeSearchTab,
@@ -280,8 +282,8 @@ export function SearchPlaylistPanel({
     ? embeddingCounts.clap > 0 || embeddingCounts.mulan > 0
     : embeddingCounts[textEmbeddingFamily] > 0;
   const textSearchTitle = hasStoredTextEmbeddings
-    ? `Найти треки через ${textModelLabel} по текстовому описанию звучания. Требуются сохраненные ${textModelLabel} audio embeddings в SQLite.`
-    : `${textModelLabel} search requires stored audio embeddings. Запустите анализ ${textModelLabel} для библиотеки, затем повторите текстовый поиск.`;
+    ? `Find tracks with ${textModelLabel} from a text description of the sound. Needs stored ${textModelLabel} audio embeddings in SQLite.`
+    : `${textModelLabel} search requires stored audio embeddings. Run ${textModelLabel} analysis on the library, then repeat the text search.`;
 
   useEffect(() => {
     setEmbeddingSearchErrors({});
@@ -331,24 +333,24 @@ export function SearchPlaylistPanel({
       {collapsed ? (
         <button
           className="panel-rail"
-          title="Развернуть «Поиск и прослушивание»"
-          aria-label="Развернуть «Поиск и прослушивание»"
+          title="Expand “Search and listening”"
+          aria-label="Expand “Search and listening”"
           aria-expanded={false}
           onClick={onToggleCollapsed}
           type="button"
         >
           <ChevronsRight size={17} />
-          <span className="panel-rail-label">3. Поиск и прослушивание</span>
+          <span className="panel-rail-label">3. Search and listening</span>
         </button>
       ) : null}
       <section className="search-workflow-section" hidden={collapsed}>
         <div className="panel-title">
           <Search size={18} />
-          <h2>3. Поиск и прослушивание</h2>
+          <h2>3. Search and listening</h2>
           <button
             className="icon-button panel-collapse-button"
-            title="Свернуть «Поиск и прослушивание»"
-            aria-label="Свернуть «Поиск и прослушивание»"
+            title="Collapse “Search and listening”"
+            aria-label="Collapse “Search and listening”"
             aria-expanded
             onClick={onToggleCollapsed}
             type="button"
@@ -376,24 +378,20 @@ export function SearchPlaylistPanel({
           ))}
         </div>
         {seedTracks.length ? <div className="seed-controls">
-          <span>Seeds · {seedTracks.length}/{MAX_SEED_TRACKS}</span>
+          <span role="status">Seeds · {seedTracks.length}/{MAX_SEED_TRACKS}</span>
+          <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Clear seeds and keep the current set" aria-label="Remove all seed tracks"><Trash2 size={14} /></button>
         </div> : null}
         <div className="seed-strip">
-          {seedTracks.map((track) => {
-            const seedPreviewActive = playingTrackId === track.track_id;
-            return (
-              <div className="seed-chip" key={track.track_id}>
-                <button className="icon-button seed-chip-play-button" title={seedPreviewActive ? "Pause preview" : "Preview"} aria-label={`${seedPreviewActive ? "Pause" : "Preview"} ${displayTrack(track)}`} onClick={() => setPreview(track)} type="button">
-                  {seedPreviewActive ? <Pause size={11} /> : <Play size={11} />}
-                </button>
-                <span className="seed-chip-label" title={displayTrack(track)}>{displayTrack(track)}</span>
-                <button className="icon-button seed-chip-remove-button" title={`Убрать seed: ${displayTrack(track)}`} aria-label={`Убрать seed: ${displayTrack(track)}`} onClick={() => removeSeed(track.track_id)} type="button">
-                  <X size={11} />
-                </button>
-              </div>
-            );
-          })}
-          {seedTracks.length ? <button className="icon-button seed-clear-button" type="button" onClick={clearSeeds} title="Убрать все seed-треки; сет останется без изменений" aria-label="Убрать все seed-треки"><Trash2 size={13} /></button> : null}
+          {seedTracks.map((track) => (
+            <div className="seed-chip" key={track.track_id}>
+              <TrackPreviewButton className="seed-chip-play-button" track={track} size={13} playingTrackId={playingTrackId}
+                pendingTrackId={pendingTrackId} onPreview={setPreview} />
+              <span className="seed-chip-label" title={displayTrack(track)}>{displayTrack(track)}</span>
+              <button className="icon-button seed-chip-remove-button" title={`Remove seed: ${displayTrack(track)}`} aria-label={`Remove seed: ${displayTrack(track)}`} onClick={() => removeSeed(track.track_id)} type="button">
+                <X size={14} />
+              </button>
+            </div>
+          ))}
         </div>
         {activeSearchTab === "djset" && (
           <div id="search-panel-djset" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-djset">
@@ -410,9 +408,11 @@ export function SearchPlaylistPanel({
             <SimilaritySearchTab
               layerState={embeddingLayers}
               model={seedSearchModel}
+              hasSonaraResults={showGenericSearchResults && genericSearchResultOrigin === "sonara" && results.length > 0}
               onModelChange={selectSeedSearchModel}
               currentAnalysisCount={seedSearchModel === "sonara" ? sonaraCount : embeddingLayers.layered ? embeddingLayers.trackCount : embeddingCounts[seedSearchModel]}
-              busy={busy || !seeds.length}
+              busy={busy}
+              hasSeeds={seeds.length > 0}
               randomTrackBusy={busy || seedTracks.length >= MAX_SEED_TRACKS}
               pending={seedSearchModel !== "sonara" && Boolean(embeddingSearchPending[seedSearchModel])}
               error={seedSearchModel === "sonara" ? "" : embeddingSearchErrors[seedSearchModel] || ""}
@@ -539,8 +539,8 @@ export function SearchPlaylistPanel({
                             </button>
                             <button
                               className="icon-button intent-remove classifier-reset-button"
-                              title={`Удалить рассчитанные данные ${classifier.name}`}
-                              aria-label={`Удалить рассчитанные данные ${classifier.name}`}
+                              title={`Delete the calculated ${classifier.name} data`}
+                              aria-label={`Delete the calculated ${classifier.name} data`}
                               disabled={busy}
                               onClick={() => onResetClassifier(classifier)}
                               type="button"
@@ -597,7 +597,7 @@ export function SearchPlaylistPanel({
             {djSetResult.failure ? <div className="embedding-search-requirement error" role="alert">{djSetResult.failure}</div> : null}
             {djSetResult.funnel.length ? <DjSetFunnel funnel={djSetResult.funnel} /> : null}
             <div className="djset-summary">{djSetAuditText(djSetResult)}</div>
-            <div className="results-list">
+            <div className="results-list" style={rowIndexStyle(djSetResult.slots.length)}>
               {djSetResult.slots.length ? djSetResult.slots.map((slot) => (
                 <ResultRow
                   key={slot.slot}
@@ -607,6 +607,7 @@ export function SearchPlaylistPanel({
                   scoreBreakdown={slot.score_breakdown}
                   reason={djSetSlotReason(slot, djSetResult.preset, djSetResult.stages)}
                   playingTrackId={playingTrackId}
+                  pendingTrackId={pendingTrackId}
                   isSeed={seedSet.has(slot.track.track_id)}
                   inPlaylist={playlistSet.has(slot.track.track_id)}
                   onSeed={addSeed}
@@ -616,7 +617,7 @@ export function SearchPlaylistPanel({
                   onDetails={setMetadataTrack}
                 />
               )) : (
-                <div className="empty-state">Сет не собран.</div>
+                <div className="empty-state">No set has been built.</div>
               )}
             </div>
           </div>
@@ -643,9 +644,9 @@ export function SearchPlaylistPanel({
                     ) : null}
                   </div>
                   {column.execution ? <TextExecutionDetails execution={column.execution} /> : null}
-                  {column.status === "pending" ? <div role="status">{column.label}: поиск…</div> : null}
+                  {column.status === "pending" ? <div role="status">{column.label}: searching…</div> : null}
                   {column.status === "error" ? <div role="alert">{column.error}</div> : null}
-                  <div className="results-list">
+                  <div className="results-list" style={rowIndexStyle(column.results.length)}>
                     {column.results.length ? column.results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
                       <ResultRow
                         key={track.track_id}
@@ -658,6 +659,7 @@ export function SearchPlaylistPanel({
                         classifierScores={classifier_scores}
                         transition={transition}
                         playingTrackId={playingTrackId}
+                        pendingTrackId={pendingTrackId}
                         isSeed={seedSet.has(track.track_id)}
                         inPlaylist={playlistSet.has(track.track_id)}
                         onSeed={addSeed}
@@ -670,7 +672,7 @@ export function SearchPlaylistPanel({
                       />
                     )) : (
                       <div className="empty-state">
-                        {column.status === "success" ? `${column.label}: пустая выдача.` : ""}
+                        {column.status === "success" ? `${column.label}: no results.` : ""}
                       </div>
                     )}
                   </div>
@@ -692,7 +694,7 @@ export function SearchPlaylistPanel({
                 onAdd={onAddSearchCandidates}
               />
             </div>
-            <div className="results-list">
+            <div className="results-list" style={rowIndexStyle(results.length)}>
               {results.length ? results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
                 <ResultRow
                   key={track.track_id}
@@ -705,6 +707,7 @@ export function SearchPlaylistPanel({
                   classifierScores={classifier_scores}
                   transition={transition}
                   playingTrackId={playingTrackId}
+                  pendingTrackId={pendingTrackId}
                   isSeed={seedSet.has(track.track_id)}
                   inPlaylist={playlistSet.has(track.track_id)}
                   onSeed={addSeed}
@@ -731,6 +734,8 @@ export function SearchPlaylistPanel({
           open={clusterMap.open}
           layerState={embeddingLayers}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
+          sourceKey={sourceKey}
           preview={preview}
           onSeek={onSeek}
           onPreview={setPreview}

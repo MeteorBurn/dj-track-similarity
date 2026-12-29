@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type InputHTMLAttributes } from "react";
+import type { PreviewTarget } from "./useSearchPlaylist";
 
 export type PreviewPosition = {
   trackId: number | null;
@@ -56,10 +57,43 @@ export function usePreviewPosition(): PreviewPosition {
 }
 
 /** Resolve the position a single track's seek control should display. */
-export function previewPositionForTrack(
-  position: PreviewPosition,
-  trackId: number
-): { currentTime: number; duration: number } {
-  if (position.trackId !== trackId) return { currentTime: 0, duration: 0 };
-  return { currentTime: position.currentTime, duration: position.duration };
+export function usePreviewTimeline(
+  preview: PreviewTarget | null,
+  sourceKey: number | undefined,
+  onSeek: (track: PreviewTarget, seconds: number) => void,
+) {
+  const position = usePreviewPosition();
+  const { currentTime, duration } = position.trackId === preview?.track_id ? position : emptyPreviewPosition;
+  const [drag, setDrag] = useState<{
+    pointerId: number;
+    sourceKey: number | undefined;
+    seconds: number | null;
+  } | null>(null);
+  const displayTime = drag && drag.sourceKey === sourceKey ? drag.seconds ?? currentTime : currentTime;
+  const slider: InputHTMLAttributes<HTMLInputElement> = {
+    type: "range", min: 0, max: duration || 1, step: 0.1,
+    value: duration > 0 ? displayTime : 0,
+    disabled: !preview || !duration,
+    onPointerDown(event) {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDrag({ pointerId: event.pointerId, sourceKey, seconds: null });
+    },
+    onChange(event) {
+      const seconds = event.currentTarget.valueAsNumber;
+      // Keyboard changes seek immediately. A drag only moves the local playhead.
+      if (drag) setDrag({ ...drag, seconds });
+      else if (preview) onSeek(preview, seconds);
+    },
+    onPointerUp(event) {
+      if (drag?.pointerId !== event.pointerId) return;
+      setDrag(null);
+      if (preview && drag.sourceKey === sourceKey && drag.seconds !== null) onSeek(preview, drag.seconds);
+    },
+    onPointerCancel: () => setDrag(null),
+    onLostPointerCapture: () => setDrag(null),
+  };
+  return { slider, dragging: drag !== null, timeLabel: `${time(displayTime)} / ${duration > 0 ? time(duration) : "—"}` };
 }
+
+const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

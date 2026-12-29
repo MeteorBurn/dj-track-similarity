@@ -54,7 +54,7 @@ check that it exists instead of silently substituting another installation.
 | `C:\Utils\tools\sqlite-toolkit\native\windows-x64\sqlite3.exe` | Default for SQL, tables/schema/indexes, query plans, and exports |
 | `C:\Utils\tools\sqlite-toolkit\bin\sqlite-utils.exe` | Discovery and JSON/CSV conversion when it simplifies the task |
 | `C:\Utils\tools\sqlite-toolkit\bin\datasette.exe` | Interactive browsing when requested; bind to loopback |
-| `C:\Utils\tools\sqlite-toolkit\native\windows-x64\sqlite3_analyzer.exe` | Database size and storage analysis |
+| `C:\Utils\tools\sqlite-toolkit\native\windows-x64\sqlite3.exe` with `-readonly` and `.diskused` | Database size and storage analysis |
 | `C:\Utils\tools\sqlite-toolkit\native\windows-x64\sqldiff.exe` | Compare schema and data in two databases; review its output before applying SQL |
 | `C:\Utils\tools\sqlite-toolkit\native\windows-x64\sqlite3_rsync.exe` | Synchronization only when explicitly requested |
 

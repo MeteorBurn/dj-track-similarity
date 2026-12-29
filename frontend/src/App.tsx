@@ -33,6 +33,7 @@ import {
 import { classifierIsAvailable, classifierScoringBlockedReason } from "./classifierCompatibility";
 import { ConfirmationDialog, LogFrameDialog } from "./dialogs";
 import { AudioDedupDialog } from "./AudioDedupDialog";
+import { plural } from "./audioDedupView";
 import { exportDirectoryError } from "./exportView";
 import { helpText } from "./helpText";
 import { cancelAnalysisJob, scanSummary, stageIndicatorLabel } from "./jobUi";
@@ -48,6 +49,7 @@ import {
   previousLibraryPlaybackTrack
 } from "./libraryView";
 import { SearchPlaylistPanel, type SearchFiltersState } from "./SearchPlaylistPanel";
+import { SetWorkspace } from "./SetWorkspace";
 import { shutdownApplication } from "./shutdownApplication";
 import {
   loadSonaraAnalysisSettings,
@@ -67,7 +69,10 @@ import {
   boundScanDuration,
   loadScanImportSettings,
   saveScanImportSettings,
+  scanBitDepths,
   scanExtensionsFor,
+  scanFilterFor,
+  scanSampleRates,
   type ScanImportSettings,
 } from "./scanImportSettings";
 import {
@@ -92,8 +97,9 @@ import { useWorkspacePanels } from "./useWorkspacePanels";
 type Notice = { kind: "ok" | "error" | "warn" | "idle"; text: string };
 type DeviceMode = "auto" | "cpu" | "cuda";
 type ResetAdapter = AnalysisModel;
+type PlaybackSource = "playlist" | Track[];
 
-const defaultNotice: Notice = { kind: "ok", text: "Готово к работе" };
+const defaultNotice: Notice = { kind: "ok", text: "Ready" };
 const analysisModelOrder = analysisSelectionOrder;
 const defaultScanWorkers = 8;
 const maxScanWorkers = 16;
@@ -113,6 +119,11 @@ export function App() {
   const databaseCatalogUuidRef = useRef(databaseCatalogUuid);
   databaseCatalogUuidRef.current = databaseCatalogUuid;
   const databaseGenerationRef = useRef(0);
+  const selectedGeneration = databaseGenerationRef.current;
+
+  function isCurrentCatalog(catalogUuid: string) {
+    return selectedGeneration === databaseGenerationRef.current && catalogUuid === databaseCatalogUuidRef.current;
+  }
   const suppressNextLibraryRefresh = useRef(false);
   const startupInitializationStarted = useRef(false);
   const { activityLog, appendActivity } = useActivityLog();
@@ -150,6 +161,7 @@ export function App() {
     databaseKey: databaseCatalogUuid
   });
   const {
+    catalogRemoval,
     outputDir,
     setOutputDir,
     seeds,
@@ -174,7 +186,8 @@ export function App() {
     resetSearchPlaylistState
   } = useSearchPlaylist({
     onActivity: appendActivity,
-    onSeedLimit: () => setNotice({ kind: "warn", text: `Не больше ${MAX_SEED_TRACKS} seed-треков: уберите один, чтобы добавить другой` })
+    onPlaylistRemoval: handlePlaylistRemoval,
+    onSeedLimit: () => setNotice({ kind: "warn", text: `No more than ${MAX_SEED_TRACKS} seed tracks: remove one to add another` })
   });
   const [seedSearchModel, setSeedSearchModel] = useState<SeedSearchModel>("sonara");
   const embeddingLayers = useEmbeddingLayers(seedSearchModel, databasePath, databaseCatalogUuid, librarySummary);
@@ -205,7 +218,7 @@ export function App() {
   const [logFrameOpen, setLogFrameOpen] = useState(false);
   const [audioDedupOpen, setAudioDedupOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
-  const { setupCollapsed, libraryCollapsed, searchCollapsed, exportVisible, togglePanel, selectWorkspace } = useWorkspacePanels();
+  const { setupCollapsed, libraryCollapsed, searchCollapsed, exportVisible, setOpen, togglePanel, selectWorkspace } = useWorkspacePanels();
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } = useConfirmation();
   // One optimization prompt per finished validation, however many polls observe it.
   const optimizationPromptedForJob = useRef<string | null>(null);
@@ -224,15 +237,10 @@ export function App() {
       tempo: 0.35
     },
     sonaraModifiers: {
-      energy: 0,
-      valence: 0,
-      acousticness: 0,
       brightness: 0,
       rhythm_density: 0,
       dynamic_range: 0,
-      loudness: 0,
-      vocalness: 0,
-      aggression: 0
+      loudness: 0
     }
   });
 
@@ -333,17 +341,30 @@ export function App() {
   });
 
   const {
-    preview, playingTrackId, previewAudioRef, sourceKey, sourceUrl,
+    preview, playingTrackId, pendingTrackId, playbackState, previewAudioRef, sourceKey, sourceUrl,
     togglePreview: toggleAudioPreview, seekPreview, stopPreview, updatePreviewTrack,
   } = useAudioPreview({
     databaseKey: databaseCatalogUuid,
     onEnded: handlePreviewEnded,
     onError: (text) => setNotice({ kind: "error", text }),
   });
-  const [candidatePlayback, setCandidatePlayback] = useState<{ databaseKey: string | null; tracks: Track[] } | null>(null);
-  const candidateTracks = candidatePlayback?.databaseKey === databaseCatalogUuid ? candidatePlayback.tracks : null;
-  const playbackTracks = candidateTracks ?? orderedTracks;
-  const playbackShuffle = candidateTracks === null && libraryPlaybackShuffle;
+  const [playbackQueue, setPlaybackQueue] = useState<{
+    databaseKey: string | null;
+    source: PlaybackSource;
+    removed?: { track: Track; before: number[] };
+  } | null>(null);
+  const playbackSource = playbackQueue?.databaseKey === databaseCatalogUuid ? playbackQueue.source : null;
+  const playbackTracks = useMemo(() => {
+    if (playbackSource !== "playlist") return playbackSource ?? orderedTracks;
+    const removed = playbackQueue?.removed;
+    if (!removed || removed.track.track_id !== preview?.track_id || playlistSet.has(preview.track_id)) return playlist;
+    // Only surviving predecessors count, including after a batch of catalog deletions.
+    const index = removed.before.filter(id => playlistSet.has(id)).length;
+    const tracks = playlist.slice();
+    tracks.splice(index, 0, removed.track);
+    return tracks;
+  }, [playbackSource, playbackQueue, playlist, playlistSet, orderedTracks, preview?.track_id]);
+  const playbackShuffle = playbackSource === null && libraryPlaybackShuffle;
   const trackDetailRequestGuard = useRef(createRequestTokenGuard());
   const trackDetailAbortController = useRef<AbortController | null>(null);
 
@@ -459,7 +480,7 @@ export function App() {
       setDatabaseCatalogUuid(current.catalog_uuid);
       if (!current.selected) {
         resetDatabaseScopedState();
-        setNotice({ kind: "idle", text: "Выберите SQLite базу данных" });
+        setNotice({ kind: "idle", text: "Choose a SQLite database" });
         return;
       }
       const promotedClassifiersRequest = api.classifiers();
@@ -474,7 +495,7 @@ export function App() {
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось прочитать текущую базу", message);
+      appendActivity("error", "Could not read the current database", message);
     } finally {
       // librarySummary starts at tracks: 0 before this resolves, so the stage
       // auto-correction effect must not treat that startup default as a real
@@ -518,18 +539,23 @@ export function App() {
   function refreshClassifierProfilesInBackground() {
     void refreshClassifierProfiles().catch((error) => {
       const message = errorText(error);
-      appendActivity("warn", "Не удалось обновить CLASSIFIER profiles", message);
+      appendActivity("warn", "Could not refresh CLASSIFIER profiles", message);
     });
+  }
+
+  function cancelCatalogRequests() {
+    cancelGenericSearchRequest();
+    cancelRandomTrackRequest();
+    cancelTextSearch();
+    cancelTrackDetailRequest();
   }
 
   function resetDatabaseScopedState() {
     databaseGenerationRef.current += 1;
     databaseCatalogUuidRef.current = null;
     stopPreview();
-    cancelGenericSearchRequest();
-    cancelRandomTrackRequest();
-    cancelTextSearch();
-    cancelTrackDetailRequest();
+    setPlaybackQueue(null);
+    cancelCatalogRequests();
     resetLibraryState();
     setDatabaseCatalogUuid(null);
     resetSearchPlaylistState();
@@ -554,12 +580,12 @@ export function App() {
         await refreshLibrarySummary();
       }
       const text = ok(value);
-      setNotice({ kind: "ok", text: text || "Готово" });
+      setNotice({ kind: "ok", text: text || "Done" });
       return value;
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Ошибка", message);
+      appendActivity("error", "Error", message);
     } finally {
       setBusy(false);
     }
@@ -581,16 +607,31 @@ export function App() {
     setMetadataTrack(null);
   }
 
-  function togglePreview(track: PreviewTarget, candidates?: Track[] | null) {
-    if (candidates !== undefined || preview?.track_id !== track.track_id) {
-      setCandidatePlayback(candidates ? { databaseKey: databaseCatalogUuid, tracks: candidates } : null);
+  function togglePreview(track: PreviewTarget, source?: PlaybackSource | null) {
+    if (source !== undefined || preview?.track_id !== track.track_id) {
+      setPlaybackQueue(source ? { databaseKey: databaseCatalogUuid, source } : null);
     }
     toggleAudioPreview(track);
   }
 
-  // The candidate queue is a snapshot of search results: likes and deletions must reach it too.
+  // Only search results are snapshots. The set follows the current playlist across pages.
   function updateCandidateTracks(update: (tracks: Track[]) => Track[]) {
-    setCandidatePlayback((current) => current && { ...current, tracks: update(current.tracks) });
+    setPlaybackQueue((current) => current && current.source !== "playlist"
+      ? { ...current, source: update(current.source) }
+      : current);
+  }
+
+  function handlePlaylistRemoval(track: Track, index: number) {
+    if (playbackSource !== "playlist" || !playbackQueue) return;
+    const removed = playbackQueue.removed;
+    if (track.track_id === preview?.track_id) {
+      const before = playlist.slice(0, index).map(item => item.track_id);
+      setPlaybackQueue({ ...playbackQueue, removed: { track, before } });
+    } else if (removed && removed.before.includes(track.track_id)) {
+      // A track added back later goes to the end of the set.
+      const before = removed.before.filter(id => id !== track.track_id);
+      setPlaybackQueue({ ...playbackQueue, removed: { ...removed, before } });
+    }
   }
 
   function handlePreviewEnded(track: PreviewTarget) {
@@ -647,7 +688,7 @@ export function App() {
       }
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось загрузить теги трека", message);
+      appendActivity("error", "Could not load the track’s tags", message);
     } finally {
       if (
         trackDetailRequestGuard.current.isCurrent(token)
@@ -680,12 +721,12 @@ export function App() {
     const nextPlaylist = appendVisibleTracksToPlaylist(playlist, orderedTracks);
     const added = nextPlaylist.length - playlist.length;
     if (!added) {
-      setNotice({ kind: "idle", text: "Все треки страницы уже в сете" });
+      setNotice({ kind: "idle", text: "Every track on this page is already in the set" });
       return;
     }
     setPlaylist(nextPlaylist);
-    appendActivity("ok", "Текущая страница добавлена в сет", `${added} новых · на странице ${orderedTracks.length}`);
-    setNotice({ kind: "ok", text: `Добавлено в сет: ${added}` });
+    appendActivity("ok", "Current page added to the set", `${added} new · ${orderedTracks.length} on the page`);
+    setNotice({ kind: "ok", text: `Added to the set: ${added}` });
   }
 
   function addSearchCandidatesToPlaylist(tracks: Track[], modelLabel: string) {
@@ -702,20 +743,20 @@ export function App() {
     const nextPlaylist = appendVisibleTracksToPlaylist(playlist, tracks);
     const added = nextPlaylist.length - playlist.length;
     if (!added) {
-      setNotice({ kind: "idle", text: "Все показанные кандидаты уже в сете" });
+      setNotice({ kind: "idle", text: "Every candidate shown is already in the set" });
       return;
     }
     setPlaylist(nextPlaylist);
     const sourceLabel = activeSearchTab === "djset" ? "DJ SET" : genericSearchResultState?.origin === "text" ? "PROMPT" : "REFERENCE";
-    appendActivity("ok", `Кандидаты ${sourceLabel} добавлены в сет`, `${modelLabel} · ${added} новых · показано ${tracks.length}`);
-    setNotice({ kind: "ok", text: `Добавлено в сет: ${added}` });
+    appendActivity("ok", `${sourceLabel} candidates added to the set`, `${modelLabel} · ${added} new · ${tracks.length} shown`);
+    setNotice({ kind: "ok", text: `Added to the set: ${added}` });
   }
 
   async function handleAnalyzeClassifier(classifier: PromotedClassifier) {
     if (librarySummary.sonara < 1) {
-      const message = "Сначала выполните SONARA-анализ хотя бы одного трека";
+      const message = "Run SONARA analysis on at least one track first";
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "CLASSIFIER недоступен", message);
+      appendActivity("error", "CLASSIFIER is unavailable", message);
       return;
     }
     await run(
@@ -731,7 +772,7 @@ export function App() {
           throw new Error(`Cannot rescore ${classifier.name}: ${blockedReason}`);
         }
 
-        appendActivity("info", "CLASSIFIER пересчет запущен", `${currentClassifier.name} · reset scores + analyze`);
+        appendActivity("info", "CLASSIFIER recalculation started", `${currentClassifier.name} · reset scores + analyze`);
         setProcessLogKind("analysis");
         setAnalysisJob(null);
         await api.resetClassifier(currentClassifier.classifier_key);
@@ -739,15 +780,15 @@ export function App() {
       },
       (job) => {
         setAnalysisJob(job);
-        appendActivity("ok", "Classifier job создан", `${classifier.name} · ${job.job_id.slice(0, 8)} · ${job.total} треков`);
-        return `${classifier.name}: ${job.total} треков к пересчету`;
+        appendActivity("ok", "Classifier job created", `${classifier.name} · ${job.job_id.slice(0, 8)} · ${job.total} ${plural(job.total, "track", "tracks")}`);
+        return `${classifier.name}: ${job.total} ${plural(job.total, "track", "tracks")} to recalculate`;
       },
       { refreshLibrary: true, refreshSummary: true }
     );
   }
 
   async function handleResetClassifier(classifier: PromotedClassifier) {
-    appendActivity("warn", "CLASSIFIER очистка запущена", classifier.name);
+    appendActivity("warn", "CLASSIFIER cleanup started", classifier.name);
     await run(
       () => api.resetClassifier(classifier.classifier_key),
       (result) => {
@@ -757,8 +798,8 @@ export function App() {
           delete next[classifier.classifier_key];
           return next;
         });
-        const detail = `${classifier.name} · удалено ${result.classifier_rows_deleted} score`;
-        appendActivity("ok", "CLASSIFIER данные удалены", detail);
+        const detail = `${classifier.name} · ${result.classifier_rows_deleted} ${plural(result.classifier_rows_deleted, "score", "scores")} deleted`;
+        appendActivity("ok", "CLASSIFIER data deleted", detail);
         return detail;
       },
       { refreshLibrary: true, refreshSummary: true }
@@ -768,36 +809,36 @@ export function App() {
   async function handleStartScan(request: ScanRequest) {
     appendActivity(
       "info",
-      "Подготовка сканирования начата",
+      "Preparing the scan",
       request.root,
     );
     setProcessLogKind("scan");
     setScanJob(null);
     setScanImportOpen(false);
     setScanImportStartToast(true);
-    setNotice({ kind: "idle", text: "Сканирование директории" });
+    setNotice({ kind: "idle", text: "Scanning the folder" });
     setBusy(true);
     try {
       const value = await api.scan(request);
       setScanJob(value);
-      const detail = value.job_id ? `job ${value.job_id.slice(0, 8)} · ${value.total || 0} файлов` : scanSummary(value);
-      appendActivity("ok", "Scan job создан", detail);
+      const detail = value.job_id ? `job ${value.job_id.slice(0, 8)} · ${value.total || 0} ${plural(value.total || 0, "file", "files")}` : scanSummary(value);
+      appendActivity("ok", "Scan job created", detail);
       setNotice(
         ["queued", "running"].includes(value.state || "")
-          ? { kind: "ok", text: "Загрузка треков в базу" }
+          ? { kind: "ok", text: "Loading tracks into the database" }
           : { kind: "ok", text: detail },
       );
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Ошибка загрузки треков", message);
+      appendActivity("error", "Could not load tracks", message);
     } finally {
       setScanImportStartToast(false);
       setBusy(false);
     }
   }
 
-  // The single "Старт" entry point: runs whichever stage is checked in the
+  // The single "Start" entry point: runs whichever stage is checked in the
   // library panel. DATABASE and SONARA/ML are mutually exclusive selections
   // (toggleStage), so exactly one branch below ever applies.
   async function handleStageStart() {
@@ -809,6 +850,8 @@ export function App() {
         extensions: scanExtensionsFor(scanImportSettings.selectedFormats),
         min_duration_seconds: boundScanDuration(scanImportSettings.minDurationSeconds),
         max_duration_seconds: boundScanDuration(scanImportSettings.maxDurationSeconds),
+        bit_depths: scanFilterFor(scanImportSettings.selectedBitDepths, scanBitDepths),
+        sample_rates_hz: scanFilterFor(scanImportSettings.selectedSampleRates, scanSampleRates),
       });
       return;
     }
@@ -820,15 +863,15 @@ export function App() {
     try {
       const value = await api.chooseFolder();
       if (!value.path) {
-        appendActivity("info", "Выбор папки отменен");
+        appendActivity("info", "Folder selection cancelled");
         return null;
       }
-      appendActivity("ok", "Папка выбрана", value.path);
+      appendActivity("ok", "Folder selected", value.path);
       return value.path;
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось выбрать папку", message);
+      appendActivity("error", "Could not choose a folder", message);
       return null;
     } finally {
       setBusy(false);
@@ -840,14 +883,14 @@ export function App() {
       () => api.chooseFolder(),
       (value) => {
         if (!value.path) {
-          appendActivity("info", "Выбор папки staging отменен");
-          return "Выбор папки staging отменен";
+          appendActivity("info", "Staging folder selection cancelled");
+          return "Staging folder selection cancelled";
         }
         setSonaraSettings((current) => ({
           ...current,
           staged: { ...current.staged, folder: value.path || "" },
         }));
-        appendActivity("ok", "Папка staging выбрана", value.path);
+        appendActivity("ok", "Staging folder selected", value.path);
         return value.path;
       }
     );
@@ -859,12 +902,12 @@ export function App() {
       (value) => {
         const folder = value.path;
         if (!folder) {
-          appendActivity("info", "Выбор ML staging-папки отменен");
-          return "Выбор ML staging-папки отменен";
+          appendActivity("info", "ML staging folder selection cancelled");
+          return "ML staging folder selection cancelled";
         }
         setMlSettings((current) => withMLStagingFolder(current, folder));
-        appendActivity("ok", "ML staging-папка выбрана", folder);
-        return `ML staging-папка: ${folder}`;
+        appendActivity("ok", "ML staging folder selected", folder);
+        return `ML staging folder: ${folder}`;
       }
     );
   }
@@ -875,8 +918,8 @@ export function App() {
       const choice = await api.databaseDialog();
       const path = choice.path;
       if (!path) {
-        appendActivity("info", "Выбор базы отменен");
-        setNotice({ kind: "idle", text: "Выбор базы отменен" });
+        appendActivity("info", "Database selection cancelled");
+        setNotice({ kind: "idle", text: "Database selection cancelled" });
         return;
       }
       if (choice.exists) {
@@ -886,14 +929,14 @@ export function App() {
       // A missing file would become a new empty library, so a typo in the
       // name must not silently replace the owner's library.
       requestConfirmation({
-        title: "Создать новую базу?",
-        message: `Базы нет: ${path}. Создать новую пустую базу?`,
+        title: "Create a new database?",
+        message: `There is no database at ${path}. Create a new empty one?`,
         onConfirm: () => handleSwitchDatabase(path, true)
       });
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось выбрать базу", message);
+      appendActivity("error", "Could not choose a database", message);
     } finally {
       setBusy(false);
     }
@@ -917,12 +960,12 @@ export function App() {
       const promotedClassifiers = await promotedClassifiersRequest;
       adoptClassifierProfiles(promotedClassifiers);
       await loadLatestJobs(promotedClassifiers);
-      appendActivity("ok", "База выбрана", path);
+      appendActivity("ok", "Database selected", path);
       setNotice({ kind: "ok", text: path });
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось переключить базу", message);
+      appendActivity("error", "Could not switch the database", message);
     } finally {
       setBusy(false);
     }
@@ -933,11 +976,11 @@ export function App() {
       () => api.chooseFolder(),
       (value) => {
         if (!value.path) {
-          appendActivity("info", "Выбор папки экспорта отменен");
-          return "Выбор папки экспорта отменен";
+          appendActivity("info", "Export folder selection cancelled");
+          return "Export folder selection cancelled";
         }
         setOutputDir(value.path);
-        appendActivity("ok", "Папка экспорта выбрана", value.path);
+        appendActivity("ok", "Export folder selected", value.path);
         return value.path;
       }
     );
@@ -960,7 +1003,7 @@ export function App() {
     // mutual-exclusion in toggleStage guarantees it is absent here.
     const stageModels = selectedStages.filter((stage): stage is AnalysisSelection => stage !== "database");
     if (!stageModels.length) {
-      setNotice({ kind: "error", text: "Выберите хотя бы одну стадию анализа" });
+      setNotice({ kind: "error", text: "Choose at least one analysis stage" });
       return;
     }
     // toggleStage keeps SONARA and ML apart and the backend refuses to combine
@@ -973,9 +1016,9 @@ export function App() {
       && sonaraSettings.mode === "staged"
       && !sonaraSettings.staged.folder.trim()
     ) {
-      const message = "Выберите папку staging перед запуском Staged Mode";
+      const message = "Choose a staging folder before starting Staged Mode";
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "SONARA Staged Mode недоступен", message);
+      appendActivity("error", "SONARA Staged Mode is unavailable", message);
       return;
     }
     if (
@@ -984,9 +1027,9 @@ export function App() {
         librarySummary.sonara
       )
     ) {
-      const message = "Сначала выполните SONARA-анализ хотя бы одного трека";
+      const message = "Run SONARA analysis on at least one track first";
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "ML недоступны", message);
+      appendActivity("error", "ML models are unavailable", message);
       return;
     }
     const limit = analysisLimit > 0 ? analysisLimit : undefined;
@@ -1052,22 +1095,22 @@ export function App() {
       },
       (job) => {
         setAnalysisPipelineJob(job);
-        appendActivity("ok", "Анализ поставлен в очередь", settings.join(" | "));
+        appendActivity("ok", "Analysis queued", settings.join(" | "));
         return describeAnalysisStart(stage, mlModels, limit);
       }
     );
   }
 
   async function handleRefreshTags() {
-    appendActivity("info", "Refresh tags запущен", "Перечитываем Mutagen tags для существующих треков");
+    appendActivity("info", "Refresh tags started", "Rereading Mutagen tags for existing tracks");
     setProcessLogKind("scan");
     setScanJob(null);
     await run(
       () => api.refreshTags(defaultScanWorkers),
       (value) => {
         setScanJob(value);
-        const detail = value.job_id ? `job ${value.job_id.slice(0, 8)} · ${value.total || 0} треков` : scanSummary(value);
-        appendActivity("ok", "Refresh tags job создан", detail);
+        const detail = value.job_id ? `job ${value.job_id.slice(0, 8)} · ${value.total || 0} ${plural(value.total || 0, "track", "tracks")}` : scanSummary(value);
+        appendActivity("ok", "Refresh tags job created", detail);
         return detail;
       }
     );
@@ -1079,7 +1122,7 @@ export function App() {
       (job) => {
         setDatabaseValidationJob(job);
         setProcessLogKind("database_validation");
-        setNotice({ kind: "ok", text: "Проверка БД запущена" });
+        setNotice({ kind: "ok", text: "Database check started" });
       },
     );
   }
@@ -1090,7 +1133,7 @@ export function App() {
       (job) => {
         setDatabaseOptimizationJob(job);
         setProcessLogKind("database_optimization");
-        return "Оптимизация БД запущена";
+        return "Database optimization started";
       },
     );
   }
@@ -1102,27 +1145,31 @@ export function App() {
     if (optimizationPromptedForJob.current === job.job_id) return;
     optimizationPromptedForJob.current = job.job_id;
     requestConfirmation({
-      title: "Оптимизировать базу данных?",
+      title: "Optimize the database?",
       message:
-        `Проверка завершена без ошибок: ${job.checked} проверок, предупреждений ${job.warnings}. ` +
-        "Будет создана проверенная резервная копия рядом с базой, затем выполнены VACUUM и ANALYZE. " +
-        "После повторной проверки копия удаляется — она останется на диске, только если эта проверка не пройдёт. " +
-        "На большой базе это занимает несколько минут; запись в базу на это время приостанавливается.",
+        `The check finished without errors: ${job.checked} ${plural(job.checked, "check", "checks")}, ${job.warnings} ${plural(job.warnings, "warning", "warnings")}. ` +
+        "A verified backup will be created next to the database, then VACUUM and ANALYZE will run. " +
+        "The backup is deleted after a second check; it stays on disk only if that check fails. " +
+        "On a large database this takes several minutes, and writes to the database are paused meanwhile.",
       onConfirm: () => handleOptimizeDatabase(),
     });
   }
 
   async function handleClearDatabase(catalogUuid: string) {
-    appendActivity("warn", "Очистка базы запущена", "Удаляем только данные SQLite, аудиофайлы не трогаем");
+    appendActivity("warn", "Clearing the database", "Only SQLite data is deleted, audio files are not touched");
     await run(
       () => api.clearDatabase(catalogUuid),
       (value) => {
+        if (!isCurrentCatalog(catalogUuid)) return;
+        cancelCatalogRequests();
+        stopPreview();
+        setPlaybackQueue(null);
         resetLibraryState();
         resetSearchPlaylistState();
         setScanJob(null);
         setAnalysisJob(null);
-        const detail = `${value.tracks_deleted} треков · ${value.feature_rows_deleted} features · ${value.embedding_rows_deleted} embeddings · ${value.classifier_rows_deleted} classifiers`;
-        appendActivity("ok", "База очищена", detail);
+        const detail = `${value.tracks_deleted} ${plural(value.tracks_deleted, "track", "tracks")} · ${value.feature_rows_deleted} features · ${value.embedding_rows_deleted} embeddings · ${value.classifier_rows_deleted} classifiers`;
+        appendActivity("ok", "Database cleared", detail);
         return detail;
       }
     );
@@ -1132,10 +1179,14 @@ export function App() {
     await run(
       async () => {
         const result = await api.deleteTrack(track);
-        cancelTrackDetailRequest();
+        if (!isCurrentCatalog(track.catalog_uuid)) return result;
+        stopPreview((current) => "track_uuid" in current
+          ? sameTrackIdentity(current as Track, track)
+          : current.track_id === track.track_id);
+        cancelCatalogRequests();
         forgetTrack(track);
         updateCandidateTracks((tracks) => tracks.filter((item) => !sameTrackIdentity(item, track)));
-        appendActivity("ok", "Трек удалён из базы", displayTrack(track));
+        appendActivity("ok", "Track deleted from the database", displayTrack(track));
         return result;
       },
       () => displayTrack(track),
@@ -1145,11 +1196,11 @@ export function App() {
 
   async function handleResetAnalysis(adapter: ResetAdapter) {
     const label = analysisModelDisplayLabel(adapter);
-    appendActivity("warn", `${label} reset запущен`, "Точечная очистка результатов анализа");
+    appendActivity("warn", `${label} reset started`, "Clearing only these analysis results");
     await run(
       () => api.resetAnalysis(adapter),
       (result) => {
-        appendActivity("ok", `${label} reset завершен`, `features ${result.feature_rows_deleted} · embeddings ${result.embedding_rows_deleted} · classifiers ${result.classifier_rows_deleted}`);
+        appendActivity("ok", `${label} reset finished`, `features ${result.feature_rows_deleted} · embeddings ${result.embedding_rows_deleted} · classifiers ${result.classifier_rows_deleted}`);
         return `${label}: features ${result.feature_rows_deleted}, embeddings ${result.embedding_rows_deleted}, classifiers ${result.classifier_rows_deleted}`;
       },
       { refreshLibrary: true, refreshSummary: true }
@@ -1240,7 +1291,7 @@ export function App() {
 
   async function handleShutdownServer() {
     setBusy(true);
-    appendActivity("warn", "Остановка сервера запрошена");
+    appendActivity("warn", "Server shutdown requested");
     try {
       await shutdownApplication({
         requestShutdown: api.shutdownServer,
@@ -1250,7 +1301,7 @@ export function App() {
     } catch (error) {
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Ошибка", message);
+      appendActivity("error", "Error", message);
     } finally {
       setBusy(false);
     }
@@ -1258,24 +1309,24 @@ export function App() {
 
   async function handleExport(format: "m3u" | "csv") {
     if (!playlist.length) {
-      setNotice({ kind: "error", text: "Сет пуст" });
+      setNotice({ kind: "error", text: "The set is empty" });
       return;
     }
     const pathError = exportDirectoryError(outputDir);
     if (pathError) {
       setNotice({ kind: "error", text: pathError });
-      appendActivity("error", "Экспорт не запущен", pathError);
+      appendActivity("error", "Export not started", pathError);
       return;
     }
     await run(() => api.exportPlaylist(playlistName || "djts-playlist-title", playlist.map((track) => track.track_id), outputDir.trim(), format), (value) => {
-      appendActivity("ok", `Экспорт ${format.toUpperCase()}`, value.path);
+      appendActivity("ok", `${format.toUpperCase()} export`, value.path);
       return value.path;
     });
   }
 
   async function handleSavePlaylistToRhythmLabCollection() {
     if (!playlist.length) {
-      setNotice({ kind: "error", text: "Сет пуст" });
+      setNotice({ kind: "error", text: "The set is empty" });
       return;
     }
     const defaultName = playlistName.trim() || `Collection ${new Date().toISOString().slice(0, 10)}`;
@@ -1295,28 +1346,28 @@ export function App() {
   function handleGenreTagsApply() {
     if (!databaseCatalogUuid) return;
     if (!librarySummary.maest_analysis) {
-      setNotice({ kind: "error", text: "Нет MAEST жанров для записи" });
+      setNotice({ kind: "error", text: "No MAEST genres to write" });
       return;
     }
     const count = librarySummary.maest_analysis;
     requestConfirmation({
-      title: "Записать жанры в файлы?",
+      title: "Write genres to files?",
       message:
-        `Записать жанры MAEST в тег Genre у ${count} аудиофайлов? ` +
-        "Текущее значение Genre в этих файлах будет заменено. Запись идёт прямо в файлы на диске.",
+        `Write MAEST genres to the Genre tag of ${count} ${plural(count, "audio file", "audio files")}? ` +
+        "The current Genre value in these files will be replaced. This writes directly to the files on disk.",
       onConfirm: () => startGenreTagJob(count, databaseCatalogUuid),
     });
   }
 
   async function startGenreTagJob(count: number, catalogUuid: string) {
-    const targetText = `${count} MAEST треков`;
-    appendActivity("warn", "Запись жанров в теги файлов запущена", `${targetText} · standard Genre`);
+    const targetText = `${count} MAEST ${plural(count, "track", "tracks")}`;
+    appendActivity("warn", "Writing genres to file tags started", `${targetText} · standard Genre`);
     setProcessLogKind("genre_tags");
     setGenreTagJob(null);
     await run(() => api.genreTagJobStart(catalogUuid), (job) => {
       setGenreTagJob(job);
-      appendActivity("ok", "Genre tag job создан", `${job.job_id.slice(0, 8)} · ${job.total} треков`);
-      return `Genre tag job ${job.job_id.slice(0, 8)}: ${job.total} треков`;
+      appendActivity("ok", "Genre tag job created", `${job.job_id.slice(0, 8)} · ${job.total} ${plural(job.total, "track", "tracks")}`);
+      return `Genre tag job ${job.job_id.slice(0, 8)}: ${job.total} ${plural(job.total, "track", "tracks")}`;
     });
   }
 
@@ -1341,7 +1392,7 @@ export function App() {
       updateCandidateTracks((tracks) => tracks.map((item) => (sameTrackIdentity(item, updated) ? updated : item)));
       updatePreviewTrack(updated);
       setLikedTrackUpdate(updated);
-      appendActivity(updated.liked ? "ok" : "warn", updated.liked ? "Трек лайкнут" : "Лайк снят", displayTrack(updated));
+      appendActivity(updated.liked ? "ok" : "warn", updated.liked ? "Track liked" : "Like removed", displayTrack(updated));
       return updated;
     } catch (error) {
       if (
@@ -1350,7 +1401,7 @@ export function App() {
       ) return null;
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось изменить лайк", message);
+      appendActivity("error", "Could not change the like", message);
       return null;
     }
   }
@@ -1373,12 +1424,12 @@ export function App() {
       });
       const opened = openRhythmLabWindow(result, pendingWindow);
       const status = result.switched
-        ? "Rhythm Lab переключён на текущую библиотеку"
-        : result.already_running ? "Rhythm Lab уже запущен" : "Rhythm Lab запущен";
+        ? "Rhythm Lab switched to the current library"
+        : result.already_running ? "Rhythm Lab is already running" : "Rhythm Lab started";
       const statusText = opened ? status : `${status}: ${result.url}`;
       if (result.switch_error) {
-        setNotice({ kind: "warn", text: `${statusText}. Библиотека не переключена: ${result.switch_error}` });
-        appendActivity("warn", "Rhythm Lab не переключил библиотеку", result.switch_error);
+        setNotice({ kind: "warn", text: `${statusText}. The library was not switched: ${result.switch_error}` });
+        appendActivity("warn", "Rhythm Lab did not switch the library", result.switch_error);
       } else {
         setNotice({ kind: "ok", text: statusText });
         appendActivity("ok", status, result.source ? `source ${result.source.database_path}` : result.url);
@@ -1387,7 +1438,7 @@ export function App() {
       pendingWindow?.close();
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось запустить Rhythm Lab", message);
+      appendActivity("error", "Could not start Rhythm Lab", message);
     } finally {
       setBusy(false);
     }
@@ -1398,8 +1449,8 @@ export function App() {
       <main className="app-shell shutdown-complete-screen">
         <section className="shutdown-complete-card" role="status">
           <Power size={30} />
-          <h1>Остановка сервера запрошена</h1>
-          <p>Перед повторным запуском дождитесь завершения работы сервера в консоли. Если вкладка не закрылась автоматически, её можно закрыть вручную.</p>
+          <h1>Server shutdown requested</h1>
+          <p>Before starting again, wait for the server to finish in the console. If this tab did not close by itself, you can close it.</p>
         </section>
       </main>
     );
@@ -1414,17 +1465,18 @@ export function App() {
             DJ Track Similarity
           </h1>
         </div>
-        <nav className="workbench-nav" aria-label="Рабочая область">
-          <button type="button" aria-pressed={!setupCollapsed && !libraryCollapsed && !searchCollapsed} onClick={() => selectWorkspace("discover")}>DISCOVER</button>
-          <button type="button" aria-pressed={!setupCollapsed && libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("analyze")}>ANALYZE</button>
-          <button type="button" aria-pressed={setupCollapsed && !libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("library")}>LIBRARY</button>
-          <button type="button" aria-pressed={exportVisible} onClick={() => selectWorkspace("search")}>SEARCH</button>
+        <nav className="workbench-nav" aria-label="Workspace">
+          <button type="button" aria-pressed={!setOpen && !setupCollapsed && !libraryCollapsed && !searchCollapsed} onClick={() => selectWorkspace("discover")}>DISCOVER</button>
+          <button type="button" aria-pressed={!setOpen && !setupCollapsed && libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("analyze")}>ANALYZE</button>
+          <button type="button" aria-pressed={!setOpen && setupCollapsed && !libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("library")}>LIBRARY</button>
+          <button type="button" aria-pressed={!setOpen && exportVisible} onClick={() => selectWorkspace("search")}>SEARCH</button>
+          <button type="button" aria-pressed={setOpen} onClick={() => selectWorkspace("set")}>SET</button>
         </nav>
         <div className="topbar-actions">
           <button
             className="icon-button theme-toggle-button"
-            title="Переключить тему"
-            aria-label="Переключить тему"
+            title="Toggle theme"
+            aria-label="Toggle theme"
             aria-pressed={theme === "dark"}
             onClick={toggleTheme}
             type="button"
@@ -1433,8 +1485,8 @@ export function App() {
           </button>
           <button
             className={`icon-button log-frame-button ${logFrameOpen ? "active" : ""} ${logHasErrors ? "has-errors" : ""}`}
-            title="Открыть лог"
-            aria-label="Открыть лог"
+            title="Open log"
+            aria-label="Open log"
             aria-pressed={logFrameOpen}
             onClick={() => setLogFrameOpen(true)}
             type="button"
@@ -1443,8 +1495,8 @@ export function App() {
           </button>
           <button
             className="icon-button server-shutdown-button"
-            title="Остановить все серверы и закрыть вкладку"
-            aria-label="Остановить все серверы и закрыть вкладку"
+            title="Stop all servers and close the tab"
+            aria-label="Stop all servers and close the tab"
             disabled={busy}
             onClick={() => void handleShutdownServer()}
             type="button"
@@ -1453,8 +1505,8 @@ export function App() {
           </button>
           <button
             className="icon-button stop-button stop-active-stage-button"
-            title="Остановить текущий scan или анализ"
-            aria-label="Остановить текущий scan или анализ"
+            title="Stop the current scan or analysis"
+            aria-label="Stop the current scan or analysis"
             disabled={busy || !stageRunning}
             onClick={() => void handleStopActiveStage()}
             type="button"
@@ -1500,8 +1552,8 @@ export function App() {
           onClearDatabase={() => {
             if (!databaseCatalogUuid) return;
             requestConfirmation({
-              title: "Очистить базу?",
-              message: "Удалить все данные из SQLite базы: треки, анализы, эмбеддинги и текущий сет? Аудиофайлы на диске останутся.",
+              title: "Clear the database?",
+              message: "Delete all data from the SQLite database: tracks, analyses, embeddings and the current set? Audio files stay on disk.",
               onConfirm: () => handleClearDatabase(databaseCatalogUuid)
             });
           }}
@@ -1515,8 +1567,8 @@ export function App() {
           scanRootSelected={Boolean(scanImportSettings.root.trim())}
           onStart={() => void handleStageStart()}
           onResetAnalysis={(adapter) => requestConfirmation({
-            title: `Сбросить ${analysisModelDisplayLabel(adapter)}?`,
-            message: `Сбросить результаты ${analysisModelDisplayLabel(adapter)}? Аудиофайлы не трогаем, остальные алгоритмы останутся.`,
+            title: `Reset ${analysisModelDisplayLabel(adapter)}?`,
+            message: `Reset the ${analysisModelDisplayLabel(adapter)} results? Audio files are not touched, and results of the other models stay.`,
             onConfirm: () => handleResetAnalysis(adapter)
           })}
         />
@@ -1540,6 +1592,7 @@ export function App() {
           onToggleLibrarySortDirection={toggleLibrarySortDirection}
           loadError={libraryError}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           previewTrackId={preview?.track_id ?? null}
           tracks={orderedTracks}
           total={libraryTotal}
@@ -1587,6 +1640,7 @@ export function App() {
           promptNegativeWeight={promptNegativeWeight}
           textExecution={textFeedbackContext}
           databaseIdentity={databasePath && databaseCatalogUuid ? JSON.stringify([databasePath, databaseCatalogUuid]) : null}
+          catalogRemoval={catalogRemoval}
           busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
           filters={filters}
           setFilters={setFilters}
@@ -1639,8 +1693,8 @@ export function App() {
           }
           onAnalyzeClassifier={handleAnalyzeClassifier}
           onResetClassifier={(classifier) => requestConfirmation({
-            title: `Удалить результаты ${classifier.name}?`,
-            message: "Будут удалены только рассчитанные score этого классификатора. Аудиофайлы и результаты других классификаторов останутся.",
+            title: `Delete the ${classifier.name} results?`,
+            message: "Only this classifier’s calculated scores will be deleted. Audio files and the results of other classifiers stay.",
             onConfirm: () => handleResetClassifier(classifier)
           })}
           classifierJob={classifiers.some((classifier) => classifier.classifier_key === analysisJob?.adapter_name) ? analysisJob : null}
@@ -1657,7 +1711,9 @@ export function App() {
           togglePlaylist={togglePlaylist}
           onAddSearchCandidates={addSearchCandidatesToPlaylist}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
           preview={preview}
+          sourceKey={sourceKey}
           onSeek={seekPreview}
           setPreview={togglePreview}
           setMetadataTrack={(track) => void handleTrackDetails(track)}
@@ -1672,7 +1728,8 @@ export function App() {
             onChooseOutputFolder={() => void handleChooseOutputFolder()}
             busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
             playingTrackId={playingTrackId}
-            setPreview={togglePreview}
+            pendingTrackId={pendingTrackId}
+            setPreview={(track) => togglePreview(track, "playlist")}
             setMetadataTrack={(track) => void handleTrackDetails(track)}
             removeFromPlaylist={removeFromPlaylist}
             handleSaveToCollection={() => void handleSavePlaylistToRhythmLabCollection()}
@@ -1680,7 +1737,31 @@ export function App() {
           />
         ) : null}
       </section>
-      <PlayerDock preview={preview} playing={preview != null && playingTrackId === preview.track_id} audioRef={previewAudioRef} sourceKey={sourceKey} onToggle={togglePreview} onSeek={seekPreview} repeat={repeatTrack} onToggleRepeat={() => setRepeatTrack((value) => !value)} onToggleLiked={(track) => void handleToggleTrackLiked(track)} onDetails={(track) => void handleTrackDetails(track)} onSeed={addSeed} isSeed={preview != null && seedSet.has(preview.track_id)} onPrevious={preview && previousLibraryPlaybackTrack(playbackTracks, preview.track_id) ? () => playLibraryNeighbour("previous") : null} onNext={preview && nextLibraryPlaybackTrack(playbackTracks, preview.track_id, playbackShuffle, () => 0) ? () => playLibraryNeighbour("next") : null} />
+      <PlayerDock
+        preview={preview}
+        playbackState={playbackState}
+        audioRef={previewAudioRef}
+        sourceKey={sourceKey}
+        onToggle={togglePreview}
+        onSeek={seekPreview}
+        repeat={repeatTrack}
+        onToggleRepeat={() => setRepeatTrack((value) => !value)}
+        onToggleLiked={(track) => void handleToggleTrackLiked(track)}
+        onAddToPlaylist={(track) => {
+          if (!isCurrentCatalog(track.catalog_uuid)) return;
+          if (playlistSet.has(track.track_id)) {
+            setNotice({ kind: "idle", text: "The track is already in the set" });
+            return;
+          }
+          togglePlaylist(track);
+          setNotice({ kind: "ok", text: "Track added to the set" });
+        }}
+        onDetails={(track) => void handleTrackDetails(track)}
+        onSeed={addSeed}
+        isSeed={preview != null && seedSet.has(preview.track_id)}
+        onPrevious={preview && previousLibraryPlaybackTrack(playbackTracks, preview.track_id) ? () => playLibraryNeighbour("previous") : null}
+        onNext={preview && nextLibraryPlaybackTrack(playbackTracks, preview.track_id, playbackShuffle, () => 0) ? () => playLibraryNeighbour("next") : null}
+      />
       {sourceUrl ? (
         <audio
           key={sourceKey}
@@ -1695,16 +1776,17 @@ export function App() {
           sonaraBpmRange={sonaraBpmRangeLocked ? sonaraBpmRange : undefined}
           onClose={() => setMetadataTrack(null)}
           onDelete={(track) => requestConfirmation({
-            title: "Удалить трек из базы?",
-            message: `Будут удалены трек и все связанные данные SQLite. Аудиофайл ${displayTrack(track)} на диске останется.`,
+            title: "Delete the track from the database?",
+            message: `The track and all its SQLite data will be deleted. The audio file ${displayTrack(track)} stays on disk.`,
             onConfirm: () => handleDeleteTrack(track),
           })}
           onPreview={togglePreview}
           onSeek={(seconds) => {
-            if (preview?.track_id !== metadataTrack.track_id) setCandidatePlayback(null);
+            if (preview?.track_id !== metadataTrack.track_id) setPlaybackQueue(null);
             toggleAudioPreview(metadataTrack, seconds);
           }}
           playingTrackId={playingTrackId}
+          pendingTrackId={pendingTrackId}
         />
       )}
       {scanImportOpen && (
@@ -1750,7 +1832,7 @@ export function App() {
         />
       )}
       {scanImportStartToast && (
-        <div className="scan-import-start-toast" role="status" aria-live="polite">Подготавливаем список треков…</div>
+        <div className="scan-import-start-toast" role="status" aria-live="polite">Preparing the track list…</div>
       )}
       {confirmation && (
           <ConfirmationDialog
@@ -1759,6 +1841,14 @@ export function App() {
             onCancel={cancelConfirmation}
           />
       )}
+      <SetWorkspace
+        open={setOpen}
+        catalogUuid={databaseCatalogUuid}
+        playlist={playlist}
+        onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}
+        onRemove={removeFromPlaylist}
+        onPlaying={stopPreview}
+      />
       {logFrameOpen && (
         <LogFrameDialog
           processLogKind={processLogKind}
@@ -1782,14 +1872,17 @@ export function App() {
           setProcessLogKind("audio_dedup");
         }}
         playingTrackId={playingTrackId}
+        pendingTrackId={pendingTrackId}
         onPreview={(file) => togglePreview({ track_id: file.track_id })}
         onClose={() => setAudioDedupOpen(false)}
         onDeleted={(message, deletedTrackIds) => {
-          const catalogUuid = databaseCatalogUuidRef.current;
-          if (catalogUuid) {
-            forgetTrackIds(catalogUuid, deletedTrackIds);
+          if (!databaseCatalogUuid || !isCurrentCatalog(databaseCatalogUuid)) return;
+          if (deletedTrackIds.length) {
+            cancelCatalogRequests();
+            stopPreview((current) => deletedTrackIds.includes(current.track_id));
+            forgetTrackIds(databaseCatalogUuid, deletedTrackIds);
             updateCandidateTracks((tracks) => tracks.filter((item) => (
-              item.catalog_uuid !== catalogUuid || !deletedTrackIds.includes(item.track_id)
+              item.catalog_uuid !== databaseCatalogUuid || !deletedTrackIds.includes(item.track_id)
             )));
           }
           setNotice({ kind: "ok", text: message });

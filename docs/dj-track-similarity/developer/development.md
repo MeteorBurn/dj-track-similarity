@@ -37,8 +37,8 @@ uv sync --locked --extra sonara --extra ml --extra rhythm-lab --extra dev
 `pyproject.toml` declares five extras: `sonara`, `ml`, `rhythm-lab`,
 `audio-online`, and `dev`. Each run installs exactly the set you name, so name
 every extra you want in one command. `ml` and `sonara` resolve through
-`[tool.uv.sources]`, which only `uv` reads. On Windows AMD64 with Python 3.10,
-`uv` selects the PyTorch packages from the CUDA 13.0 index.
+`[tool.uv.sources]`, which only `uv` reads. On Windows AMD64 with Python 3.12,
+`uv` selects the PyTorch packages from the CUDA 13.2 index.
 
 ## Ports
 

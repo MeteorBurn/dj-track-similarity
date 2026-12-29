@@ -155,8 +155,8 @@ the candidate query, so a rerun after a retrain finds no work until the stored s
 ### `dj-sim doctor`
 
 Print Python, Torch, CUDA, and recommended Torch-index diagnostics. When Torch is installed, it
-also validates the audio runtime: the selected FFmpeg `8.1.1` full shared directory, its required
-library paths, and PyAV `17.1.0` imported from the active Python environment. Without Torch the
+also validates the audio runtime: the selected FFmpeg `9.x` full shared directory, its required
+library paths, and PyAV `19.1.0` imported from the active Python environment. Without Torch the
 command returns before the audio check. It takes no command-specific options.
 
 ### `dj-sim text-search QUERY`

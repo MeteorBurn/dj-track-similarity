@@ -54,6 +54,7 @@ from .library_read_models import (
     _parse_maest_genres,
     _read_context,
     _sonara_core,
+    _sonara_segments,
     _track_summary,
 )
 from .library_query_sql import (
@@ -365,6 +366,7 @@ class LibraryQueryRepository:
                 ),
                 file_tags=_file_tags(row),
                 sonara_core=sonara,
+                sonara_segments=() if sonara is None else _sonara_segments(connection, track_id=numeric_id),
                 sheetsage2_features=read_sheetsage2_features(connection, numeric_id),
                 maest=maest,
                 embeddings=embeddings,
@@ -640,7 +642,6 @@ class LibraryQueryRepository:
                             if sonara is None
                             else sonara.detected_key_camelot or sonara.detected_key_name
                         ),
-                        sonara_energy=(None if sonara is None else sonara.energy_score),
                     )
                 )
             return tuple(result)

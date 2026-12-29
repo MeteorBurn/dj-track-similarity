@@ -108,11 +108,14 @@ class AnalysisPipelineManager:
             self._set_stage(job_id, stage, state="running")
             try:
                 child_id, child_state = self._run_stage(job_id, stage, payload)
-            except Exception as error:
+            except BaseException as error:
+                # A native panic (pyo3) is not an Exception; it must still end the job.
                 self._set_stage(job_id, stage, state="failed", error=str(error))
                 self._update(
                     job_id, state="failed", finished_at=time.time(), current_stage=None
                 )
+                if not isinstance(error, Exception):
+                    raise
                 return self.get(job_id)
             self._set_stage(job_id, stage, state=child_state, child_job_id=child_id)
             if child_state == "cancelled":

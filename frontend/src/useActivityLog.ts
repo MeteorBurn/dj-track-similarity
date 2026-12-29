@@ -3,7 +3,7 @@ import type { ActivityEvent } from "./jobUi";
 
 export function useActivityLog() {
   const [activityLog, setActivityLog] = useState<ActivityEvent[]>([
-    { id: 1, time: Date.now(), level: "info", message: "Интерфейс загружен" }
+    { id: 1, time: Date.now(), level: "info", message: "Interface loaded" }
   ]);
 
   function appendActivity(level: ActivityEvent["level"], message: string, detail?: string) {

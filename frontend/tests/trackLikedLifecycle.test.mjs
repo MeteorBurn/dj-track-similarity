@@ -22,6 +22,12 @@ function textContent(node) {
 function harness() {
   const slots = [];
   let cursor = 0;
+  let renderingDock = false;
+  const keyboard = {
+    modal: false,
+    querySelector() { return this.modal ? {} : null; },
+    addEventListener(event, handler) { this[event] = handler; },
+  };
   const react = {
     memo: (component) => component,
     useState(initial) {
@@ -34,7 +40,8 @@ function harness() {
     useRef(initial) { return slots[cursor++] ??= { current: initial }; },
     useMemo: (fn) => fn(),
     useCallback: (fn) => fn,
-    useEffect: () => {},
+    useSyncExternalStore: (_, snapshot) => snapshot(),
+    useEffect(effect) { if (renderingDock) effect(); },
   };
   let catalog = "A";
   let mutation;
@@ -48,6 +55,7 @@ function harness() {
     },
     classifiers: async () => [],
     tracks: async () => ({ items: [], total: 0, offset: 0, limit: 200 }),
+    track: async (id) => (await api.tracks()).items.find((item) => item.track_id === id),
     librarySummary: async () => ({}),
     latestScanJob: async () => null,
     latestAnalysisJob: async () => null,
@@ -78,14 +86,15 @@ function harness() {
     }).outputText;
     vm.runInNewContext(compiled, {
       module, exports: module.exports, require: (name) => load(name, dirname(path)),
-      console, crypto, AbortController, Error, setTimeout, clearTimeout,
+      console, crypto, AbortController, Error, setTimeout, clearTimeout, document: keyboard,
       window: { localStorage: { getItem: () => null } },
     });
     return module.exports;
   }
   const { App } = load("./App");
   function find(node, name) {
-    if (node?.type?.name === name || (name === "notice" && node?.props?.className?.startsWith("notice "))) return node.props;
+    if (node?.type?.name === name || node?.props?.name === name
+      || (name === "notice" && node?.props?.className?.startsWith("notice "))) return node.props;
     const children = node?.props?.children;
     for (const child of Array.isArray(children) ? children.flat(Infinity) : [children]) {
       if (child && typeof child === "object") {
@@ -99,6 +108,8 @@ function harness() {
     const tree = App();
     return {
       library: find(tree, "LibraryPanel"), search: find(tree, "SearchPlaylistPanel"), dock: find(tree, "PlayerDock"),
+      tracks: find(tree, "TrackPanel"), exportPanel: find(tree, "PlaylistExportPanel"),
+      metadata: find(tree, "TrackMetadataDialog"), dedup: find(tree, "AudioDedupDialog"),
       confirmation: find(tree, "ConfirmationDialog"), notice: textContent(find(tree, "notice").children),
     };
   }
@@ -108,8 +119,219 @@ function harness() {
     await flush();
     return rerender ? render() : undefined;
   }
-  return { render, choose, likeCalls, switchCalls, api, startMutation: () => (mutation = deferred()) };
+  function timeline(seeks) {
+    const { dock } = render();
+    function onSeek(track, seconds) {
+      seeks.push([track.track_id, seconds]);
+      dock.onSeek(track, seconds);
+    }
+    renderingDock = true;
+    const player = load("./PlayerDock").PlayerDock({ ...dock, onSeek });
+    renderingDock = false;
+    return find(player, "player-position");
+  }
+  return { render, timeline, keyboard, choose, likeCalls, switchCalls, api, startMutation: () => (mutation = deferred()) };
 }
+
+test("player shortcuts respect editing and dialogs and can only add the current track once", async () => {
+  const h = harness();
+  h.api.previewInfo = async () => ({ duration_seconds: 180 });
+  const track = { track_id: 5, catalog_uuid: "A", track_uuid: "five", file_path: "5.wav", liked: false };
+  (await h.choose("A")).tracks.onPreview(track);
+  await flush();
+  const seeks = [];
+  function press(key, overrides = {}) {
+    h.timeline(seeks);
+    let handled = false;
+    h.keyboard.keydown({ key, target: { closest: () => null }, preventDefault() { handled = true; }, ...overrides });
+    return handled;
+  }
+  assert.equal(press("+", { target: { closest: () => ({}) } }), false);
+  h.keyboard.modal = true;
+  assert.equal(press("+"), false);
+  h.keyboard.modal = false;
+  assert.equal(press("+", { ctrlKey: true }), false);
+  assert.equal(h.render().search.playlist.length, 0);
+  press("+", { shiftKey: true });
+  press("+");
+  assert.deepEqual([...h.render().search.playlist], [track]);
+  press(" ");
+  assert.equal(h.render().dock.playbackState, "paused");
+  press("ArrowRight");
+  press("ArrowLeft");
+  assert.deepEqual(seeks, [[5, 5], [5, 0]]);
+  assert.equal(h.render().dock.playbackState, "paused");
+  const pending = h.startMutation();
+  press("д", { code: "KeyL" });
+  press("д", { code: "KeyL", repeat: true });
+  assert.deepEqual(h.likeCalls, [[track, true]]);
+  pending.resolve({ ...track, liked: true });
+  await flush();
+  assert.equal(h.render().dock.preview.liked, true);
+});
+
+test("dragging the timeline previews the position and commits only the final seek", async () => {
+  const h = harness();
+  h.api.previewInfo = async () => ({ duration_seconds: 180 });
+  h.render().tracks.onPreview({ track_id: 1 });
+  await flush();
+  const seeks = [];
+  const slider = () => h.timeline(seeks);
+  const input = { setPointerCapture() {}, valueAsNumber: 0 };
+  const pointer = { button: 0, isPrimary: true, pointerId: 1, currentTarget: input };
+  const move = (value) => {
+    input.valueAsNumber = value;
+    input.value = String(value);
+    slider().onChange({ target: input, currentTarget: input });
+  };
+  slider().onPointerDown?.(pointer);
+  move(12);
+  move(42);
+  assert.deepEqual(seeks, [], "dragging must keep the current stream");
+  assert.equal(slider().value, 42);
+  slider().onPointerUp(pointer);
+  assert.deepEqual(seeks, [[1, 42]]);
+
+  slider().onPointerDown(pointer);
+  move(80);
+  slider().onPointerCancel(pointer);
+  assert.equal(slider().value, 42);
+  move(43); // Keyboard or assistive input has no pointer gesture.
+  assert.deepEqual(seeks, [[1, 42], [1, 43]]);
+
+  slider().onPointerDown(pointer);
+  move(90);
+  h.render().tracks.onPreview({ track_id: 2 });
+  await flush();
+  slider().onPointerUp(pointer);
+  assert.equal(slider().value, 0);
+  assert.equal(seeks.length, 2, "a pending seek must not reach the next track");
+});
+
+test("preview from the export panel follows the live set instead of the library or search order", async () => {
+  const h = harness();
+  const items = [1, 2, 5].map((track_id) => ({
+    track_id, catalog_uuid: "A", track_uuid: String(track_id), file_path: `${track_id}.wav`,
+  }));
+  const [first, second, fifth] = items;
+  h.api.tracks = async () => ({ items, total: items.length, offset: 0 });
+  h.api.previewInfo = async () => ({ duration_seconds: 180 });
+  const ui = await h.choose("A");
+  ui.library.onToggleCollapsed();
+  ui.tracks.onToggleCollapsed();
+  for (const track of [first, fifth, second]) ui.search.togglePlaylist(track);
+  h.render().exportPanel.setPreview(first);
+  h.render().dock.onNext();
+  assert.equal(h.render().dock.preview.track_id, fifth.track_id);
+  h.render().dock.onPrevious();
+  assert.equal(h.render().dock.preview.track_id, first.track_id);
+  h.render().exportPanel.removeFromPlaylist(fifth.track_id);
+  h.render().dock.onNext();
+  assert.equal(h.render().dock.preview.track_id, second.track_id);
+  assert.equal(h.render().dock.onNext, null);
+  h.render().tracks.onPreview(first);
+  h.render().dock.onNext();
+  assert.equal(h.render().dock.preview.track_id, second.track_id);
+  assert.ok(h.render().dock.onNext, "library playback can continue past the last set track");
+
+  h.render().search.togglePlaylist(fifth);
+  h.render().exportPanel.setPreview(second);
+  h.render().exportPanel.removeFromPlaylist(second.track_id);
+  assert.equal(h.render().dock.preview.track_id, second.track_id, "the current track can finish");
+  assert.ok(h.render().dock.onPrevious);
+  assert.ok(h.render().dock.onNext);
+  h.render().search.togglePlaylist(first);
+  assert.equal(h.render().dock.onPrevious, null);
+  h.render().dock.onNext();
+  assert.equal(h.render().dock.preview.track_id, fifth.track_id);
+  assert.equal(h.render().dock.onPrevious, null, "removed tracks do not return to the queue");
+});
+
+test("catalog deletion invalidates only the matching preview, including deferred replies", async () => {
+  const h = harness();
+  const track = { track_id: 5, catalog_uuid: "A", track_uuid: "five", file_path: "5.wav" };
+  const other = { ...track, track_id: 8, track_uuid: "eight" };
+  h.api.previewInfo = async () => ({ duration_seconds: 120 });
+  h.api.tracks = async () => ({ items: [track, other], total: 2, offset: 0 });
+  h.api.clearDatabase = async () => ({ tracks_deleted: 1 });
+  await h.choose("A");
+  for (const switchTrack of [true, false]) {
+    const deleted = deferred();
+    h.api.deleteTrack = () => deleted.promise;
+    h.render().tracks.onPreview(track);
+    h.render().tracks.onDetails(track);
+    await flush();
+    h.render().metadata.onDelete(track);
+    h.render().confirmation.onConfirm();
+    if (switchTrack) h.render().tracks.onPreview(other);
+    deleted.resolve({});
+    await flush();
+    assert.equal(h.render().dock.preview, switchTrack ? other : null);
+  }
+  h.render().tracks.onPreview(other);
+  h.render().dedup.onDeleted("skipped", [track.track_id]);
+  assert.equal(h.render().dock.preview, other);
+  h.render().dedup.onDeleted("deleted", [other.track_id]);
+  assert.equal(h.render().dock.preview, null);
+  h.render().tracks.onPreview(track);
+  h.render().library.onClearDatabase();
+  h.render().confirmation.onConfirm();
+  await flush();
+  assert.equal(h.render().dock.preview, null);
+
+  const oldReport = h.render().dedup;
+  const otherCatalog = { ...track, catalog_uuid: "B", track_uuid: "b5" };
+  const next = await h.choose("B");
+  next.tracks.onPreview(otherCatalog);
+  next.search.togglePlaylist(otherCatalog);
+  oldReport.onDeleted("late reply", [track.track_id]);
+  assert.equal(h.render().dock.preview, otherCatalog);
+  assert.deepEqual([...h.render().search.playlist], [otherCatalog]);
+});
+
+test("catalog removals before the playing position keep the next surviving set track", async () => {
+  const h = harness();
+  const items = [1, 2, 5, 8, 9].map((track_id) => ({
+    track_id, catalog_uuid: "A", track_uuid: String(track_id), file_path: `${track_id}.wav`,
+  }));
+  h.api.tracks = async () => ({ items, total: items.length, offset: 0 });
+  h.api.previewInfo = async () => ({ duration_seconds: 90 });
+  const ui = await h.choose("A");
+  ui.library.onToggleCollapsed();
+  ui.tracks.onToggleCollapsed();
+  for (const track of items) ui.search.togglePlaylist(track);
+  h.render().exportPanel.setPreview(items[2]);
+  h.render().exportPanel.removeFromPlaylist(5);
+  h.render().dedup.onDeleted("two deletions", [1, 2]);
+  assert.equal(h.render().dock.onPrevious, null);
+  h.render().dock.onNext();
+  assert.equal(h.render().dock.preview.track_id, 8);
+  assert.deepEqual(Array.from(h.render().search.playlist, t => t.track_id), [8, 9]);
+});
+
+test("a search that started before deletion cannot return the deleted candidate", async () => {
+  const h = harness();
+  const seed = { track_id: 2, catalog_uuid: "A", track_uuid: "seed", file_path: "2.wav" };
+  const candidate = { ...seed, track_id: 1, track_uuid: "one", file_path: "1.wav" };
+  const old = deferred();
+  let signal;
+  h.api.sonaraSearch = (_, options) => { signal = options.signal; return old.promise; };
+  h.api.tracks = async () => ({ items: [seed, candidate], total: 2, offset: 0 });
+  h.api.deleteTrack = async () => ({});
+  (await h.choose("A")).search.addSeed(seed);
+  h.render().search.handleSonaraSearch();
+  h.render().tracks.onDetails(candidate);
+  await flush();
+  h.render().metadata.onDelete(candidate);
+  h.render().confirmation.onConfirm();
+  await flush();
+  old.resolve([{ track: candidate, score: 0.9 }]);
+  await flush();
+  assert.equal(h.render().search.results.length, 0);
+  assert.equal(signal.aborted, true);
+  assert.equal(h.render().search.busy, false);
+  assert.equal(h.render().search.seedTracks[0], seed);
+});
 
 test("a missing library file is opened only after confirmation, and then created", async () => {
   const h = harness();

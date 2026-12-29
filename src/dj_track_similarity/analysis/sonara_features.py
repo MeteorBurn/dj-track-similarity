@@ -22,7 +22,6 @@ from .sonara_runtime import (
     DEFAULT_SONARA_BPM_MIN,
     SONARA_ANALYSIS_MODE,
     SONARA_SAMPLE_RATE,
-    SONARA_VOCALNESS_MODEL_SELECTOR,
     sonara_requested_features,
 )
 from .sonara_results import prepare_sonara_write
@@ -126,7 +125,6 @@ def analyze_and_store_sonara_batch(
         bpm_min=bpm_min,
         bpm_max=bpm_max,
         features=list(sonara_requested_features()),
-        vocalness_model=SONARA_VOCALNESS_MODEL_SELECTOR,
         progress=progress,
     )
     analyze_seconds = time.perf_counter() - analyze_started
@@ -256,7 +254,6 @@ def _analysis_mapping_with_ffmpeg_fallback(
                 bpm_min=bpm_min,
                 bpm_max=bpm_max,
                 features=list(sonara_requested_features()),
-                vocalness_model=SONARA_VOCALNESS_MODEL_SELECTOR,
             )
         )
     except Exception as fallback_error:

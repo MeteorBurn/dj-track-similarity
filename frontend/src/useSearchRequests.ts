@@ -200,11 +200,11 @@ export function useSearchRequests({
 
   async function handleSonaraSearch() {
     if (!seeds.length) {
-      setNotice({ kind: "error", text: "Выберите seed-треки" });
+      setNotice({ kind: "error", text: "Choose seed tracks" });
       return;
     }
     const ticket = beginGenericSearchRequest();
-    appendActivity("info", "SONARA search запущен", `${seeds.length} seed`);
+    appendActivity("info", "SONARA search started", `${seeds.length} seed`);
     try {
       const value = await api.sonaraSearch({
         seed_track_ids: seeds,
@@ -215,14 +215,14 @@ export function useSearchRequests({
         signal: ticket.controller.signal,
       });
       if (commitGenericSearchResults(ticket, "sonara", value)) {
-        appendActivity("ok", "SONARA search завершен", `Найдено: ${value.length}`);
-        setNotice({ kind: "ok", text: `Найдено: ${value.length}` });
+        appendActivity("ok", "SONARA search finished", `Found: ${value.length}`);
+        setNotice({ kind: "ok", text: `Found: ${value.length}` });
       }
     } catch (error) {
       if (!genericSearchRequestIsCurrent(ticket) || isAbortError(error)) return;
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "SONARA search недоступен", message);
+      appendActivity("error", "SONARA search is unavailable", message);
     } finally {
       finishGenericSearchRequest(ticket);
     }
@@ -234,7 +234,7 @@ export function useSearchRequests({
     const databaseKey = randomTrackDatabaseKey;
     randomTrackAbortController.current = controller;
     setRandomSonaraTrackPending(true);
-    appendActivity("info", "Добавление случайного SONARA seed", `Исключено текущих seed: ${seeds.length}`);
+    appendActivity("info", "Adding a random SONARA seed", `Current seeds excluded: ${seeds.length}`);
     try {
       const track = await api.randomSonaraTrack({
         exclude_track_ids: seeds,
@@ -247,13 +247,13 @@ export function useSearchRequests({
       }
       addSeed(track);
       const selected = displayTrack(track);
-      appendActivity("ok", "Добавлен случайный SONARA seed", selected);
-      setNotice({ kind: "ok", text: `Добавлен seed: ${selected}` });
+      appendActivity("ok", "Random SONARA seed added", selected);
+      setNotice({ kind: "ok", text: `Seed added: ${selected}` });
     } catch (error) {
       if (!randomTrackRequestIsCurrent(controller, databaseKey) || isAbortError(error)) return;
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", "Не удалось добавить случайный SONARA seed", message);
+      appendActivity("error", "Could not add a random SONARA seed", message);
     } finally {
       if (randomTrackRequestIsCurrent(controller, databaseKey)) {
         randomTrackAbortController.current = null;
@@ -269,7 +269,7 @@ export function useSearchRequests({
     randomTrackAbortController.current = controller;
     const label = seedSearchModelPresentation[seedSearchModel].label;
     setRandomEmbeddingTrackPending(true);
-    appendActivity("info", `Добавление случайного ${label} seed`, `Исключено текущих seed: ${seeds.length}`);
+    appendActivity("info", `Adding a random ${label} seed`, `Current seeds excluded: ${seeds.length}`);
     try {
       const track = await api.randomEmbeddingTrack({
         analysis_family: seedSearchModel,
@@ -284,13 +284,13 @@ export function useSearchRequests({
       }
       addSeed(track);
       const selected = displayTrack(track);
-      appendActivity("ok", `Добавлен случайный ${label} seed`, selected);
-      setNotice({ kind: "ok", text: `Добавлен seed: ${selected}` });
+      appendActivity("ok", `Random ${label} seed added`, selected);
+      setNotice({ kind: "ok", text: `Seed added: ${selected}` });
     } catch (error) {
       if (!randomTrackRequestIsCurrent(controller, databaseKey) || isAbortError(error)) return;
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", `Не удалось добавить случайный ${label} seed`, message);
+      appendActivity("error", `Could not add a random ${label} seed`, message);
     } finally {
       if (randomTrackRequestIsCurrent(controller, databaseKey)) {
         randomTrackAbortController.current = null;
@@ -300,7 +300,7 @@ export function useSearchRequests({
   }
   async function handleEmbeddingSearch(analysisFamily: EmbeddingSource) {
     if (!seeds.length) {
-      const error = new Error("Выберите хотя бы один seed-трек");
+      const error = new Error("Choose at least one seed track");
       setNotice({ kind: "error", text: error.message });
       throw error;
     }
@@ -309,7 +309,7 @@ export function useSearchRequests({
     }
     const label = seedSearchModelPresentation[analysisFamily].label;
     const ticket = beginGenericSearchRequest();
-    appendActivity("info", `${label} search запущен`, `${seeds.length} seed`);
+    appendActivity("info", `${label} search started`, `${seeds.length} seed`);
     try {
       const value = await api.search({
         analysis_family: analysisFamily,
@@ -323,14 +323,14 @@ export function useSearchRequests({
         signal: ticket.controller.signal,
       });
       if (commitGenericSearchResults(ticket, analysisFamily, value)) {
-        appendActivity("ok", `${label} search завершен`, `Найдено: ${value.length}`);
-        setNotice({ kind: "ok", text: `Найдено: ${value.length}` });
+        appendActivity("ok", `${label} search finished`, `Found: ${value.length}`);
+        setNotice({ kind: "ok", text: `Found: ${value.length}` });
       }
     } catch (error) {
       if (!genericSearchRequestIsCurrent(ticket) || isAbortError(error)) return;
       const message = errorText(error);
       setNotice({ kind: "error", text: message });
-      appendActivity("error", `${label} search недоступен`, message);
+      appendActivity("error", `${label} search is unavailable`, message);
       throw error;
     } finally {
       finishGenericSearchRequest(ticket);

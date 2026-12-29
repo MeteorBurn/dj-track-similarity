@@ -238,8 +238,8 @@ audio, so every session asks for it again.
 ## Decode recovery
 
 SONARA normally decodes each path through its Symphonia path. If an individual result reports a
-decode or codec failure, the project loads PyAV `17.1.0` from the active Python environment after
-registering the validated FFmpeg `8.1.1` full shared runtime. It opens the same input with
+decode or codec failure, the project loads PyAV `19.1.0` from the active Python environment after
+registering the validated FFmpeg `9.x` full shared runtime. It opens the same input with
 `fflags=+discardcorrupt+genpts` and passes `err_detect=ignore_err` to the decoder. It retains valid
 decoded frames, discards only a malformed `AVERROR_INVALIDDATA` packet, downmixes the PCM by the
 arithmetic channel mean to mono `float32`, resamples for SONARA when necessary, and retries through

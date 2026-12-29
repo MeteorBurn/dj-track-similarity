@@ -4,6 +4,8 @@ import { errorText, isAbortError } from "./errors";
 import { emptyPreviewPosition, writePreviewPosition } from "./previewPosition";
 import type { PreviewTarget } from "./useSearchPlaylist";
 
+export type PlaybackState = "idle" | "loading" | "playing" | "buffering" | "paused" | "ended" | "error";
+
 type Selection = {
   track: PreviewTarget;
   databaseKey: string | null;
@@ -17,7 +19,9 @@ type Stream = {
   selection: Selection;
   start: number;
   elapsed: number;
+  // Playback intent survives buffering. Only the media element confirms audible playback.
   playing: boolean;
+  started: boolean;
   ended: boolean;
   failed: boolean;
   audio: HTMLAudioElement | null;
@@ -41,7 +45,7 @@ export function useAudioPreview(options: {
   const current = useRef<Stream | null>(null);
   const nextId = useRef(0);
   const [stream, setStream] = useState<Stream | null>(null);
-  const [playingTrackId, setPlayingTrackId] = useState<number | null>(null);
+  const [playbackState, setPlaybackState] = useState<PlaybackState>("idle");
   // The selection owns the previewed track; this only re-reads it after a mutation.
   const [, rereadPreviewTrack] = useState(0);
 
@@ -69,11 +73,11 @@ export function useAudioPreview(options: {
     updatePosition(value);
     value.failed = true;
     value.playing = false;
-    setPlayingTrackId(null);
+    setPlaybackState("error");
     const audio = value.audio;
     value.audio = null;
     releaseAudio(audio);
-    latest.current.onError(`Не удалось воспроизвести трек: ${value.selection.metadataError ?? errorText(error)}`);
+    latest.current.onError(`Could not play the track: ${value.selection.metadataError ?? errorText(error)}`);
   }
 
   function play(value: Stream) {
@@ -89,7 +93,7 @@ export function useAudioPreview(options: {
     value.ended = true;
     value.playing = false;
     updatePosition(value);
-    setPlayingTrackId(null);
+    setPlaybackState("ended");
     latest.current.onEnded(value.selection.track);
   }
 
@@ -97,13 +101,13 @@ export function useAudioPreview(options: {
     const previous = current.current;
     const value: Stream = {
       id: ++nextId.current, selection, start, elapsed: 0, playing,
-      ended: false, failed: false, audio: null,
+      started: false, ended: false, failed: false, audio: null,
     };
     // Invalidate old callbacks before pause/load can queue further media events.
     current.current = value;
     releaseAudio(previous?.audio ?? null);
     setStream(value);
-    setPlayingTrackId(playing ? selection.track.track_id : null);
+    setPlaybackState(playing ? "loading" : "paused");
     updatePosition(value);
     if (selection.duration > 0 && start >= selection.duration) {
       if (playing) finish(value);
@@ -122,13 +126,13 @@ export function useAudioPreview(options: {
       }
       if (value.playing) {
         value.playing = false;
-        setPlayingTrackId(null);
+        setPlaybackState("paused");
         value.audio?.pause();
       } else if (value.ended || value.failed) {
         startStream(value.selection, value.ended ? 0 : value.start + value.elapsed, true);
       } else {
         value.playing = true;
-        setPlayingTrackId(track.track_id);
+        setPlaybackState("loading");
         play(value);
       }
       return;
@@ -155,7 +159,7 @@ export function useAudioPreview(options: {
       if (!active || !isCurrent(active) || active.selection !== selection || isAbortError(error)) return;
       selection.metadataError = errorText(error);
       const message = active.failed
-        ? "Не удалось воспроизвести трек" : "Не удалось определить длительность трека";
+        ? "Could not play the track" : "Could not determine the track duration";
       latest.current.onError(`${message}: ${selection.metadataError}`);
     });
   }
@@ -177,13 +181,15 @@ export function useAudioPreview(options: {
     startStream(value.selection, start, value.playing);
   }
 
-  function stopPreview() {
+  function stopPreview(matches?: (track: PreviewTarget) => boolean) {
     const value = current.current;
+    // A deletion may finish after playback has moved to a different track or library.
+    if (matches && (!value || value.selection.databaseKey !== options.databaseKey || !matches(value.selection.track))) return;
     current.current = null;
     value?.selection.controller.abort();
     releaseAudio(value?.audio ?? null);
     setStream(null);
-    setPlayingTrackId(null);
+    setPlaybackState("idle");
     writePreviewPosition(emptyPreviewPosition);
   }
 
@@ -213,13 +219,23 @@ export function useAudioPreview(options: {
       timeupdate: position,
       durationchange: position,
       play: () => { if (!isCurrent(stream) || !stream.playing) audio.pause(); },
+      playing: () => {
+        if (!isCurrent(stream) || !stream.playing || audio.paused || audio.ended) return;
+        stream.started = true;
+        setPlaybackState("playing");
+      },
+      waiting: () => {
+        if (isCurrent(stream) && stream.playing && stream.started && !audio.paused && !audio.ended) {
+          setPlaybackState("buffering");
+        }
+      },
       pause: () => {
         if (!isCurrent(stream) || !audio.paused || audio.ended || stream.failed) return;
         stream.playing = false;
-        setPlayingTrackId(null);
+        setPlaybackState("paused");
       },
       ended: () => finish(stream),
-      error: () => failPlayback(stream, audio.error?.message || "Не удалось прочитать аудиопоток"),
+      error: () => failPlayback(stream, audio.error?.message || "Could not read the audio stream"),
     };
     for (const [name, handler] of Object.entries(events)) audio.addEventListener(name, handler);
     play(stream);
@@ -230,9 +246,12 @@ export function useAudioPreview(options: {
     };
   }, [stream, sourceUrl]);
 
+  const trackId = stream?.selection.track.track_id ?? null;
   return {
     preview: stream?.selection.track ?? null,
-    playingTrackId,
+    playbackState,
+    playingTrackId: playbackState === "playing" ? trackId : null,
+    pendingTrackId: playbackState === "loading" || playbackState === "buffering" ? trackId : null,
     previewAudioRef,
     sourceKey: stream?.id,
     sourceUrl,

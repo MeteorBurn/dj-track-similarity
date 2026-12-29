@@ -84,7 +84,7 @@ def validate_sheetsage2_timeline(payload: Mapping[str, object]) -> dict[str, obj
             if not isinstance(rhythm.get("timestamp_anchor"), bool):
                 raise ValueError("SheetSage2 timestamp_anchor must be boolean")
             anchors += rhythm["timestamp_anchor"]
-        for key in ("chord", "key", "structure"):
+        for key in ("key", "structure"):
             interval = event.get(key)
             if interval is None:
                 continue
@@ -140,7 +140,7 @@ def derive_sheetsage2_features(payload: Mapping[str, object]) -> dict[str, objec
     events = data["events"]
     beats = []
     meter_changes = []
-    intervals = {key: [] for key in ("chord", "key", "structure")}
+    intervals = {key: [] for key in ("key", "structure")}
     notes = []
     for event in events:
         time_s = event["time_s"]
@@ -161,10 +161,8 @@ def derive_sheetsage2_features(payload: Mapping[str, object]) -> dict[str, objec
             if right[0] > left[0] and left[1] == right[1] and right[2] == (left[2] + 1) % left[1][0]]
     meters = [(start, meter_changes[i + 1][0] if i + 1 < len(meter_changes) else duration,
                f"{meter[0]}/{meter[1]}") for i, (start, meter) in enumerate(meter_changes)]
-    chord_durations = _durations(intervals["chord"])
     key_durations = _durations(intervals["key"])
     meter_durations = _durations(meters)
-    chord_changes = sum(a[2] != b[2] for a, b in zip(intervals["chord"], intervals["chord"][1:]))
     features: dict[str, object] = {
         "beat_count": len(beats), "downbeat_count": sum(position == 0 for _, _, position in beats),
         "meter_change_count": max(0, len(meters) - 1),
@@ -172,9 +170,6 @@ def derive_sheetsage2_features(payload: Mapping[str, object]) -> dict[str, objec
         "bpm_min": min(bpms) if bpms else None, "bpm_max": max(bpms) if bpms else None,
         "bpm_std": float(np.std(bpms)) if bpms else None,
         "dominant_meter": _dominant(meter_durations), "meter_durations_s": meter_durations,
-        "chord_segment_count": len(intervals["chord"]), "chord_unique_count": len(chord_durations),
-        "chord_change_count": chord_changes, "chord_change_rate_per_minute": chord_changes * 60.0 / duration,
-        "dominant_chord": _dominant(chord_durations), "chord_durations_s": chord_durations,
         "dominant_key": _dominant(key_durations), "key_durations_s": key_durations,
         "key_change_count": sum(a[2] != b[2] for a, b in zip(intervals["key"], intervals["key"][1:])),
         "major_fraction": sum(seconds for label, seconds in key_durations.items() if label.endswith(":major")) / duration,

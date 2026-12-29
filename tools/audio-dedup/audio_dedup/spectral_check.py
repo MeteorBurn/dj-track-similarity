@@ -215,7 +215,7 @@ def probe_audio_facts(path: Path) -> tuple[int | None, float | None, int | None]
             ) or _float_or_none(
                 container.duration / av.time_base if container.duration is not None else None
             )
-            bit_rate = _int_or_none(stream.bit_rate) or _int_or_none(container.bit_rate)
+            bit_rate = _int_or_none(stream.codec_context.bit_rate) or _int_or_none(container.bit_rate)
     except Exception:
         return None, None, None
     return sample_rate, duration, bit_rate

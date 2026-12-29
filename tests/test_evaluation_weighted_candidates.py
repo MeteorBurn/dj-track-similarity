@@ -199,10 +199,9 @@ def test_weighted_candidates_transition_risk_weight_demotes_high_risk_candidate(
         bpm=200.0,
         musical_key="8B",
     )
-    db.sonara_rows[tracks["risky"]] = _sonara_with_energy(
+    db.sonara_rows[tracks["risky"]] = _sonara_with_tempo_and_key(
         db,
         tracks["risky"],
-        energy=1.0,
         bpm=200.0,
         musical_key="8B",
     )
@@ -299,10 +298,9 @@ def test_weighted_candidate_csv_row_contains_expected_manual_columns(
         album="Album mert_v2_top",
         tag_key="2B",
     )
-    db.sonara_rows[tracks["mert_v2_top"]] = _sonara_with_energy(
+    db.sonara_rows[tracks["mert_v2_top"]] = _sonara_with_tempo_and_key(
         db,
         tracks["mert_v2_top"],
-        energy=0.9,
         bpm=90.0,
         musical_key="2B",
     )
@@ -319,7 +317,6 @@ def test_weighted_candidate_csv_row_contains_expected_manual_columns(
     assert csv_row["candidate_album"] == "Album mert_v2_top"
     assert csv_row["candidate_bpm"] == "90.0"
     assert csv_row["candidate_musical_key"] == "2B"
-    assert csv_row["candidate_energy"] == "0.9"
     assert csv_row["transition_risk_weight"] == 0.0
     assert csv_row["transition_risk_penalty"] == 0.0
     assert json.loads(str(csv_row["sources_json"])) == {
@@ -385,17 +382,15 @@ def _summary_with_tags(
     )
 
 
-def _sonara_with_energy(
+def _sonara_with_tempo_and_key(
     db: EvaluationRepository,
     track_id: int,
     *,
-    energy: float,
     bpm: float | None = None,
     musical_key: str | None = None,
 ) -> SonaraFeatureRow:
     current = db.sonara_rows[track_id]
     values = dict(current.values)
-    values["energy_score"] = energy
     if bpm is not None:
         values["detected_bpm"] = bpm
     if musical_key is not None:

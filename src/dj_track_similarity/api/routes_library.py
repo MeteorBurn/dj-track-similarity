@@ -48,6 +48,8 @@ def register_library_routes(
                     extensions=request.extensions,
                     min_duration_seconds=request.min_duration_seconds,
                     max_duration_seconds=request.max_duration_seconds,
+                    bit_depths=request.bit_depths,
+                    sample_rates_hz=request.sample_rates_hz,
                 )
         except (FileNotFoundError, NotADirectoryError) as error:
             raise HTTPException(status_code=400, detail=str(error)) from error

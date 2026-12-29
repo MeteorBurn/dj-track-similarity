@@ -38,7 +38,7 @@ on screen, look it up in [UI language](../help/ui-language.md), which carries th
 
 - A local folder of audio files.
 - A local SQLite path where the app can create or open the library.
-- FFmpeg `8.1.1` as a full shared build. Discovery checks
+- FFmpeg `9.x` as a full shared build. Discovery checks
   `DJ_TRACK_SIMILARITY_FFMPEG_SHARED_DIR`, then a valid library directory on `PATH`.
   A bare `ffmpeg.exe` is not enough. Run `dj-sim doctor` after setup.
 - Optional model dependencies for SONARA, MAEST, MERT, MuQ, MuQ-MuLan, or CLAP analysis.

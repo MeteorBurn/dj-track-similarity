@@ -51,7 +51,6 @@ def _write_csv(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
                 "tag_key",
                 "sonara_bpm",
                 "sonara_key",
-                "sonara_energy",
                 "file_path",
             ]
         )
@@ -67,9 +66,6 @@ def _write_csv(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
                     if track.sonara_bpm is not None
                     else "",
                     track.sonara_key or "",
-                    track.sonara_energy
-                    if track.sonara_energy is not None
-                    else "",
                     track.file_path,
                 ]
             )

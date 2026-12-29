@@ -27,7 +27,7 @@ Traditional DJ tools are excellent at organizing music and identifying technical
 
 DJTS is built to explore those relationships.
 
-It combines signal processing with multiple neural audio models — including MERT, MAEST, MuQ, MuQ-MuLan, CLAP, and SheetSage2 — alongside SONARA's musical features. Each provides a different perspective on the same audio, revealing similarities that conventional metadata may never capture.
+It combines signal processing with multiple neural audio models — including MERT, MAEST, MuQ, MuQ-MuLan, CLAP, and SheetSage2-Refined — alongside SONARA's musical features. Each provides a different perspective on the same audio, revealing similarities that conventional metadata may never capture.
 
 But **finding similar tracks is only the beginning.**
 
@@ -48,7 +48,7 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 ## ✅ What the project can do today
 
 - **📂 Browse your library.** Scan a local music folder into one SQLite library (tags read with Mutagen), browse it in server-side pages, and listen in the player dock.
-- **🎧 Find similar tracks.** Analyze tracks with SONARA, MAEST, MERT-v2, SheetSage2 (shown as SHEETSAGE-v2), MuQ, MuQ-MuLan, and CLAP, and search from seed tracks with any of those seven models.
+- **🎧 Find similar tracks.** Analyze tracks with SONARA, MAEST, MERT-v2, SheetSage2-Refined (shown as SHEETSAGE-v2), MuQ, MuQ-MuLan, and CLAP, and search from seed tracks with any of those seven models.
 - **💬 Search by text.** Search from prompt presets with CLAP or MuQ-MuLan, or compare both side by side.
 - **🧪 Train personal classifiers.** Use Rhythm Lab to label, train, benchmark, and promote classifiers, then filter the library by their scores in the CLASSIFIER tab.
 - **📈 Draft a set.** Let the DJ SET tab propose an ordered set from a development type, optional reference tracks, and stored SONARA analysis.
@@ -63,7 +63,7 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 > **🪟 Windows x64 and 64-bit PowerShell 7 are required for the supplied installer.** The dependency sources and launchers are configured for this platform. Linux and macOS need adaptation. Codex or Claude Code can help review the project and select compatible packages and launch methods for your system.
 
 > [!WARNING]
-> **🎮 GPU analysis needs a compatible NVIDIA GPU and driver.** The selected PyTorch binaries include the **CUDA 13.0 runtime**, so you do not need to install a separate CUDA Toolkit or cuDNN. The installer checks CUDA availability but does not install a graphics driver. See the [NVIDIA CUDA guide for Windows](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-installation-guide-microsoft-windows/index.html), [driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html), and [PyTorch binary guidance](https://discuss.pytorch.org/t/should-i-install-the-extra-cudatoolkit-and-cudnn/194528). CPU inference is available. CUDA is recommended for full-library ML analysis.
+> **🎮 GPU analysis needs a compatible NVIDIA GPU and driver.** The selected PyTorch binaries include the **CUDA 13.2 runtime**, so you do not need to install a separate CUDA Toolkit or cuDNN. The installer checks CUDA availability but does not install a graphics driver. See the [NVIDIA CUDA guide for Windows](https://docs.nvidia.com/cuda/archive/13.2.2/cuda-installation-guide-microsoft-windows/index.html), [driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html), and [PyTorch binary guidance](https://discuss.pytorch.org/t/should-i-install-the-extra-cudatoolkit-and-cudnn/194528). CPU inference is available. CUDA is recommended for full-library ML analysis.
 > Have an internet connection and enough free space for **about 11.1 GB of model assets**, plus the Python environment, tools, download caches, and your library database.
 
 > [!TIP]
@@ -101,17 +101,17 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 **🔥 PyTorch and ML runtime**
 
-- **[PyTorch](https://pytorch.org/get-started/previous-versions/) 2.11.0+cu130** - ML inference with CUDA 13.0 binaries.
-- **TorchAudio 2.11.0+cu130** - Audio utilities for ML inference.
-- **TorchVision 0.26.0+cu130** - Vision utilities for ML dependencies.
-- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 0.17.0+cu130** - Audio decoding for ML.
+- **[PyTorch](https://pytorch.org/get-started/previous-versions/) 2.15.0+cu132** - ML inference with CUDA 13.2 binaries.
+- **TorchAudio 2.11.1+cu132** - Audio utilities for ML inference.
+- **TorchVision 0.29.2+cu132** - Vision utilities for ML dependencies.
+- **[TorchCodec](https://github.com/meta-pytorch/torchcodec) 1.0.0+cu132** - Audio decoding for ML.
 - **Transformers 5.13.0** - Model loading and inference.
 - **Hugging Face Hub 1.22.0** - Model asset handling.
 
 **🔊 Audio**
 
-- **[FFmpeg](https://ffmpeg.org/) 8.1.3 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
-- **[PyAV](https://pyav.org/) 19.0.2** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
+- **[FFmpeg](https://ffmpeg.org/) 9.1 audio shared (LGPL)** - Shared audio libraries, built for this project and shipped in `libs/ffmpeg/`.
+- **[PyAV](https://pyav.org/) 19.1.0** - Audio decode recovery, built against those libraries and shipped in `libs/wheels/`.
 - **Mutagen 1.48.1** - Audio tags.
 
 **🧮 Numerical and classifier utilities**
@@ -147,13 +147,13 @@ The installer downloads the ML assets below into `models/` and verifies their SH
 | --- | --- | --- | ---: |
 | 🧠 [MAEST](https://github.com/palonso/MAEST) | `discogs-maest-30s-pw-129e-519l` checkpoint | **[maest-infer](https://github.com/openmirlab/maest-infer) 0.2.0** - MAEST inference | 0.34 GB |
 | 🧠 [MERT-v2-FullSong](https://huggingface.co/m-a-p/MERT-v2-FullSong) | Weights, configuration, and model code | Loaded through Transformers | 2.53 GB |
-| 🧠 [SheetSage2](https://huggingface.co/m-a-p/SheetSage2) | Adapter weights, configuration, and model code | **mir_eval 0.8.2** - Chord handling in the model code<br>**pretty_midi 0.2.10** - MIDI handling in the model code<br>**mido 1.3.3** - Required by pretty_midi | 0.23 GB |
+| 🧠 [SheetSage2-Refined](https://huggingface.co/anime-song/SheetSage2-Refined) | Encoder and head weights, configuration, and model code | **numba** - Beat tracking in the model code | 2.80 GB |
 | 🧠 [MuQ-large-msd-iter](https://huggingface.co/OpenMuQ/MuQ-large-msd-iter) | Weights and configuration | **[muq](https://github.com/tencent-ailab/muq) 0.1.0** - MuQ and MuQ-MuLan inference<br>**nnAudio 0.3.4** - Required by the muq package | 1.33 GB |
 | 🧠 [MuQ-MuLan-large](https://huggingface.co/OpenMuQ/MuQ-MuLan-large) | Audio/text assets, including XLM-RoBERTa | **muq 0.1.0** - Shared with MuQ | 3.78 GB |
 | 🧠 [CLAP music_audioset](https://huggingface.co/lukewys/laion_clap) | Audio/text assets, including RoBERTa | **[laion-clap](https://github.com/LAION-AI/CLAP) 1.1.7** - CLAP inference | 2.85 GB |
-| **💾 Total** | **Downloaded ML assets** | | **11.07 GB** |
+| **💾 Total** | **Downloaded ML assets** | | **13.64 GB** |
 
-> **💾 Size notes.** Sizes use decimal GB and are rounded independently. MuQ-MuLan also uses the MuQ files and SheetSage2 the MERT-v2 files listed above, each counted once in the total.
+> **💾 Size notes.** Sizes use decimal GB and are rounded independently. MuQ-MuLan also uses the MuQ files listed above, counted once in the total.
 
 ---
 
@@ -202,7 +202,7 @@ The top bar switches workspaces: **DISCOVER** shows the analysis, library, and s
 
 ### 1. 🔍 Rediscover your own library
 
-Search by path, title, artist, or genre (LIKE or FTS), show liked tracks, filter by the stored MAEST syncopated-rhythm flag or by classifier scores, and open a track's tags, genres, and analysis. The dialog's Features block switches between SONARA and SheetSage2: SheetSage2 shows rhythm, harmony, structure, and melody summaries and a timeline of structure, tempo, rhythm, melody, chords, and key that follows the preview, and a click on the timeline moves the preview to that point. Rows show SONARA BPM and Camelot key. The library has no filter by analysis coverage; the analysis panel shows per-model counts. The player dock streams a preview with seeking, a like button, a repeat toggle, and the track's BPM and key. When a track ends, it repeats or moves on within the current library page. See [Browse library](docs/dj-track-similarity/user-guide/browse-library.md).
+Search by path, title, artist, or genre (LIKE or FTS), show liked tracks, filter by the stored MAEST syncopated-rhythm flag or by classifier scores, and open a track's tags, genres, and analysis. The dialog's Features block switches between SONARA and SheetSage2: SheetSage2 shows rhythm, harmony, structure, and melody summaries and a timeline of structure, tempo, rhythm, melody, and key that follows the preview, and a click on the timeline moves the preview to that point. Rows show SONARA BPM and Camelot key. The library has no filter by analysis coverage; the analysis panel shows per-model counts. The player dock streams a preview with seeking, a like button, a repeat toggle, and the track's BPM and key. When a track ends, it repeats or moves on within the current library page. See [Browse library](docs/dj-track-similarity/user-guide/browse-library.md).
 
 ### 2. 🎯 Start from a reference track
 
@@ -250,13 +250,13 @@ audio files -> scan tags -> SQLite library -> browse/search/export
       +---- stored inputs -> classifiers -> CLASSIFIER scores
 ```
 
-The app never folds evidence into one score scale: a file genre tag, a MAEST genre label, a CLAP text score, and a duplicate score answer different questions ([Similarity scores](docs/dj-track-similarity/concepts/similarity-scores.md)). SONARA stores Core features, a timeline, a 48-dimensional embedding, and an acoustic fingerprint, always together; MAEST adds genre labels, SheetSage2 adds a timeline of beats, sections, keys, chords, and melody notes with features summarized from it, and every ML family keeps its own embedding space. See [Analysis families](docs/dj-track-similarity/reference/analysis-families.md) and [Features, embeddings, and tags](docs/dj-track-similarity/concepts/features-embeddings-tags.md).
+The app never folds evidence into one score scale: a file genre tag, a MAEST genre label, a CLAP text score, and a duplicate score answer different questions ([Similarity scores](docs/dj-track-similarity/concepts/similarity-scores.md)). SONARA stores Core features, a timeline, a 48-dimensional embedding, and an acoustic fingerprint, always together; MAEST adds genre labels, SheetSage2 adds a timeline of beats, sections, keys, and melody notes with features summarized from it, and every ML family keeps its own embedding space. See [Analysis families](docs/dj-track-similarity/reference/analysis-families.md) and [Features, embeddings, and tags](docs/dj-track-similarity/concepts/features-embeddings-tags.md).
 
 ---
 
 ## 🔗 Upstream models and licenses
 
-Analysis uses upstream projects and downloaded checkpoints: [SONARA](https://github.com/kkollsga/sonara), [MAEST](https://github.com/palonso/MAEST), [MERT-v2](https://huggingface.co/m-a-p/MERT-v2-FullSong), [SheetSage2](https://huggingface.co/m-a-p/SheetSage2), [MuQ and MuQ-MuLan](https://github.com/tencent-ailab/muq), and [LAION CLAP](https://github.com/LAION-AI/CLAP). The repository does not vendor model weights. Upstream code and weights carry different licenses, so check their terms for anything beyond local personal use. See [model citations and licenses](docs/dj-track-similarity/reference/model-citations.md).
+Analysis uses upstream projects and downloaded checkpoints: [SONARA](https://github.com/kkollsga/sonara), [MAEST](https://github.com/palonso/MAEST), [MERT-v2](https://huggingface.co/m-a-p/MERT-v2-FullSong), [SheetSage2-Refined](https://github.com/anime-song/SheetSage2-Refined), [MuQ and MuQ-MuLan](https://github.com/tencent-ailab/muq), and [LAION CLAP](https://github.com/LAION-AI/CLAP). The repository does not vendor model weights. Upstream code and weights carry different licenses, so check their terms for anything beyond local personal use. See [model citations and licenses](docs/dj-track-similarity/reference/model-citations.md).
 
 ---
 

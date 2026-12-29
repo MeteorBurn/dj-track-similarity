@@ -299,7 +299,6 @@ class _Repository:
                 values={
                     "detected_bpm": 120.0 + track_id,
                     "detected_key_camelot": "8A",
-                    "energy_score": 0.4 + 0.1 * track_id,
                 },
             )
             for track_id, identity in self.identities.items()

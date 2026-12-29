@@ -31,14 +31,16 @@ files are inspected directly. Hook configuration and activation belong to
 the [agent-layer guide](agent-layer.md#graphify-integration-and-hooks);
 do not add a wrapper or duplicate rules.
 
-### Local CLI and query references
+### Shared CLI and query references
 
-Run graph commands through the repository-local CLI
-`.\.tools\graphify\bin\graphify.exe`; `graphify` in the skill, the `AGENTS.md`
-section and the table below means this CLI. This project uses no Graphify MCP
-server. Install skills only project-scoped (`graphify install --project`, see
-the [agent-layer guide](agent-layer.md#graphify-integration-and-hooks)); a
-global `graphify install` and adding the CLI to user/system PATH are forbidden.
+Run graph commands through the shared CLI
+`C:\Utils\tools\graphify\bin\graphify.exe`. It is on the user PATH, so bare
+`graphify` works. `GRAPHIFY_OUT` in the agent configuration points at this
+repository's graph, so read commands work from any project folder. This project
+uses no Graphify MCP server. Install skills only project-scoped
+(`graphify install --project`, see the
+[agent-layer guide](agent-layer.md#graphify-integration-and-hooks)); a global
+`graphify install` is forbidden.
 
 Follow `.claude/skills/graphify/references/query.md` for token selection,
 budgets and truncation, `path` endpoints and direction, exact-symbol
@@ -51,14 +53,24 @@ The agent maintains the graph while using it; the owner runs nothing by hand.
 Maintenance writes only the local, ignored `graphify-out/`, so it is allowed in
 read-only tasks:
 
-- Freshness: after modifying code, run `update .` (AST-only, as the `AGENTS.md`
-  section requires). Before querying, also run it when the read guard flags a
-  stale file, `built_at_commit` in `graph.json` differs from
-  `git rev-parse HEAD`, or the working tree holds uncommitted code changes.
+- Freshness: after modifying code, run `graphify update` without a path
+  (AST-only); it takes the repository root from `graphify-out/.graphify_root`
+  and works from any project folder. Run `graphify update .` (the form in the
+  `AGENTS.md` section) only from the repository root: from a subfolder it
+  replaces the whole graph with that folder's code. Before querying, also run
+  `graphify update` when the read guard flags a stale file, `built_at_commit` in
+  `graph.json` differs from `git rev-parse HEAD`, or the working tree holds
+  uncommitted code changes.
   Run a full `extract` only for a requested initial build, corpus-rule
   changes, substantial code deletions, or an authorized extractor upgrade.
   Follow `.claude/skills/graphify/references/update.md` for the commands and
   output handling.
+- Other repositories: `GRAPHIFY_OUT` is inherited there too, so `update .` and
+  the Graphify Git hooks on commit or checkout would write that repository's
+  code into this project's graph. Before any Graphify command, commit or
+  checkout in another repository, such as `S:\sonara`, set `GRAPHIFY_OUT` to
+  that repository's own `graphify-out` in the same shell call:
+  `$env:GRAPHIFY_OUT = 'S:/sonara/graphify-out'`.
 - Vocabulary: refresh `.vocab.txt` (snippet below) whenever it is older than
   `graph.json`; if it is missing, derive tokens from graph labels in memory.
 - Memory: after a graph-guided investigation, always save `dead_end` and
@@ -83,14 +95,15 @@ in source; mention graph limitations only when they affect the result.
 
 ### Vocabulary refresh
 
-PowerShell vocabulary refresh (run when `.vocab.txt` is older than `graph.json`):
+PowerShell vocabulary refresh (run from the repository root when `.vocab.txt` is
+older than `graph.json`):
 
 ```powershell
-$graphPython = (Resolve-Path -LiteralPath '.tools/graphify/graphifyy/Scripts/python.exe' -ErrorAction Stop).Path
+$graphPython = (Resolve-Path -LiteralPath 'C:/Utils/tools/graphify/cli/graphifyy/Scripts/python.exe' -ErrorAction Stop).Path
 if (Test-Path -LiteralPath 'graphify-out/.graphify_python' -PathType Leaf) {
     $savedGraphPython = (Get-Content -LiteralPath 'graphify-out/.graphify_python' -Raw).Trim()
     if ((Resolve-Path -LiteralPath $savedGraphPython -ErrorAction Stop).Path -ne $graphPython) {
-        throw 'Graphify interpreter marker does not match the project runtime'
+        throw 'Graphify interpreter marker does not match the shared runtime'
     }
 }
 @'

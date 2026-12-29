@@ -13,7 +13,7 @@ from ..analysis_models import AnalysisOutput, AnalysisTarget
 from ..search.engine import SimilaritySearch, SimilaritySearchResult
 from ..search.sonara import SonaraSimilaritySearch
 from ..tempo_resolution import resolve_tempo_evidence
-from ..track_resolution import resolve_track_camelot, resolve_track_energy, resolve_track_key
+from ..track_resolution import resolve_track_camelot, resolve_track_key
 from ..transition_diagnostics import TransitionTrack
 from .csv_io import CsvRow, write_csv_rows
 from .track_views import load_transition_tracks_for_targets
@@ -41,7 +41,6 @@ EXPORT_CANDIDATE_COLUMNS = (
     "candidate_title",
     "candidate_bpm",
     "candidate_key",
-    "candidate_energy",
     "sources_json",
 )
 
@@ -111,13 +110,6 @@ class CandidatePoolRow:
                 ).bpm
             ),
             "candidate_key": _optional_text(candidate_key),
-            "candidate_energy": _optional_number(
-                resolve_track_energy(
-                    self.candidate_track.identity,
-                    candidate,
-                    self.candidate_track.sonara,
-                )
-            ),
             "sources_json": self.sources_json,
         }
 

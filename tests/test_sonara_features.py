@@ -21,7 +21,6 @@ from dj_track_similarity.analysis.sonara_runtime import (
     SONARA_ANALYSIS_MODE,
     SONARA_CORE_REQUESTED_FEATURES,
     SONARA_SAMPLE_RATE,
-    SONARA_VOCALNESS_MODEL_SELECTOR,
     sonara_requested_features,
 )
 from dj_track_similarity.analysis.sonara_features import (
@@ -32,7 +31,6 @@ from dj_track_similarity.analysis.sonara_features import (
 
 
 _BUILD_ID = "sha256:" + "1" * 64
-_VOCAL_BUILD_ID = "sha256:" + "2" * 64
 
 
 class TrackAnalysis(dict):
@@ -45,8 +43,6 @@ class FakeSonara:
     __version__ = "arbitrary-future-release"
     SIMILARITY_VERSION = 2
     __sonara_build_id__ = _BUILD_ID
-    __sonara_vocalness_model_id__ = "sonara-vocalness-v2"
-    __sonara_vocalness_model_build_id__ = _VOCAL_BUILD_ID
     calls: list[dict[str, object]] = []
 
     @classmethod
@@ -119,15 +115,12 @@ def _raw_analysis(path: str, *, features: tuple[str, ...]) -> TrackAnalysis:
         bpm=126.4,
         bpm_raw=126.4,
         bpm_confidence=0.88,
-        energy=0.74,
         duration_sec=180.0,
         key="A minor",
         key_camelot="8A",
         mfcc_mean=np.arange(13, dtype=np.float32),
         chroma_mean=np.arange(12, dtype=np.float32) / 12.0,
         spectral_contrast_mean=np.arange(7, dtype=np.float32) / 7.0,
-        energy_curve=np.asarray([0.2, 0.5, 0.8], dtype=np.float32),
-        energy_curve_hop_sec=0.5,
         beats=np.asarray([0, 22, 43], dtype=np.int64),
         n_beats=3,
         provenance={
@@ -139,7 +132,6 @@ def _raw_analysis(path: str, *, features: tuple[str, ...]) -> TrackAnalysis:
             "hop_length": 512,
             "mode": "playlist",
             "requested_features": list(features),
-            "vocalness_model_id": "sonara-vocalness-v2",
         },
     )
     if any(
@@ -159,7 +151,13 @@ def _raw_analysis(path: str, *, features: tuple[str, ...]) -> TrackAnalysis:
             chord_events=[{"label": "Am", "start_sec": 0.0, "end_sec": 8.0}],
             tempo_curve=np.asarray([126.4, 126.5], dtype=np.float32),
             downbeats=np.asarray([0, 43], dtype=np.int64),
-            segments=[{"start_sec": 0.0, "end_sec": 16.0, "energy": 0.5}],
+            beat_times_sec=[0.0, 0.51, 1.0],
+            four_bar_starts=[0],
+            bar_low_db=[-20.0, -21.0],
+            bar_mid_db=[-20.0, -21.0],
+            bar_high_db=[-20.0, -21.0],
+            bar_percussive_db=[-20.0, -21.0],
+            segments=[{"start_sec": 0.0, "end_sec": 16.0, "name": None}],
             loudness_curve=np.asarray([-10.0, -9.0], dtype=np.float32),
         )
     if "embedding" in features:
@@ -214,18 +212,18 @@ def test_default_batch_requests_registers_and_writes_core_with_embedding() -> No
     assert call["sr"] == SONARA_SAMPLE_RATE
     assert call["mode"] == SONARA_ANALYSIS_MODE
     assert (call["bpm_min"], call["bpm_max"]) == (DEFAULT_SONARA_BPM_MIN, DEFAULT_SONARA_BPM_MAX)
-    assert call["vocalness_model"] == SONARA_VOCALNESS_MODEL_SELECTOR
     assert tuple(call["features"]) == (
         *SONARA_CORE_REQUESTED_FEATURES,
         "embedding",
         "fingerprint",
     )
     assert tuple(call["features"]) == sonara_requested_features()
-    assert "vocalness" in call["features"]
-    assert "aggression" in call["features"]
     assert "embedding" in call["features"]
     assert "fingerprint" in call["features"]
-    assert "instrumentalness" not in call["features"]
+    assert not {
+        "energy", "danceability", "valence", "acousticness", "vocalness", "mood", "instrumentalness",
+        "psychoacoustics",
+    } & set(call["features"])
 
     assert len(observed_metrics) == 1
     measurement = observed_metrics[0]

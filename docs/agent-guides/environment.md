@@ -52,8 +52,11 @@ are relative to this file. These guides are read by task, not imported as a batc
   `MeteorBurn/sonara` fork, selected by path in `[tool.uv.sources]` and by hash
   in `uv.lock`. Preserve that patched build, ML platform markers, wheel URLs and
   PyTorch index selection. Do not substitute another SONARA build. A new build
-  under the same file name needs `uv lock --refresh-package sonara` to record
-  its hash.
+  under the same file name needs `uv lock --upgrade-package sonara` to record
+  its hash (`--refresh-package` keeps the old one), then
+  `uv sync --locked --reinstall-package sonara`. The SONARA wheel is not in Git:
+  before installing, copy the build named in `pyproject.toml` from the SONARA
+  checkout's `dist/` to `libs/wheels/`.
 - `uv sync` is exact by default. `--locked` protects the lockfile, not the
   installed environment. For an audit, use `uv sync --locked --check --offline`;
   a cache or access failure is not evidence that dependencies are inconsistent.
@@ -65,8 +68,7 @@ are relative to this file. These guides are read by task, not imported as a batc
 - Run inspection and tests with `& .\.venv\Scripts\python.exe -m '<module>'`
   after checking that interpreter exists; `uv run --no-sync python ...` is an
   alternative. Do not synchronize, upgrade, or recreate the environment merely
-  to inspect it. Python code must support the pinned interpreter; use the
-  declared `tomli` dependency when it has no stdlib `tomllib`.
+  to inspect it. Python code must support the pinned interpreter.
 - Use Node/npm for each Node package. A fresh locked install uses
   `npm --prefix .\frontend ci --include=dev`, followed by the frontend build;
   the installer performs both. The docs site is independent of application
@@ -100,12 +102,12 @@ are relative to this file. These guides are read by task, not imported as a batc
   update check; report its version only when relevant to the result. Keep `[tool.ruff]` and the
   native root `.ruff_cache/`; do not add Ruff as a Python dependency or invoke
   `python -m ruff`. SQLite Toolkit uses its own external installation.
-- Graphify is installed only for this repository in `.tools/graphify/`, separate
-  from the application's `.venv`. Invoke `.\.tools\graphify\bin\graphify.exe`;
-  its Python is `.tools/graphify/graphifyy/Scripts/python.exe`. For authorized
-  package maintenance, set `UV_TOOL_DIR` to this repository's `.tools/graphify`
-  and `UV_TOOL_BIN_DIR` to its `bin` child for that process only. Never add it to
-  user/system PATH or install/register Graphify globally.
+- Graphify is one shared copy in `C:\Utils\tools\graphify`, used by several
+  projects and separate from the application's `.venv`. Its CLI,
+  `C:\Utils\tools\graphify\bin\graphify.exe`, is on the user PATH; its Python is
+  `C:\Utils\tools\graphify\cli\graphifyy\Scripts\python.exe`. Never install its
+  skills globally. Upgrades follow the
+  [agent-layer guide](agent-layer.md#graphify-package-and-skill-upgrades).
 
 ## COMMANDS
 

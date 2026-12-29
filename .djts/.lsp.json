@@ -6,7 +6,7 @@
     "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
     "settings": {
       "python": {
-        "pythonPath": "H:/dj-track-similarity/.venv/Scripts/python.exe",
+        "pythonPath": "S:/dj-track-similarity/.venv/Scripts/python.exe",
         "analysis": {
           "typeCheckingMode": "basic",
           "diagnosticMode": "openFilesOnly"
@@ -32,7 +32,7 @@
     },
     "workspaceFolder": "${CLAUDE_PROJECT_DIR}",
     "initializationOptions": {
-      "tsserver": { "path": "H:/dj-track-similarity/frontend/node_modules/typescript/lib" }
+      "tsserver": { "path": "S:/dj-track-similarity/frontend/node_modules/typescript/lib" }
     }
   }
 }

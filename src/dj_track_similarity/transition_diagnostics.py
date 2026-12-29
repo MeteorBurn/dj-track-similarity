@@ -28,14 +28,12 @@ TRANSITION_RISK_VERSIONS = (TRANSITION_RISK_V1, TRANSITION_RISK_V2)
 V1_COMPONENT_NAMES = (
     "bpm_risk",
     "key_risk",
-    "energy_jump_risk",
     "source_disagreement_risk",
 )
 COMPONENT_NAMES = (
     *V1_COMPONENT_NAMES,
     "density_jump_risk",
     "texture_clash_risk",
-    "mood_clash_risk",
     "vocal_conflict_risk",
     "grid_instability_risk",
     "structure_transition_risk",
@@ -44,11 +42,9 @@ COMPONENT_NAMES = (
 V2_COMPONENT_WEIGHTS = {
     "bpm_risk": 1.0,
     "key_risk": 1.0,
-    "energy_jump_risk": 1.0,
     "source_disagreement_risk": 1.0,
     "density_jump_risk": 0.75,
     "texture_clash_risk": 0.75,
-    "mood_clash_risk": 0.75,
     "vocal_conflict_risk": 0.6,
     "grid_instability_risk": 0.6,
     "structure_transition_risk": 0.65,
@@ -69,18 +65,15 @@ TEXTURE_FEATURE_FIELDS = (
     "spectral_flatness_mean",
     "spectral_contrast_mean",
 )
-MOOD_FEATURE_FIELDS = ("valence", "acousticness", "energy", "brightness")
 VOCAL_CLASSIFIER_KEYWORDS = ("voice", "vocal")
 OPTIONAL_V2_COMPONENT_NAMES = (
     "density_jump_risk",
     "texture_clash_risk",
-    "mood_clash_risk",
     "vocal_conflict_risk",
 )
 MISSINGNESS_COMPONENT_NAMES = (
     "density_jump_risk",
     "texture_clash_risk",
-    "mood_clash_risk",
 )
 
 _FEATURE_COLUMNS: Mapping[str, str] = {
@@ -95,11 +88,6 @@ _FEATURE_COLUMNS: Mapping[str, str] = {
     "spectral_rolloff_mean": "spectral_rolloff_hz",
     "spectral_flatness_mean": "spectral_flatness",
     "spectral_contrast_mean": "spectral_contrast_mean_blob",
-    "valence": "valence_score",
-    "acousticness": "acousticness_score",
-    "energy": "energy_score",
-    "brightness": "spectral_centroid_hz",
-    "energy_level": "energy_level",
     "grid_stability": "beat_grid_stability",
 }
 
@@ -158,44 +146,19 @@ def structure_transition_fit_from_values(
     """Return directional outro-to-intro compatibility from SONARA Core values.
 
     The seed contributes its outro window, while the candidate contributes its
-    intro window. Missing optional values are omitted from the mean rather than
-    treated as zero.
+    intro window. ``None`` when either window is unknown.
     """
 
-    scores: list[float] = []
     seed_duration = finite_float_or_none(seed_values.get("analyzed_duration_seconds"))
     if seed_duration is None:
         seed_duration = finite_float_or_none(seed_duration_seconds)
     seed_outro_start = finite_float_or_none(seed_values.get("outro_start_seconds"))
     candidate_intro_end = finite_float_or_none(candidate_values.get("intro_end_seconds"))
-    if (
-        seed_outro_start is not None
-        and seed_duration is not None
-        and candidate_intro_end is not None
-    ):
-        outro_length = max(0.0, seed_duration - seed_outro_start)
-        intro_length = max(0.0, candidate_intro_end)
-        scores.append(_clamp(min(outro_length, intro_length) / 16.0))
-
-    seed_energy_level = finite_float_or_none(seed_values.get("energy_level"))
-    candidate_energy_level = finite_float_or_none(candidate_values.get("energy_level"))
-    if seed_energy_level is not None and candidate_energy_level is not None:
-        scores.append(
-            _clamp(1.0 - abs(candidate_energy_level - seed_energy_level) / 10.0)
-        )
-
-    seed_curve = _energy_curve_summary_values(seed_values)
-    candidate_curve = _energy_curve_summary_values(candidate_values)
-    if seed_curve and candidate_curve:
-        pair_count = min(len(seed_curve), len(candidate_curve))
-        scores.append(
-            _mean(
-                _numeric_similarity(seed_curve[index], candidate_curve[index])
-                for index in range(pair_count)
-            )
-        )
-
-    return _mean(scores) if scores else None
+    if seed_outro_start is None or seed_duration is None or candidate_intro_end is None:
+        return None
+    outro_length = max(0.0, seed_duration - seed_outro_start)
+    intro_length = max(0.0, candidate_intro_end)
+    return _clamp(min(outro_length, intro_length) / 16.0)
 
 
 def compute_transition_diagnostics(
@@ -226,10 +189,6 @@ def compute_transition_diagnostics(
         _track_key_name(seed_track),
         _track_key_name(candidate_track),
     )
-    energy_risk, energy_warning = _energy_jump_risk(
-        _track_energy(seed_track),
-        _track_energy(candidate_track),
-    )
     source_risk, source_warning = _source_disagreement_risk(
         source_count,
         max_source_count,
@@ -237,7 +196,6 @@ def compute_transition_diagnostics(
     v1_components = {
         "bpm_risk": bpm_risk,
         "key_risk": key_risk,
-        "energy_jump_risk": energy_risk,
         "source_disagreement_risk": source_risk,
     }
     v1_warnings = [
@@ -245,7 +203,6 @@ def compute_transition_diagnostics(
         for warning in (
             bpm_warning,
             key_warning,
-            energy_warning,
             source_warning,
         )
         if warning is not None
@@ -283,12 +240,6 @@ def compute_transition_diagnostics(
         TEXTURE_FEATURE_FIELDS,
         "missing_texture_features",
     )
-    mood_risk, mood_warning = _feature_group_risk(
-        seed_track,
-        candidate_track,
-        MOOD_FEATURE_FIELDS,
-        "missing_mood_features",
-    )
     vocal_risk, vocal_warning = _vocal_conflict_risk(
         seed_track,
         candidate_track,
@@ -308,7 +259,6 @@ def compute_transition_diagnostics(
         "key_risk": key_risk,
         "density_jump_risk": density_risk,
         "texture_clash_risk": texture_risk,
-        "mood_clash_risk": mood_risk,
         "vocal_conflict_risk": vocal_risk,
         "grid_instability_risk": grid_risk,
         "structure_transition_risk": structure_risk,
@@ -320,11 +270,9 @@ def compute_transition_diagnostics(
         for warning in (
             bpm_warning,
             key_warning,
-            energy_warning,
             source_warning,
             density_warning,
             texture_warning,
-            mood_warning,
             vocal_warning,
             grid_warning,
             structure_warning,
@@ -430,15 +378,6 @@ def _plain_key_risk(
     return _clamp(1.0 - score), None
 
 
-def _energy_jump_risk(
-    seed_energy: float | None,
-    candidate_energy: float | None,
-) -> tuple[float | None, str | None]:
-    if seed_energy is None or candidate_energy is None:
-        return None, "missing_energy"
-    return _clamp(abs(candidate_energy - seed_energy)), None
-
-
 def _source_disagreement_risk(
     source_count: int | None,
     max_source_count: int | None,
@@ -506,17 +445,6 @@ def _feature_values(
 ) -> tuple[float, ...]:
     if track.sonara is None:
         return ()
-    if field == "energy_curve_summary":
-        return tuple(
-            value
-            for name in (
-                "energy_curve_mean",
-                "energy_curve_stddev",
-                "energy_curve_min",
-                "energy_curve_max",
-            )
-            if (value := finite_float_or_none(track.sonara.values.get(name))) is not None
-        )
     column = _FEATURE_COLUMNS.get(field)
     if column is None:
         return ()
@@ -603,19 +531,6 @@ def _structure_transition_risk(
     return _clamp(1.0 - score), None
 
 
-def _energy_curve_summary_values(values: Mapping[str, object]) -> tuple[float, ...]:
-    return tuple(
-        value
-        for name in (
-            "energy_curve_mean",
-            "energy_curve_stddev",
-            "energy_curve_min",
-            "energy_curve_max",
-        )
-        if (value := finite_float_or_none(values.get(name)))
-    )
-
-
 def _confidence_missingness_risk(
     components: Mapping[str, float | None],
 ) -> tuple[float | None, str | None]:
@@ -634,10 +549,6 @@ def _confidence_missingness_risk(
 def _track_bpm(track: TransitionTrack) -> float | None:
     detected = _sonara_number(track, "detected_bpm")
     return detected if detected is not None else finite_float_or_none(track.summary.tag_bpm)
-
-
-def _track_energy(track: TransitionTrack) -> float | None:
-    return _sonara_number(track, "energy_score")
 
 
 def _track_duration(track: TransitionTrack) -> float | None:

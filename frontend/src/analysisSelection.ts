@@ -1,4 +1,5 @@
 import type { AnalysisModel, AnalysisPipelineStage } from "./api";
+import { plural } from "./audioDedupView";
 
 export type AnalysisSelection = AnalysisModel;
 
@@ -37,15 +38,6 @@ export function analysisModelDisplayLabel(model: string) {
   return model.toUpperCase();
 }
 
-function trackWord(count: number) {
-  const tail = count % 100;
-  if (tail >= 11 && tail <= 14) return "треков";
-  const last = count % 10;
-  if (last === 1) return "трек";
-  if (last >= 2 && last <= 4) return "трека";
-  return "треков";
-}
-
 export function describeAnalysisStart(
   stage: AnalysisPipelineStage,
   mlModels: readonly AnalysisModel[],
@@ -54,8 +46,8 @@ export function describeAnalysisStart(
   const label = stage === "sonara"
     ? "SONARA"
     : mlModels.length
-      ? `модели ${mlModels.map((model) => analysisModelLabels[model]).join(", ")}`
-      : "ML-модели";
-  const scope = limit && limit > 0 ? `${limit} ${trackWord(limit)}` : "вся библиотека";
-  return `Анализ запущен: ${label} · ${scope}`;
+      ? `models ${mlModels.map((model) => analysisModelLabels[model]).join(", ")}`
+      : "ML models";
+  const scope = limit && limit > 0 ? `${limit} ${plural(limit, "track", "tracks")}` : "whole library";
+  return `Analysis started: ${label} · ${scope}`;
 }

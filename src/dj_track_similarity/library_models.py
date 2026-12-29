@@ -96,11 +96,6 @@ class SonaraCore:
     predominant_chord: str | None
     chord_changes_per_second: float | None
     key_candidates: tuple[JsonObject, ...]
-    energy_score: float | None
-    energy_level: int | None
-    danceability_score: float | None
-    valence_score: float | None
-    acousticness_score: float | None
     dissonance_score: float | None
     spectral_centroid_hz: float | None
     spectral_bandwidth_hz: float | None
@@ -120,23 +115,6 @@ class SonaraCore:
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    energy_curve_hop_seconds: float | None
-    energy_curve_sample_count: int | None
-    energy_curve_min: float | None
-    energy_curve_max: float | None
-    energy_curve_mean: float | None
-    energy_curve_stddev: float | None
-    vocal_probability: float | None
-    mood_happy_score: float | None
-    mood_aggressive_score: float | None
-    mood_relaxed_score: float | None
-    mood_sad_score: float | None
-    aggression_score: float | None
-    aggression_confidence: float | None
-    aggression_forcefulness: float | None
-    aggression_harshness: float | None
-    aggression_tension: float | None
-    aggression_rhythm: float | None
     rms_std: float | None
     rms_delta_mean: float | None
     rms_iqr: float | None
@@ -174,6 +152,7 @@ class SonaraCore:
     time_signature: str | None
     time_signature_confidence: float | None
     native_sample_rate: int | None
+    native_channels: int | None
     loudness_short_term_max_db: float | None
     sample_peak_dbfs: float | None
     crest_factor_db: float | None
@@ -184,6 +163,15 @@ class SonaraCore:
     stereo_correlation_p05: float | None
     vector_summaries: tuple[VectorSummary, ...]
     analyzed_at: str
+
+
+@dataclass(frozen=True)
+class SonaraSegment:
+    """One section of the stored SONARA Timeline; no name means SONARA is undecided."""
+
+    start_sec: float
+    end_sec: float
+    name: str | None
 
 
 @dataclass(frozen=True)
@@ -258,7 +246,6 @@ class SheetSage2Note:
 class SheetSage2Event:
     time_s: float
     rhythm: SheetSage2Rhythm | None
-    chord: SheetSage2Interval | None
     key: SheetSage2Interval | None
     structure: SheetSage2Interval | None
     melody: tuple[SheetSage2Note, ...]
@@ -288,12 +275,6 @@ class SheetSage2Features:
     dominant_meter: str | None
     meter_change_count: int
     meter_durations_s: dict[str, float]
-    chord_segment_count: int
-    chord_unique_count: int
-    chord_change_count: int
-    chord_change_rate_per_minute: float
-    dominant_chord: str | None
-    chord_durations_s: dict[str, float]
     dominant_key: str | None
     key_change_count: int
     major_fraction: float
@@ -362,6 +343,7 @@ class TrackDetail(TrackSummary):
     embeddings: tuple[EmbeddingSummary, ...]
     classifier_scores_detail: tuple[ClassifierScoreDetail, ...]
     sheetsage2_features: SheetSage2Features | None = None
+    sonara_segments: tuple[SonaraSegment, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -383,7 +365,6 @@ class ExportTrackRow:
     tag_key: str | None
     sonara_bpm: float | None
     sonara_key: str | None
-    sonara_energy: float | None
 
     @property
     def display_name(self) -> str:

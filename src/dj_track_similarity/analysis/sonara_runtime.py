@@ -23,7 +23,6 @@ SONARA_BPM_RANGE_NONE = "none"
 # its own pair, so this is a starting point rather than a fixed project value.
 DEFAULT_SONARA_BPM_PRESET = "mixed-in-key"
 DEFAULT_SONARA_BPM_MIN, DEFAULT_SONARA_BPM_MAX = SONARA_BPM_PRESETS[DEFAULT_SONARA_BPM_PRESET]
-SONARA_VOCALNESS_MODEL_SELECTOR = "bundled"
 SONARA_UNIT_INTERVAL_EPSILON = 0.001
 
 SONARA_CORE_REQUESTED_FEATURES = (
@@ -42,20 +41,13 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "chroma",
     "chords",
     "dissonance",
-    "energy",
-    "danceability",
     "key",
-    "valence",
-    "acousticness",
     "tempo_curve",
     "beatgrid",
     "structure",
     "loudness",
     "silence",
     "key_candidates",
-    "vocalness",
-    "aggression",
-    "mood",
     "spectral_shape",
     "spectral_texture",
     "mel_bands",
@@ -63,6 +55,7 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "hpss",
     "rhythm_levels",
     "time_signature",
+    "bar_levels",
     # Measured on the source channels at the source rate, for a file and for
     # FFmpeg-decoded PCM alike.
     "native_dynamics",

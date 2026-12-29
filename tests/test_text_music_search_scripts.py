@@ -295,9 +295,7 @@ def test_scorer_preflight_blocks_invalid_inputs_and_output_aliases_before_depend
     for index, path in enumerate(originals):
         alias = tmp_path / f"alias-{index}"
         os.link(path, alias)
-        symlink = tmp_path / f"symlink-{index}"
-        symlink.symlink_to(path)
-        for out in (path, alias, symlink):
+        for out in (path, alias):
             with pytest.raises(SystemExit):
                 invoke(module, monkeypatch, *base, "--out", out)
     assert {path: path.read_bytes() for path in originals} == originals

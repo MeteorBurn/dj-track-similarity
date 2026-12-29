@@ -39,6 +39,8 @@ Python packages under `src/dj_track_similarity/` follow responsibility boundarie
 | `db/` | Repositories, connections, schema, stored formats, queries, migration and maintenance |
 | `classifier/` | Promoted manifests/artifacts, feature requirements, scoring and jobs |
 | `search/` | Ranking engines, vector index, SONARA similarity and reference comparison |
+| `djset/` | DJ SET tab: staged set builder over SONARA Core and Timeline |
+| `set_builder/` | SET view: read-only SONARA fields and curves behind `/api/set/*` |
 | `evaluation/` | Evaluation datasets, experiments, metrics and reports |
 
 Keep shared domain contracts such as `analysis_models.py`, `track_models.py` and

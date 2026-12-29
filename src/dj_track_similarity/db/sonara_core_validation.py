@@ -48,8 +48,6 @@ _NON_NEGATIVE_FIELDS = (
     "outro_start_seconds",
     "leading_silence_seconds",
     "trailing_silence_seconds",
-    "aggression_harshness",
-    "aggression_tension",
 )
 _UNBOUNDED_FINITE_FIELDS = (
     "integrated_loudness_lufs",
@@ -135,6 +133,7 @@ SONARA_DESCRIPTOR_COLUMNS = frozenset(
         *SONARA_DESCRIPTOR_TEXT_FIELDS,
         *SONARA_DESCRIPTOR_VECTOR_DIMS,
         "native_sample_rate",
+        "native_channels",
     )
 )
 
@@ -231,6 +230,7 @@ def _validate_scalars(
         _optional_number(values[field_name], field_name, minimum=minimum, maximum=maximum)
     _optional_int(values["beat_count"], "beat_count", minimum=0)
     _optional_int(values["native_sample_rate"], "native_sample_rate", minimum=1)
+    _optional_int(values["native_channels"], "native_channels", minimum=1)
     for field_name in (*_OPTIONAL_TEXT_FIELDS, *SONARA_DESCRIPTOR_TEXT_FIELDS):
         _optional_text(values[field_name], field_name)
     _validate_structure(values)

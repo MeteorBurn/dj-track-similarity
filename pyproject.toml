@@ -20,7 +20,7 @@ dependencies = [
   "av==19.1.0",
   "send2trash>=1.8",
   "soundfile>=0.12",
-  "sonara==0.3.8.dev1",
+  "sonara==0.3.8",
   "torch==2.15.0",
   "torchaudio==2.11.1",
   "torchvision==0.29.2",
@@ -46,7 +46,7 @@ dev = [
 av = [
   { path = "libs/wheels/av-19.1.0-1audio-cp312-abi3-win_amd64.whl", marker = "python_version == '3.12' and sys_platform == 'win32' and platform_machine == 'AMD64'" },
 ]
-sonara = { path = "libs/wheels/sonara-0.3.8.dev1-20261225d-cp310-abi3-win_amd64.whl" }
+sonara = { path = "libs/wheels/sonara-0.3.8-cp310-abi3-win_amd64.whl" }
 torch = [
   { index = "pytorch-cu132", marker = "python_version == '3.12' and sys_platform == 'win32' and platform_machine == 'AMD64'" },
 ]

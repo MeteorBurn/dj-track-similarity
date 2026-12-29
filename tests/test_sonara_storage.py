@@ -45,8 +45,6 @@ def _analysis() -> dict[str, object]:
         "key_camelot": "8A",
         "key_confidence": 0.87,
         "key_candidates": [("A minor", "8A", 0.87)],
-        "aggression_harshness": np.float32(1.5763271),
-        "aggression_tension": np.float32(1.2312468),
         "duration_sec": 180.0,
         "intro_end_sec": 16.0,
         "outro_start_sec": 160.0,
@@ -58,9 +56,15 @@ def _analysis() -> dict[str, object]:
         "chord_events": [{"label": "Am", "start_sec": 0.0, "end_sec": 8.0}],
         "tempo_curve": np.asarray([128.0, 128.1], dtype=np.float32),
         "downbeats": np.asarray([0, 43], dtype=np.int64),
+        "beat_times_sec": [0.0, 0.5, 1.0],
+        "four_bar_starts": [43],
+        "bar_low_db": [-20.0, -21.0],
+        "bar_mid_db": [-22.0, -23.0],
+        "bar_high_db": [-24.0, -25.0],
+        "bar_percussive_db": [-26.0, -27.0],
         "segments": [
-            {"start_sec": 0.0, "end_sec": 8.0, "strength": None},
-            {"start_sec": 8.0, "end_sec": 16.0, "strength": 0.75},
+            {"start_sec": 0.0, "end_sec": 8.0, "name": None},
+            {"start_sec": 8.0, "end_sec": 16.0, "name": "drop"},
         ],
         "loudness_curve": np.asarray([-10.0, -9.5], dtype=np.float32),
         "embedding": np.linspace(0.05, 0.95, 48, dtype=np.float32),
@@ -118,10 +122,16 @@ def test_complete_analyzer_result_becomes_one_typed_sonara_write() -> None:
         "onsets": [0, 10, 20],
         "chord_events": [{"end_sec": 8.0, "label": "Am", "start_sec": 0.0}],
         "downbeats": [0, 43],
+        "beat_times_sec": [0.0, 0.5, 1.0],
+        "four_bar_starts": [43],
+        "bar_low_db": [-20.0, -21.0],
+        "bar_mid_db": [-22.0, -23.0],
+        "bar_high_db": [-24.0, -25.0],
+        "bar_percussive_db": [-26.0, -27.0],
         "loudness_curve": [-10.0, -9.5],
         "segments": [
-            {"end_sec": 8.0, "start_sec": 0.0, "strength": None},
-            {"end_sec": 16.0, "start_sec": 8.0, "strength": 0.75},
+            {"end_sec": 8.0, "start_sec": 0.0, "name": None},
+            {"end_sec": 16.0, "start_sec": 8.0, "name": "drop"},
         ],
         "tempo_curve": [128.0, float(np.float32(128.1))],
     }
@@ -336,16 +346,19 @@ def test_detected_bpm_preserves_sonara_precision() -> None:
     assert write.core.detected_bpm == float(np.float32(128.125))
 
 
-def test_aggression_values_preserve_sonara_precision() -> None:
+def test_track_without_downbeats_keeps_its_whole_analysis() -> None:
     analysis = _analysis()
+    analysis |= {
+        "n_beats": 0, "beats": [], "beat_times_sec": [], "tempo_curve": [], "downbeats": [], "four_bar_starts": None,
+    }
+    # SONARA omits the bar levels when there is no bar to measure.
+    for key in ("bar_low_db", "bar_mid_db", "bar_high_db", "bar_percussive_db"):
+        del analysis[key]
 
-    write = _prepare(analysis)
+    payload = _prepare(analysis).timeline.payload
 
-    for field_name in (
-        "aggression_harshness",
-        "aggression_tension",
-    ):
-        assert getattr(write.core, field_name) == float(analysis[field_name])
+    assert payload["four_bar_starts"] is None
+    assert payload["bar_low_db"] == payload["bar_percussive_db"] == []
 
 
 def test_unknown_future_analyzer_fields_do_not_gate_conversion() -> None:
@@ -448,6 +461,10 @@ def test_track_and_generation_are_copied_from_candidate_not_analyzer_payload() -
         ("duration_sec", float("nan"), "finite number"),
         ("intro_end_sec", 181.0, "must not exceed duration"),
         ("downbeats", [22, 30], "subset of timeline.beats"),
+        ("beat_times_sec", [0.0], r"length must equal len\(beats\)"),
+        ("four_bar_starts", [22], "subset of timeline.downbeats"),
+        ("bar_low_db", [-20.0], r"length must equal len\(downbeats\)"),
+        ("segments", [{"start_sec": 0.0, "end_sec": 8.0, "name": "chorus"}], "null or one of"),
         ("stereo_correlation_mean", 1.5, "at most 1.0"),
         # The analysed tempo range must be positive and span at least an octave.
         (
@@ -514,15 +531,10 @@ def test_candidate_lists_preserve_shape_order_and_detected_key_invariants(
 def test_nested_bounded_values_are_clamped_without_clamping_bpm_scores() -> None:
     analysis = _analysis()
     analysis["key_candidates"] = [("A minor", "8A", 1.0005)]
-    analysis["segments"] = [
-        {"start_sec": 0.0, "end_sec": 16.0, "strength": 1.0005}
-    ]
     analysis["bpm_candidates"] = [(128.0, 1.5)]
 
     write = _prepare(analysis)
 
-    assert write.timeline is not None
-    assert write.timeline.payload["segments"][0]["strength"] == 1.0
     assert json.loads(write.core.key_candidates_json or "null")[0]["score"] == 1.0
     assert json.loads(write.core.bpm_candidates_json or "null")[0]["score"] == 1.5
 
@@ -559,6 +571,7 @@ def test_descriptors_are_stored_and_omitted_ones_stay_null(
     mel_bands = np.linspace(-40.0, 10.0, 128, dtype=np.float32)
     omittable = {
         "native_sample_rate": 44_100,
+        "native_channels": 2,
         "loudness_short_term_max_db": -13.25,
         "stereo_correlation_p05": -0.25,
     }

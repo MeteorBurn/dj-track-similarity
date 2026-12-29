@@ -151,7 +151,13 @@ def _raw_analysis(path: str, *, features: tuple[str, ...]) -> TrackAnalysis:
             chord_events=[{"label": "Am", "start_sec": 0.0, "end_sec": 8.0}],
             tempo_curve=np.asarray([126.4, 126.5], dtype=np.float32),
             downbeats=np.asarray([0, 43], dtype=np.int64),
-            segments=[{"start_sec": 0.0, "end_sec": 16.0, "strength": None}],
+            beat_times_sec=[0.0, 0.51, 1.0],
+            four_bar_starts=[0],
+            bar_low_db=[-20.0, -21.0],
+            bar_mid_db=[-20.0, -21.0],
+            bar_high_db=[-20.0, -21.0],
+            bar_percussive_db=[-20.0, -21.0],
+            segments=[{"start_sec": 0.0, "end_sec": 16.0, "name": None}],
             loudness_curve=np.asarray([-10.0, -9.0], dtype=np.float32),
         )
     if "embedding" in features:
@@ -212,11 +218,11 @@ def test_default_batch_requests_registers_and_writes_core_with_embedding() -> No
         "fingerprint",
     )
     assert tuple(call["features"]) == sonara_requested_features()
-    assert "aggression" in call["features"]
     assert "embedding" in call["features"]
     assert "fingerprint" in call["features"]
     assert not {
         "energy", "danceability", "valence", "acousticness", "vocalness", "mood", "instrumentalness",
+        "psychoacoustics",
     } & set(call["features"])
 
     assert len(observed_metrics) == 1

@@ -209,7 +209,7 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
     timeline = {
         "beats": beats, "onsets": [b + offset for b in beats for offset in (0, 10)],
         "loudness_curve": [-9.0] * 300, "tempo_curve": [124.0] * len(beats),
-        "segments": [{"start_sec": 0.0, "end_sec": 300.0, "strength": None}],
+        "segments": [{"start_sec": 0.0, "end_sec": 300.0, "name": None}],
         "chord_events": [{"label": "Am", "start_sec": 0.0, "end_sec": 200.0}, {"label": "C", "start_sec": 200.0, "end_sec": 300.0}],
     }
     profiles: dict[int, dict[str, object]] = {}
@@ -238,7 +238,7 @@ def test_cluster_map_explains_the_current_search_by_sonara_alone(
     ordinary = [add(f"match-{i}.wav", {1: 0.1, 30 + i: 0.01}, matching) for i in range(17)]
     model_direction = add("different-model-direction.wav", {2: 0.1, 50: 0.01}, matching)
     heuristics_only = add("excluded-heuristics.wav", {1: 0.1, 51: 0.01}, {
-        **matching, "aggression_harshness": 3.0, "aggression_tension": 1.0,
+        **matching, "hpss_percussive_ratio": 1.0, "stereo_side_ratio": 1.0,
     })
     anomaly = add("brighter.wav", {1: 0.1, 52: 0.01}, shifted(matching))
     sonara_output = db.active_analysis_output("sonara", "core")

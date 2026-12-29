@@ -148,7 +148,7 @@ import torch
 import torchaudio
 import torchvision
 import torchcodec
-for package, expected in (("sonara", "0.3.8.dev1"), ("torch", "2.15.0+cu132"), ("torchaudio", "2.11.1+cu132"), ("torchvision", "0.29.2+cu132"), ("torchcodec", "1.0.0+cu132")):
+for package, expected in (("sonara", "0.3.8"), ("torch", "2.15.0+cu132"), ("torchaudio", "2.11.1+cu132"), ("torchvision", "0.29.2+cu132"), ("torchcodec", "1.0.0+cu132")):
     actual = version(package)
     if actual != expected:
         raise RuntimeError(f"{package}: expected {expected}, found {actual}")

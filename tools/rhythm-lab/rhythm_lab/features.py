@@ -60,7 +60,6 @@ _SONARA_CURRENT_EXTRA_SCALAR_FIELDS = (
     "leading_silence_sec",
     "trailing_silence_sec",
 )
-# The aggression components are intentionally excluded.
 SONARA_SCALAR_FIELDS = (
     *_SONARA_CORE_SCALAR_FIELDS,
     *_SONARA_CURRENT_EXTRA_SCALAR_FIELDS,

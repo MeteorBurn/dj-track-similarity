@@ -551,9 +551,14 @@ class FingerprintOutput:
             raise ValueError("fingerprint.analyzed_at must be a non-empty string")
 
 
+SONARA_BAR_LEVEL_KEYS = ("bar_low_db", "bar_mid_db", "bar_high_db", "bar_percussive_db")
+SONARA_SEGMENT_NAMES = frozenset({"intro", "drop", "breakdown", "outro"})
 SONARA_TIMELINE_KEYS = frozenset(
     {
+        *SONARA_BAR_LEVEL_KEYS,
         "beats",
+        "beat_times_sec",
+        "four_bar_starts",
         "onsets",
         "chord_events",
         "downbeats",
@@ -568,8 +573,10 @@ SONARA_TIMELINE_KEYS = frozenset(
 class TimelineOutput:
     """SONARA time-resolved structure of one track.
 
-    ``beats``, ``onsets`` and ``downbeats`` are frame indices: seconds are
-    ``frame * hop_length / sample_rate_hz``. The analyzer result is validated
+    ``beats``, ``onsets``, ``downbeats`` and ``four_bar_starts`` are frame
+    indices: seconds are ``frame * hop_length / sample_rate_hz``.
+    ``beat_times_sec`` holds the beats unrounded, and each ``bar_*_db`` one
+    level per downbeat. The analyzer result is validated
     here before it is written; stored rows are only identity-checked for
     readiness until something reads them.
     """
@@ -612,6 +619,27 @@ def _timeline_payload(payload: object) -> dict[str, object]:
     downbeats = _timeline_frames(payload["downbeats"], "timeline.downbeats")
     if not set(downbeats).issubset(beats):
         raise ValueError("timeline.downbeats must be a subset of timeline.beats")
+    beat_times = [
+        _timeline_number(value, f"timeline.beat_times_sec[{index}]")
+        for index, value in enumerate(_timeline_sequence(payload["beat_times_sec"], "timeline.beat_times_sec"))
+    ]
+    if len(beat_times) != len(beats):
+        raise ValueError("timeline.beat_times_sec length must equal len(beats)")
+    four_bar_starts = payload["four_bar_starts"]
+    if four_bar_starts is not None:
+        four_bar_starts = _timeline_frames(four_bar_starts, "timeline.four_bar_starts")
+        if not set(four_bar_starts).issubset(downbeats):
+            raise ValueError("timeline.four_bar_starts must be a subset of timeline.downbeats")
+    bar_levels = {
+        key: [
+            _timeline_number(value, f"timeline.{key}[{index}]")
+            for index, value in enumerate(_timeline_sequence(payload[key], f"timeline.{key}"))
+        ]
+        for key in SONARA_BAR_LEVEL_KEYS
+    }
+    for key, levels in bar_levels.items():
+        if len(levels) != len(downbeats):
+            raise ValueError(f"timeline.{key} length must equal len(downbeats)")
     tempo_curve = [
         _timeline_number(value, f"timeline.tempo_curve[{index}]", positive=True)
         for index, value in enumerate(_timeline_sequence(payload["tempo_curve"], "timeline.tempo_curve"))
@@ -621,12 +649,13 @@ def _timeline_payload(payload: object) -> dict[str, object]:
     segments = _timeline_spans(
         payload["segments"],
         "timeline.segments",
-        extra_key="strength",
+        extra_key="name",
     )
     if not segments:
         raise ValueError("timeline.segments must not be empty")
     return {
         "beats": beats,
+        "beat_times_sec": beat_times,
         "onsets": _timeline_frames(payload["onsets"], "timeline.onsets"),
         "chord_events": _timeline_spans(
             payload["chord_events"],
@@ -634,6 +663,8 @@ def _timeline_payload(payload: object) -> dict[str, object]:
             extra_key="label",
         ),
         "downbeats": downbeats,
+        "four_bar_starts": four_bar_starts,
+        **bar_levels,
         "loudness_curve": [
             _timeline_number(value, f"timeline.loudness_curve[{index}]")
             for index, value in enumerate(_timeline_sequence(payload["loudness_curve"], "timeline.loudness_curve"))
@@ -692,7 +723,7 @@ def _timeline_spans(
     value: object,
     field_name: str,
     *,
-    extra_key: Literal["strength", "label"],
+    extra_key: Literal["name", "label"],
 ) -> list[dict[str, object]]:
     spans: list[dict[str, object]] = []
     previous_end = 0.0
@@ -704,13 +735,13 @@ def _timeline_spans(
         end = _timeline_number(raw["end_sec"], f"{name}.end_sec")
         if start < previous_end:
             raise ValueError(f"{field_name} must not overlap and must start at or after 0")
-        if end < start or (extra_key == "strength" and end == start):
+        if end < start or (extra_key == "name" and end == start):
             raise ValueError(f"{name}.end_sec must follow start_sec")
         extra: object = raw[extra_key]
         if extra_key == "label":
             extra = _required_text(extra, f"{name}.label")
-        elif extra is not None:
-            extra = sonara_unit_interval(extra, f"{name}.strength")
+        elif extra is not None and extra not in SONARA_SEGMENT_NAMES:
+            raise ValueError(f"{name}.name must be null or one of {sorted(SONARA_SEGMENT_NAMES)}")
         spans.append({"start_sec": start, "end_sec": end, extra_key: extra})
         previous_end = end
     return spans

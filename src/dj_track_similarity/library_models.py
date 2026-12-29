@@ -115,8 +115,6 @@ class SonaraCore:
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    aggression_harshness: float | None
-    aggression_tension: float | None
     rms_std: float | None
     rms_delta_mean: float | None
     rms_iqr: float | None
@@ -154,6 +152,7 @@ class SonaraCore:
     time_signature: str | None
     time_signature_confidence: float | None
     native_sample_rate: int | None
+    native_channels: int | None
     loudness_short_term_max_db: float | None
     sample_peak_dbfs: float | None
     crest_factor_db: float | None
@@ -164,6 +163,15 @@ class SonaraCore:
     stereo_correlation_p05: float | None
     vector_summaries: tuple[VectorSummary, ...]
     analyzed_at: str
+
+
+@dataclass(frozen=True)
+class SonaraSegment:
+    """One section of the stored SONARA Timeline; no name means SONARA is undecided."""
+
+    start_sec: float
+    end_sec: float
+    name: str | None
 
 
 @dataclass(frozen=True)
@@ -335,6 +343,7 @@ class TrackDetail(TrackSummary):
     embeddings: tuple[EmbeddingSummary, ...]
     classifier_scores_detail: tuple[ClassifierScoreDetail, ...]
     sheetsage2_features: SheetSage2Features | None = None
+    sonara_segments: tuple[SonaraSegment, ...] = ()
 
 
 @dataclass(frozen=True)

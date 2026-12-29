@@ -855,6 +855,12 @@ class VectorSummaryResponse(_ResponseModel):
     dim: int
 
 
+class SonaraSegmentResponse(_ResponseModel):
+    start_sec: float
+    end_sec: float
+    name: str | None
+
+
 class SonaraCoreResponse(_ResponseModel):
     analysis_schema_version: int = Field(gt=0)
     detected_bpm: float | None
@@ -891,8 +897,6 @@ class SonaraCoreResponse(_ResponseModel):
     outro_start_seconds: float | None
     leading_silence_seconds: float | None
     trailing_silence_seconds: float | None
-    aggression_harshness: float | None
-    aggression_tension: float | None
     rms_std: float | None
     rms_delta_mean: float | None
     rms_iqr: float | None
@@ -930,6 +934,7 @@ class SonaraCoreResponse(_ResponseModel):
     time_signature: str | None
     time_signature_confidence: float | None
     native_sample_rate: int | None
+    native_channels: int | None
     loudness_short_term_max_db: float | None
     sample_peak_dbfs: float | None
     crest_factor_db: float | None
@@ -997,6 +1002,7 @@ class TrackDetailResponse(TrackSummaryResponse):
     file: FileTechnicalResponse
     file_tags: FileTagsResponse | None
     sonara_core: SonaraCoreResponse | None
+    sonara_segments: list[SonaraSegmentResponse]
     sheetsage2_features: SheetSage2Features | None
     maest: MaestResponse | None
     embeddings: list[EmbeddingSummaryResponse]

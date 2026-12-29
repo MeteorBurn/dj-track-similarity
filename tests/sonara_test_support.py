@@ -18,6 +18,7 @@ from dj_track_similarity.analysis_models import (
     EmbeddingOutput,
     FingerprintOutput,
     SonaraWrite,
+    SONARA_BAR_LEVEL_KEYS,
     TimelineOutput,
 )
 from dj_track_similarity.database import LibraryDatabase
@@ -51,11 +52,14 @@ def complete_sonara_write(target: AnalysisTarget, core: SonaraRow) -> SonaraWrit
         timeline=TimelineOutput(
             payload={
                 "beats": [],
+                "beat_times_sec": [],
+                "four_bar_starts": None,
+                **dict.fromkeys(SONARA_BAR_LEVEL_KEYS, ()),
                 "onsets": [],
                 "chord_events": [],
                 "downbeats": [],
                 "loudness_curve": [-10.0],
-                "segments": [{"start_sec": 0.0, "end_sec": 1.0, "strength": None}],
+                "segments": [{"start_sec": 0.0, "end_sec": 1.0, "name": None}],
                 "tempo_curve": [],
             },
             sample_rate_hz=22_050,
@@ -101,7 +105,12 @@ def add_analyzed_track(
     }
     write = complete_sonara_write(target, SonaraRow(**(row | core)))
     if timeline is not None:
-        payload = {**write.timeline.payload, **timeline}
+        payload = {
+            **write.timeline.payload,
+            "beat_times_sec": [frame / 100 for frame in timeline.get("beats", ())],
+            **{key: [-20.0] * len(timeline.get("downbeats", ())) for key in SONARA_BAR_LEVEL_KEYS},
+            **timeline,
+        }
         write = replace(write, timeline=TimelineOutput(
             payload=payload, sample_rate_hz=48_000, hop_length=480, analyzed_at=write.timeline.analyzed_at,
         ))

@@ -1,7 +1,7 @@
 """Physical SONARA descriptors of a whole track, grouped into musical facets.
 
 Every value is a SONARA measurement (Core scalars and vectors, Timeline curves)
-or fixed arithmetic over one. The Aggression outputs are never read.
+or fixed arithmetic over one.
 """
 
 from __future__ import annotations

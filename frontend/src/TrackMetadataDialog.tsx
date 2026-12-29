@@ -1,6 +1,6 @@
 import { AudioWaveform, Check, Copy, FolderOpen, Maximize2, Minimize2, Trash2, X } from "lucide-react";
 import { Fragment, useState } from "react";
-import type { SonaraCore, TrackDetail } from "./api";
+import type { SonaraCore, SonaraSegment, TrackDetail } from "./api";
 import { api } from "./apiClient";
 import { copyTextToClipboard } from "./clipboard";
 import { matchingSonaraBpmPreset, type SonaraBpmRange } from "./sonaraAnalysisSettings";
@@ -33,8 +33,6 @@ const twoDecimalSonaraScoreKeys = new Set<keyof SonaraCore>([
   "time_signature_confidence",
   "tuning_confidence",
   "rhythm_level_confidence",
-  "aggression_harshness",
-  "aggression_tension",
 ]);
 
 const sonaraCandidateListKeys = new Set<CoreFeatureKey>([
@@ -43,6 +41,7 @@ const sonaraCandidateListKeys = new Set<CoreFeatureKey>([
 ]);
 
 const sonaraFeatureDescriptionExcludedKeys = new Set<string>([
+  "segments",
   ...sonaraCandidateListKeys,
 ]);
 
@@ -149,8 +148,8 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
   {
     title: "Structure",
     features: [
-      feature("intro_end_seconds", "Intro end", "Where the main part begins, with kick and bass in full."),
-      feature("outro_start_seconds", "Outro start", "Where the main part ends for good."),
+      feature("intro_end_seconds", "Intro end", "End of the intro section; 0:00 without one."),
+      feature("outro_start_seconds", "Outro start", "Start of the outro section; the end of the track without one."),
       feature("leading_silence_seconds", "Leading silence", "Silence at the start of the file, before the audio begins."),
       feature("trailing_silence_seconds", "Trailing silence", "Silence at the end of the file, after the audio stops."),
     ],
@@ -183,13 +182,6 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("spectral_crest_mean", "Crest", "How far the strongest frequency stands above the average of the spectrum; high for tonal sounds."),
       feature("spectral_entropy_mean", "Entropy", "How evenly the energy spreads across frequencies: 0 a single tone, 1 an even spread."),
       feature("spectral_irregularity_mean", "Irregularity", "How much adjacent spectral peaks differ in strength: low for smooth spectra, high for jagged ones."),
-    ],
-  },
-  {
-    title: "Psychoacoustic",
-    features: [
-      feature("aggression_harshness", "Sharpness", "Sharpness of the sound in acum (DIN 45692): the more of its loudness lies in the highs, the higher the value."),
-      feature("aggression_tension", "Roughness", "Roughness of the sound in asper (ECMA-418-2): fast beating that makes it coarse or growling."),
     ],
   },
   {
@@ -247,7 +239,7 @@ export function metadataDialogModel(
     audioEntries: readableAudioData(track),
     scanEntries: readableScanDetails(track),
     sonaraAnalysisEntries: readableSonaraAnalysisDetails(track, sonaraBpmRange),
-    coreGroups: readableSonaraCoreGroups(track.sonara_core),
+    coreGroups: readableSonaraCoreGroups(track.sonara_core, track.sonara_segments),
     classifierScores: readableClassifierScores(track),
     classifierAnalysisEntries: readableClassifierAnalysisDetails(track),
     embeddings: readableEmbeddings(track),
@@ -468,7 +460,7 @@ export function TrackMetadataDialog({
                       <Fragment key={coreFeature.key}>
                         <dt>{coreFeature.label}</dt>
                         <dd>
-                          <span className={`sonara-feature-value${sonaraCandidateListKeys.has(coreFeature.key as CoreFeatureKey) ? " sonara-feature-value-candidates" : ""}`}>{coreFeature.value}</span>
+                          <span className={`sonara-feature-value${sonaraCandidateListKeys.has(coreFeature.key as CoreFeatureKey) ? " sonara-feature-value-candidates" : coreFeature.key === "segments" ? " sonara-feature-value-candidates sonara-feature-value-segments" : ""}`}>{coreFeature.value}</span>
                           {!sonaraFeatureDescriptionExcludedKeys.has(coreFeature.key) ? (
                             <span className="sonara-feature-description sonara-feature-description-separated sonara-feature-description-aligned"> # {coreFeature.description}</span>
                           ) : null}
@@ -634,12 +626,12 @@ function formatSonaraBpmRange(range: SonaraBpmRange): string {
   return preset ? `${bounds} (${preset.label})` : bounds;
 }
 
-function readableSonaraCoreGroups(core: SonaraCore | null) {
+function readableSonaraCoreGroups(core: SonaraCore | null, segments: SonaraSegment[]) {
   if (!core) return [];
   return sonaraCoreFeatureGroups
     .map((group) => ({
       title: group.title,
-      features: group.features
+      features: [...(group.title === "Structure" ? readableSegments(segments) : []), ...group.features
         .flatMap((descriptor) => {
           const value = core[descriptor.key];
           if (value == null || (Array.isArray(value) && value.length === 0)) return [];
@@ -657,9 +649,22 @@ function readableSonaraCoreGroups(core: SonaraCore | null) {
             value: formatSonaraCoreValue(descriptor.key, value),
           }];
         })
-        .filter((entry): entry is CoreFeature & { value: string } => entry.value != null),
+        .filter((entry): entry is CoreFeature & { value: string } => entry.value != null)],
     }))
     .filter((group) => group.features.length > 0);
+}
+
+function readableSegments(segments: SonaraSegment[]): Array<CoreFeature & { value: string }> {
+  if (!segments.length) return [];
+  return [{
+    key: "segments",
+    label: "Segments",
+    description: "Large sections of the track.",
+    value: segments.map(({ name, start_sec, end_sec }) => {
+      const label = name ? name[0].toUpperCase() + name.slice(1) : "Undecided";
+      return `${label} ${formatClockPosition(start_sec, 0)}–${formatClockPosition(end_sec, 0)}`;
+    }).join(" | "),
+  }];
 }
 
 function readableClassifierScores(track: TrackDetail) {

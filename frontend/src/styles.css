@@ -4454,7 +4454,8 @@ button.feature-badge[aria-pressed="true"] {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: start;
 }
-.sheetsage-feature-groups .sonara-feature-value {
+.sheetsage-feature-groups .sonara-feature-value,
+.sonara-feature-value-segments {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;

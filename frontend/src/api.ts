@@ -154,8 +154,6 @@ export interface SonaraCore {
     outro_start_seconds: number | null;
     leading_silence_seconds: number | null;
     trailing_silence_seconds: number | null;
-    aggression_harshness: number | null;
-    aggression_tension: number | null;
     rms_std: number | null;
     rms_delta_mean: number | null;
     rms_iqr: number | null;
@@ -193,6 +191,7 @@ export interface SonaraCore {
     time_signature: string | null;
     time_signature_confidence: number | null;
     native_sample_rate: number | null;
+    native_channels: number | null;
     loudness_short_term_max_db: number | null;
     sample_peak_dbfs: number | null;
     crest_factor_db: number | null;
@@ -203,6 +202,12 @@ export interface SonaraCore {
     stereo_correlation_p05: number | null;
     vector_summaries: Array<{ vector_type: string; dim: number }>;
     analyzed_at: string;
+}
+
+export interface SonaraSegment {
+    start_sec: number;
+    end_sec: number;
+    name: "intro" | "drop" | "breakdown" | "outro" | null;
 }
 
 export interface Maest {
@@ -269,6 +274,7 @@ export interface TrackDetail extends TrackSummary {
     file: FileTechnical;
     file_tags: FileTags | null;
     sonara_core: SonaraCore | null;
+    sonara_segments: SonaraSegment[];
     sheetsage2_features: SheetSage2Features | null;
     maest: Maest | null;
     embeddings: EmbeddingSummary[];

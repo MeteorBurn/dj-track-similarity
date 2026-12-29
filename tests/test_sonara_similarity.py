@@ -66,12 +66,6 @@ def _core_row(
             "chord_changes_per_second": _float_or_none(
                 _feature_value(features, "chord_change_rate")
             ),
-            "aggression_harshness": _float_or_none(
-                _feature_value(features, "aggression_harshness")
-            ),
-            "aggression_tension": _float_or_none(
-                _feature_value(features, "aggression_tension")
-            ),
             "dissonance_score": _float_or_none(_feature_value(features, "dissonance")),
             "spectral_centroid_hz": _float_or_none(
                 _feature_value(features, "spectral_centroid_mean")
@@ -195,8 +189,6 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         "seed.wav",
         {
             "rms_mean": 0.2,
-            "aggression_harshness": 1.2,
-            "aggression_tension": 0.1,
             "true_peak_db": -0.2,
             "replaygain_db": -7.0,
         },
@@ -206,8 +198,6 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         "same-archival-values.wav",
         {
             "rms_mean": 0.24,
-            "aggression_harshness": 1.2,
-            "aggression_tension": 0.1,
             "true_peak_db": -0.2,
             "replaygain_db": -7.0,
         },
@@ -217,8 +207,6 @@ def test_archival_sonara_fields_do_not_change_similarity_scores(tmp_path: Path) 
         "opposite-archival-values.wav",
         {
             "rms_mean": 0.24,
-            "aggression_harshness": 3.0,
-            "aggression_tension": 0.9,
             "true_peak_db": -8.0,
             "replaygain_db": 3.0,
         },

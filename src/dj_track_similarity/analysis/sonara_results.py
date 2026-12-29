@@ -12,6 +12,7 @@ from ..analysis_models import (
     AnalysisCandidate,
     EmbeddingOutput,
     FingerprintOutput,
+    SONARA_BAR_LEVEL_KEYS,
     SONARA_EMBEDDING_DIM,
     SonaraWrite,
     TimelineOutput,
@@ -30,6 +31,7 @@ from ..db.sonara_core_validation import (
 # Stored timeline key -> analyzer result key.
 _TIMELINE_SOURCE_KEYS = {
     "beats": "beats",
+    "beat_times_sec": "beat_times_sec",
     "onsets": "onset_frames",
     "chord_events": "chord_events",
     "downbeats": "downbeats",
@@ -98,7 +100,13 @@ def _timeline_output(
     if not isinstance(provenance, Mapping):
         raise ValueError("provenance must be a mapping")
     return TimelineOutput(
-        payload={key: analysis[source] for key, source in _TIMELINE_SOURCE_KEYS.items()},
+        payload={
+            **{key: analysis[source] for key, source in _TIMELINE_SOURCE_KEYS.items()},
+            # None with fewer than 8 bars of beats.
+            "four_bar_starts": analysis.get("four_bar_starts"),
+            # SONARA omits the bar levels of a track without downbeats.
+            **{key: analysis.get(key, ()) for key in SONARA_BAR_LEVEL_KEYS},
+        },
         sample_rate_hz=_required_positive_int(
             provenance.get("sample_rate"),
             "provenance.sample_rate",
@@ -276,8 +284,6 @@ def _sonara_core_row(
             "trailing_silence_sec",
             minimum=0.0,
         ),
-        aggression_harshness=_optional_float(analysis, "aggression_harshness", minimum=0.0),
-        aggression_tension=_optional_float(analysis, "aggression_tension", minimum=0.0),
         mfcc_mean_blob=_float32_blob(analysis.get("mfcc_mean"), 13, "mfcc_mean"),
         chroma_mean_blob=_float32_blob(
             analysis.get("chroma_mean"),
@@ -300,6 +306,7 @@ def _descriptor_values(analysis: Mapping[str, object]) -> dict[str, object]:
 
     values: dict[str, object] = {
         "native_sample_rate": _optional_int(analysis, "native_sample_rate", minimum=1),
+        "native_channels": _optional_int(analysis, "native_channels", minimum=1),
     }
     for key in SONARA_DESCRIPTOR_UNIT_FIELDS:
         values[key] = _optional_unit_interval(analysis, key)

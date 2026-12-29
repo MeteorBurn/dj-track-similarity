@@ -48,7 +48,6 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "loudness",
     "silence",
     "key_candidates",
-    "aggression",
     "spectral_shape",
     "spectral_texture",
     "mel_bands",
@@ -56,6 +55,7 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "hpss",
     "rhythm_levels",
     "time_signature",
+    "bar_levels",
     # Measured on the source channels at the source rate, for a file and for
     # FFmpeg-decoded PCM alike.
     "native_dynamics",

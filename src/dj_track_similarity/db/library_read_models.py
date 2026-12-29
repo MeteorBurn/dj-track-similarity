@@ -15,6 +15,7 @@ from ..analysis_models import (
     OUTPUT_KINDS_BY_FAMILY,
     current_embedding_spec,
 )
+from .analysis_candidates import require_sonara_timeline
 from .embeddings import EmbeddingTrackIdentity, validate_embedding_row_metadata
 from ..library_models import (
     AnalysisCoverage,
@@ -24,6 +25,7 @@ from ..library_models import (
     MaestAnalysis,
     MaestGenre,
     SonaraCore,
+    SonaraSegment,
     TrackSummary,
     VectorSummary,
 )
@@ -693,8 +695,6 @@ def _sonara_core(
         outro_start_seconds=_optional_float(row["outro_start_seconds"]),
         leading_silence_seconds=_optional_float(row["leading_silence_seconds"]),
         trailing_silence_seconds=_optional_float(row["trailing_silence_seconds"]),
-        aggression_harshness=_optional_float(row["aggression_harshness"]),
-        aggression_tension=_optional_float(row["aggression_tension"]),
         vector_summaries=(
             *_SONARA_VECTOR_SUMMARIES,
             *(
@@ -710,6 +710,24 @@ def _sonara_core(
             for column in SONARA_DESCRIPTOR_COLUMNS
             if column not in SONARA_DESCRIPTOR_VECTOR_DIMS
         },
+    )
+
+
+def _sonara_segments(connection: sqlite3.Connection, *, track_id: int) -> tuple[SonaraSegment, ...]:
+    require_sonara_timeline(connection)
+    row = connection.execute(
+        """
+        SELECT json_extract(l.timeline_json, '$.segments') AS segments
+        FROM sonara_timeline l JOIN tracks t USING(track_id, track_uuid)
+        WHERE l.track_id = ?
+        """,
+        (track_id,),
+    ).fetchone()
+    if row is None:
+        return ()
+    return tuple(
+        SonaraSegment(segment["start_sec"], segment["end_sec"], segment.get("name"))
+        for segment in json.loads(row["segments"])
     )
 
 

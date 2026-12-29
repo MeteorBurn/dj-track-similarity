@@ -172,9 +172,6 @@ CREATE TABLE sonara_features (
     spectral_rolloff_hz            REAL    CHECK(spectral_rolloff_hz IS NULL OR spectral_rolloff_hz >= 0),
     spectral_flatness              REAL    CHECK(spectral_flatness IS NULL OR (spectral_flatness BETWEEN 0 AND 1)),
     zero_crossing_rate             REAL    CHECK(zero_crossing_rate IS NULL OR (zero_crossing_rate BETWEEN 0 AND 1)),
-    -- Aggression. Harshness is a sharpness in acum, tension a roughness in asper: no upper limit.
-    aggression_harshness           REAL    CHECK(aggression_harshness    IS NULL OR aggression_harshness >= 0),
-    aggression_tension             REAL    CHECK(aggression_tension      IS NULL OR aggression_tension >= 0),
     -- Timbre (short vectors, float32 little-endian)
     mfcc_mean_blob                 BLOB    NOT NULL CHECK(length(mfcc_mean_blob) = 13*4),
     chroma_mean_blob               BLOB    NOT NULL CHECK(length(chroma_mean_blob) = 12*4),
@@ -230,8 +227,9 @@ CREATE TABLE sonara_features (
     time_signature                     TEXT,
     time_signature_confidence          REAL    CHECK(time_signature_confidence IS NULL OR (time_signature_confidence BETWEEN 0 AND 1)),
     -- Measurements on the source channels at the source rate, which
-    -- native_sample_rate records. A NULL value is undefined for that track.
+    -- native_sample_rate and native_channels record. A NULL value is undefined for that track.
     native_sample_rate             INTEGER CHECK(native_sample_rate IS NULL OR native_sample_rate > 0),
+    native_channels                INTEGER CHECK(native_channels IS NULL OR native_channels > 0),
     loudness_short_term_max_db     REAL,
     sample_peak_dbfs               REAL,
     crest_factor_db                REAL,
@@ -728,9 +726,6 @@ class SonaraRow:
     spectral_rolloff_hz: Optional[float]
     spectral_flatness: Optional[float]
     zero_crossing_rate: Optional[float]
-    # Aggression
-    aggression_harshness: Optional[float]
-    aggression_tension: Optional[float]
     # Timbre BLOBs (float32-le, NOT NULL in DB)
     mfcc_mean_blob: bytes  # 13 * 4 = 52 bytes
     chroma_mean_blob: bytes  # 12 * 4 = 48 bytes
@@ -780,6 +775,7 @@ class SonaraRow:
     time_signature: Optional[str]
     time_signature_confidence: Optional[float]
     native_sample_rate: Optional[int]
+    native_channels: Optional[int]
     loudness_short_term_max_db: Optional[float]
     sample_peak_dbfs: Optional[float]
     crest_factor_db: Optional[float]

@@ -3955,10 +3955,13 @@ meter {
   display: flex;
   inset: 0;
   justify-content: center;
-  padding: 18px;
+  padding: 18px 18px 96px;
   position: fixed;
   z-index: 20;
 }
+
+/* The player stays usable under this dialog: the backdrop's bottom padding is its place. */
+.player-dock:has(~ .metadata-dialog-backdrop) { z-index: 21; }
 
 /* Dialogs and metadata review */
 .metadata-dialog {
@@ -3969,8 +3972,7 @@ meter {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  height: min(1040px, calc(100vh - 36px));
-  max-height: calc(100vh - 36px);
+  height: min(1040px, 100%);
   max-width: 1100px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -5768,6 +5770,7 @@ button.dedup-play-button[data-playing] {
   .player-artwork { display: none; }
 }
 @media (max-width: 720px) {
+  .metadata-dialog-backdrop { padding-bottom: 143px; }
   .player-dock {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));

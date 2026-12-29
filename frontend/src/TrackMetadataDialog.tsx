@@ -314,7 +314,6 @@ export function TrackMetadataDialog({
       <section
         className={`metadata-dialog${featuresExpanded ? " metadata-dialog-features-expanded" : ""}`}
         role="dialog"
-        aria-modal="true"
         aria-label="Track tags and analysis"
         onClick={(event) => event.stopPropagation()}
       >

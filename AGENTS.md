@@ -125,12 +125,10 @@ the blocker.
   version suffix, and upstream identities (checkpoint hashes, model revisions,
   external format versions) are not ours to number. TEST POLICY governs what
   the suite is allowed to pin.
-- `rework-stage1` is the working branch while the SONARA rework runs; `dev`
-  receives it only as merges, on the user's word: never commit to `dev`
-  directly. The tag `dev-pre-rework` keeps the pre-rework state as a fallback.
-  For Git delivery authorized under the
-  global rules, fetch before committing, compare ancestry with
-  `origin/rework-stage1`, and account for parallel worktrees.
+- `dev` is the working branch; the tag `dev-pre-rework` keeps the state before
+  the SONARA rework as a fallback. For Git delivery authorized under the global
+  rules, fetch before committing, compare ancestry with `origin/dev`, and
+  account for parallel worktrees.
   Update `main` only on a separate explicit user request, using fast-forward
   after ancestry and worktree checks.
 - Do not stage local databases, audio, logs, reports, model artifacts or generated output.

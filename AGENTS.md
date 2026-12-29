@@ -126,8 +126,9 @@ the blocker.
   external format versions) are not ours to number. TEST POLICY governs what
   the suite is allowed to pin.
 - `rework-stage1` is the working branch while the SONARA rework runs; `dev`
-  stays in its pre-rework state as a fallback. Never commit rework changes to
-  `dev`; merge only on the user's word. For Git delivery authorized under the
+  receives it only as merges, on the user's word: never commit to `dev`
+  directly. The tag `dev-pre-rework` keeps the pre-rework state as a fallback.
+  For Git delivery authorized under the
   global rules, fetch before committing, compare ancestry with
   `origin/rework-stage1`, and account for parallel worktrees.
   Update `main` only on a separate explicit user request, using fast-forward

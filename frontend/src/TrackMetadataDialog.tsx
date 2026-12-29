@@ -1,5 +1,5 @@
-import { AudioWaveform, Check, Copy, FolderOpen, Maximize2, Minimize2, Trash2, X } from "lucide-react";
-import { Fragment, useState } from "react";
+import { AudioWaveform, Check, ChevronDown, Copy, FolderOpen, Maximize2, Minimize2, Trash2, X } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { SonaraCore, SonaraSegment, TrackDetail } from "./api";
 import { api } from "./apiClient";
 import { copyTextToClipboard } from "./clipboard";
@@ -17,6 +17,9 @@ type CoreFeature = {
   label: string;
   description: string;
 };
+// `start` and `size` place the bar, as fractions of its full width.
+type FeatureRow = { cells: string[]; start: number; size: number; score?: string };
+type ReadableFeature = CoreFeature & { value: string; rows?: FeatureRow[] };
 type CoreFeatureDescriptor = {
   key: CoreFeatureKey;
   label: string;
@@ -26,24 +29,6 @@ type CoreFeatureGroup = {
   title: string;
   features: CoreFeatureDescriptor[];
 };
-
-const twoDecimalSonaraScoreKeys = new Set<keyof SonaraCore>([
-  "bpm_confidence",
-  "key_confidence",
-  "time_signature_confidence",
-  "tuning_confidence",
-  "rhythm_level_confidence",
-]);
-
-const sonaraCandidateListKeys = new Set<CoreFeatureKey>([
-  "bpm_candidates",
-  "key_candidates",
-]);
-
-const sonaraFeatureDescriptionExcludedKeys = new Set<string>([
-  "segments",
-  ...sonaraCandidateListKeys,
-]);
 
 const hertz = (value: number) => `${formatInteger(value)} Hz`;
 const lufs = (value: number) => `${value.toFixed(1)} LUFS`;
@@ -86,10 +71,8 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     title: "Tempo",
     features: [
       feature("detected_bpm", "BPM", "Tempo in beats per minute, doubled or halved where needed to fit the library's tempo range."),
-      feature("bpm_confidence", "BPM confidence", "How firmly the tempo is anchored in the audio: high on steady, percussive music, low on ambient or free-tempo material."),
       feature("bpm_candidates", "BPM candidates", "Ranked tempo candidates for the detected tempo."),
       feature("time_signature", "Time signature", "Meter: beats grouped in twos or fours (4/4) or in threes (3/4)."),
-      feature("time_signature_confidence", "Time-signature confidence", "How clearly one of the two groupings wins; near 0 the track fits both equally."),
       feature("tempo_variability", "Tempo variability", "How much the tempo drifts from beat to beat, relative to its average; near 0% on a steady tempo."),
       feature("beat_grid_stability", "Beat-grid stability", "How evenly the beats are spaced; drum-machine music reads about 99%."),
       feature("beat_grid_offset_seconds", "Beat-grid offset", "Time of the first beat, where the beat grid starts."),
@@ -102,7 +85,6 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     features: [
       feature("rhythm_level_double_ratio", "Eighth-note level", "How strongly the rhythm repeats every half beat, compared with every beat; 1 means equally strong."),
       feature("rhythm_level_one_and_half_ratio", "Triplet level", "How strongly the rhythm repeats every two thirds of a beat, as in triplets and shuffle, compared with every beat."),
-      feature("rhythm_level_confidence", "Level evidence", "How regularly the rhythm repeats from one beat to the next, from 0 to 1."),
     ],
   },
   {
@@ -110,13 +92,11 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
     features: [
       feature("detected_key_name", "Key", "Musical key that best matches the notes sounding across the track."),
       feature("detected_key_camelot", "Key camelot", "The same key as a Camelot wheel code, used by DJs for harmonic mixing."),
-      feature("key_confidence", "Key confidence", "How far the best-matching key stands ahead of the runner-up, from 0 to 1."),
       feature("key_candidates", "Key candidates", "Ranked musical-key candidates."),
       feature("predominant_chord", "Predominant chord", "Chord heard most often in the track."),
       feature("chord_changes_per_second", "Chord changes", "Chord changes per second: the pace of the harmony."),
       feature("dissonance_score", "Dissonance", "Sensory roughness of tones sounding together: 0 smooth and consonant, 1 rough and dissonant."),
       feature("tuning_offset_cents", "Tuning offset", "Tuning of the recording relative to concert pitch (A4 = 440 Hz), in hundredths of a semitone; positive is sharp."),
-      feature("tuning_confidence", "Tuning confidence", "How well the pitches of the track agree on a single tuning, from 0 to 1."),
     ],
   },
   {
@@ -247,6 +227,34 @@ export function metadataDialogModel(
     maestAnalyzed: track.maest !== null,
     syncopatedRhythm: hasMaestSyncopatedRhythm(track),
   };
+}
+
+function SonaraFeatureText({ feature, icon }: { feature: ReadableFeature; icon?: ReactNode }) {
+  return <>
+    <span className="sonara-feature-value">{feature.value}{icon}</span>
+    <span className="sonara-feature-description sonara-feature-description-separated sonara-feature-description-aligned"> # {feature.description}</span>
+  </>;
+}
+
+function SonaraFeatureSpoiler({ feature, rows }: { feature: ReadableFeature; rows: FeatureRow[] }) {
+  return (
+    <details className="sonara-feature-spoiler">
+      <summary><SonaraFeatureText feature={feature} icon={<ChevronDown size={13} aria-hidden="true" />} /></summary>
+      <table aria-label={feature.label}>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {row.cells.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}
+              <td className="sonara-feature-spoiler-bar" aria-hidden="true">
+                <span><span style={{ marginLeft: `${row.start * 100}%`, width: `${row.size * 100}%` }} /></span>
+              </td>
+              {row.score != null ? <td>{row.score}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
 }
 
 export function TrackMetadataDialog({
@@ -460,10 +468,9 @@ export function TrackMetadataDialog({
                       <Fragment key={coreFeature.key}>
                         <dt>{coreFeature.label}</dt>
                         <dd>
-                          <span className={`sonara-feature-value${sonaraCandidateListKeys.has(coreFeature.key as CoreFeatureKey) ? " sonara-feature-value-candidates" : coreFeature.key === "segments" ? " sonara-feature-value-candidates sonara-feature-value-segments" : ""}`}>{coreFeature.value}</span>
-                          {!sonaraFeatureDescriptionExcludedKeys.has(coreFeature.key) ? (
-                            <span className="sonara-feature-description sonara-feature-description-separated sonara-feature-description-aligned"> # {coreFeature.description}</span>
-                          ) : null}
+                          {coreFeature.rows ? (
+                            <SonaraFeatureSpoiler feature={coreFeature} rows={coreFeature.rows} />
+                          ) : <SonaraFeatureText feature={coreFeature} />}
                         </dd>
                       </Fragment>
                     ))}
@@ -632,13 +639,14 @@ function readableSonaraCoreGroups(core: SonaraCore | null, segments: SonaraSegme
     .map((group) => ({
       title: group.title,
       features: [...(group.title === "Structure" ? readableSegments(segments) : []), ...group.features
-        .flatMap((descriptor) => {
+        .flatMap((descriptor): ReadableFeature[] => {
           const value = core[descriptor.key];
           if (value == null || (Array.isArray(value) && value.length === 0)) return [];
-          if (descriptor.key === "bpm_candidates" && Array.isArray(value)) {
+          if ((descriptor.key === "bpm_candidates" || descriptor.key === "key_candidates") && Array.isArray(value)) {
             return [{
               ...descriptor,
-              value: formatBpmCandidates(value),
+              value: formatCount(value.length, "candidate"),
+              rows: candidateRows(value),
             }];
           }
           if (descriptor.key === "vector_summaries" && Array.isArray(value)) {
@@ -648,22 +656,28 @@ function readableSonaraCoreGroups(core: SonaraCore | null, segments: SonaraSegme
             ...descriptor,
             value: formatSonaraCoreValue(descriptor.key, value),
           }];
-        })
-        .filter((entry): entry is CoreFeature & { value: string } => entry.value != null)],
+        })],
     }))
     .filter((group) => group.features.length > 0);
 }
 
-function readableSegments(segments: SonaraSegment[]): Array<CoreFeature & { value: string }> {
+function readableSegments(segments: SonaraSegment[]): ReadableFeature[] {
   if (!segments.length) return [];
+  const trackEnd = Math.max(...segments.map((segment) => segment.end_sec));
   return [{
     key: "segments",
     label: "Segments",
     description: "Large sections of the track.",
-    value: segments.map(({ name, start_sec, end_sec }) => {
-      const label = name ? name[0].toUpperCase() + name.slice(1) : "Undecided";
-      return `${label} ${formatClockPosition(start_sec, 0)}–${formatClockPosition(end_sec, 0)}`;
-    }).join(" | "),
+    value: formatCount(segments.length, "segment"),
+    rows: segments.map(({ name, start_sec, end_sec }) => ({
+      cells: [
+        name ? name[0].toUpperCase() + name.slice(1) : "Undecided",
+        `${formatClockPosition(start_sec, 0)}–${formatClockPosition(end_sec, 0)}`,
+        formatClockPosition(end_sec - start_sec, 0),
+      ],
+      start: trackEnd > 0 ? start_sec / trackEnd : 0,
+      size: trackEnd > 0 ? (end_sec - start_sec) / trackEnd : 0,
+    })),
   }];
 }
 
@@ -707,14 +721,12 @@ function readableClassifierName(key: string) {
 
 export function formatSonaraCoreValue(key: keyof SonaraCore, value: SonaraCore[keyof SonaraCore]) {
   if (key === "analyzed_at") return formatTimestamp(String(value));
-  if (key === "key_candidates" && Array.isArray(value)) return formatKeyCandidates(value);
   if (Array.isArray(value)) return formatRecordList(value);
   if (typeof value === "number") {
     const formatDescriptor = sonaraDescriptorFormats[key];
     if (formatDescriptor) return formatDescriptor(value);
     if (key === "detected_bpm") return value.toFixed(2);
     if (key === "beat_count") return formatInteger(value);
-    if (twoDecimalSonaraScoreKeys.has(key)) return value.toFixed(2);
     if (key === "onset_density_per_second" || key === "chord_changes_per_second") {
       return `${value.toFixed(2)}/s`;
     }
@@ -749,32 +761,23 @@ export function formatSonaraCoreValue(key: keyof SonaraCore, value: SonaraCore[k
   return String(value);
 }
 
-function formatBpmCandidates(
-  value: Record<string, unknown>[],
-) {
-  return value.map((candidate, index) => {
-    const rank = candidateRank(candidate, index);
-    const bpm = typeof candidate.bpm === "number"
-      ? candidate.bpm.toFixed(2)
-      : "-";
-    const score = typeof candidate.score === "number"
-      ? ` (${candidate.score.toFixed(2)})`
-      : "";
-    return `#${rank} ${bpm}${score}`;
-  }).join(" | ");
+function candidateRows(value: Record<string, unknown>[]): FeatureRow[] {
+  const scores = value.map(({ score }) => typeof score === "number" ? score : 0);
+  const best = Math.max(...scores);
+  return value.map((candidate, index) => ({
+    cells: [
+      String(candidateRank(candidate, index)),
+      ...(typeof candidate.bpm === "number" ? [candidate.bpm.toFixed(2)] : []),
+      ...[candidate.camelot, candidate.key_name].filter((part): part is string => typeof part === "string"),
+    ],
+    start: 0,
+    size: best > 0 ? Math.max(0, scores[index] / best) : 0,
+    score: typeof candidate.score === "number" ? candidate.score.toFixed(2) : "-",
+  }));
 }
 
-function formatKeyCandidates(value: Record<string, unknown>[]) {
-  return value.map((candidate, index) => {
-    const rank = candidateRank(candidate, index);
-    const camelot = typeof candidate.camelot === "string" ? candidate.camelot : "";
-    const keyName = typeof candidate.key_name === "string" ? candidate.key_name : "";
-    const name = [camelot, keyName].filter(Boolean).join(" · ") || "-";
-    const score = typeof candidate.score === "number"
-      ? ` (${candidate.score.toFixed(2)})`
-      : "";
-    return `#${rank} ${name}${score}`;
-  }).join(" | ");
+function formatCount(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 function candidateRank(candidate: Record<string, unknown>, index: number) {

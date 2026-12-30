@@ -27,11 +27,11 @@ type StorageWriter = Pick<Storage, "setItem">;
 
 export const sonaraAnalysisSettingsStorageKey = "dj-track-similarity.sonara-analysis-settings";
 
-// Matches the backend default analysis range (Mixed In Key 79-192), which is
+// Matches the backend default analysis range (Rekordbox 70-180), which is
 // also where the custom pair starts.
-export const defaultSonaraBpmRange: SonaraBpmRangeChoice = "mixed-in-key";
-export const defaultSonaraBpmMin = 79;
-export const defaultSonaraBpmMax = 192;
+export const defaultSonaraBpmRange: SonaraBpmRangeChoice = "rekordbox";
+export const defaultSonaraBpmMin = 70;
+export const defaultSonaraBpmMax = 180;
 export const minSonaraBpm = 20;
 export const maxSonaraBpm = 400;
 // The pair must span an octave in SONARA's sense, MAX + 1 >= 2 * MIN, which
@@ -42,16 +42,16 @@ export const minSonaraBpmMax = 2 * minSonaraBpm - 1;
 
 export const defaultSonaraAnalysisSettings: SonaraAnalysisSettings = {
   mode: "direct",
-  directBatchSize: 8,
+  directBatchSize: 32,
   bpmRange: defaultSonaraBpmRange,
   bpmMin: defaultSonaraBpmMin,
   bpmMax: defaultSonaraBpmMax,
   staged: {
     folder: "",
     processes: 4,
-    threads: 4,
-    batchSize: 4,
-    stageSize: 32,
+    threads: 5,
+    batchSize: 8,
+    stageSize: 64,
   },
 };
 
@@ -69,7 +69,7 @@ export function loadSonaraAnalysisSettings(
     const staged = objectValue(parsed.staged);
     return {
       mode: parsed.mode === "staged" ? "staged" : "direct",
-      directBatchSize: boundedInteger(parsed.directBatchSize, 1, 16, 8),
+      directBatchSize: boundedInteger(parsed.directBatchSize, 1, 64, 32),
       bpmRange: sonaraBpmRangeChoices.includes(parsed.bpmRange as SonaraBpmRangeChoice)
         ? parsed.bpmRange as SonaraBpmRangeChoice
         : defaultSonaraBpmRange,
@@ -77,9 +77,9 @@ export function loadSonaraAnalysisSettings(
       staged: {
         folder: "",
         processes: boundedInteger(staged.processes, 1, 16, 4),
-        threads: boundedInteger(staged.threads, 1, 64, 4),
-        batchSize: boundedInteger(staged.batchSize, 1, 16, 4),
-        stageSize: boundedInteger(staged.stageSize, 1, 512, 32),
+        threads: boundedInteger(staged.threads, 1, 64, 5),
+        batchSize: boundedInteger(staged.batchSize, 1, 64, 8),
+        stageSize: boundedInteger(staged.stageSize, 1, 512, 64),
       },
     };
   } catch {

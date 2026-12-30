@@ -86,7 +86,7 @@ def test_api_starts_selected_ml_job_without_classifier_fields(
             "limit": 0,
             "track_batch_size": 5,
             "inference_batch_size": 18,
-            "sonara_batch_size": 8,
+            "sonara_batch_size": 32,
             "sonara_bpm_range": None,
             "device": "cpu",
             "top_k": 4,
@@ -130,7 +130,7 @@ def test_api_sonara_job_uses_default_outputs_and_keeps_native_batch_size(
 
     assert defaulted.status_code == 200
     assert "sonara_outputs" not in defaulted.json()
-    assert defaulted.json()["sonara_batch_size"] == 8
+    assert defaulted.json()["sonara_batch_size"] == 32
     assert obsolete.status_code == 422
     assert len(calls) == 1
     assert "sonara_outputs" not in calls[0]

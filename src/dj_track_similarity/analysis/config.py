@@ -15,7 +15,7 @@ DEFAULT_ANALYSIS_DEVICE = "auto"
 DEFAULT_ANALYSIS_TOP_K = 3
 DEFAULT_ANALYSIS_TRACK_BATCH_SIZE = 8
 DEFAULT_ANALYSIS_INFERENCE_BATCH_SIZE = 16
-DEFAULT_SONARA_BATCH_SIZE = 8
+DEFAULT_SONARA_BATCH_SIZE = 32
 DEFAULT_SONARA_ANALYSIS_MODE = "direct"
 SONARA_ANALYSIS_MODES = ("direct", "staged")
 MIN_ANALYSIS_TOP_K = 1
@@ -25,7 +25,7 @@ MAX_ANALYSIS_TRACK_BATCH_SIZE = 64
 MIN_ANALYSIS_INFERENCE_BATCH_SIZE = 1
 MAX_ANALYSIS_INFERENCE_BATCH_SIZE = 128
 MIN_SONARA_BATCH_SIZE = 1
-MAX_SONARA_BATCH_SIZE = 16
+MAX_SONARA_BATCH_SIZE = 64
 # Outer bounds for a user-supplied analysis range. The pair must also span at
 # least one octave in SONARA's sense, MAX + 1 >= 2 * MIN, which takes
 # Rekordbox's one-octave ranges such as 68-135; the library schema and the
@@ -167,6 +167,10 @@ def build_analysis_job_config(
     if is_sonara and ml_staging_config is not None:
         raise ValueError("ML staged mode applies only to ML models")
     normalized_sonara_mode = normalize_sonara_mode(sonara_mode)
+    if not is_sonara and (
+        normalized_sonara_mode == "staged" or sonara_staging_config is not None
+    ):
+        raise ValueError("SONARA staged mode applies only to SONARA")
     if normalized_sonara_mode == "staged" and sonara_staging_config is None:
         raise ValueError("Staged SONARA mode requires staging settings")
     # Reject a malformed range with the other settings. The range itself is

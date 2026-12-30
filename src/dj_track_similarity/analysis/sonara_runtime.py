@@ -21,7 +21,7 @@ SONARA_BPM_PRESETS = MappingProxyType(
 SONARA_BPM_RANGE_NONE = "none"
 # Default analysis range only. SONARA accepts any bounds, and each run passes
 # its own pair, so this is a starting point rather than a fixed project value.
-DEFAULT_SONARA_BPM_PRESET = "mixed-in-key"
+DEFAULT_SONARA_BPM_PRESET = "rekordbox"
 DEFAULT_SONARA_BPM_MIN, DEFAULT_SONARA_BPM_MAX = SONARA_BPM_PRESETS[DEFAULT_SONARA_BPM_PRESET]
 SONARA_UNIT_INTERVAL_EPSILON = 0.001
 

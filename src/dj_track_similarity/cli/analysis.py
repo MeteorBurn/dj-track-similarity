@@ -77,24 +77,60 @@ def analyze(
         max=MAX_ANALYSIS_INFERENCE_BATCH_SIZE,
         help="MERT-v2/CLAP/MAEST model inference batch size.",
     ),
-    sonara_batch_size: int = typer.Option(
-        DEFAULT_SONARA_BATCH_SIZE,
+    sonara_batch_size: Optional[int] = typer.Option(
+        None,
         "--sonara-batch-size",
         min=MIN_SONARA_BATCH_SIZE,
         max=MAX_SONARA_BATCH_SIZE,
-        help="Native SONARA/Symphonia file batch size; independent from ML batching.",
+        help="Native SONARA/Symphonia file batch size (default 32 direct, 8 staged); independent from ML batching.",
     ),
     sonara_bpm_range: Optional[str] = typer.Option(
         None,
         "--sonara-bpm-range",
         help=_SONARA_BPM_RANGE_HELP,
     ),
+    sonara_staged: bool = typer.Option(False, "--sonara-staged", help="Enable SONARA Staged Mode (SSD staging + multi-process Rayon pipeline for HDD optimization)."),
+    sonara_staging_path: Optional[str] = typer.Option(None, "--sonara-staging-path", help="SONARA staging folder (SSD recommended). Required when --sonara-staged is enabled."),
+    sonara_processes: int = typer.Option(4, "--sonara-processes", min=1, max=16, help="SONARA staged: parallel worker processes."),
+    sonara_threads: int = typer.Option(5, "--sonara-threads", min=1, max=64, help="SONARA staged: Rayon threads per worker process."),
+    sonara_stage_size: int = typer.Option(64, "--sonara-stage-size", min=1, max=512, help="SONARA staged: max files in staging directory."),
     ml_staged: bool = typer.Option(False, "--ml-staged", help="Enable ML Staged Mode (copy→decode→inference pipeline for HDD optimization)."),
     ml_staging_path: Optional[str] = typer.Option(None, "--ml-staging-path", help="ML staging folder (SSD recommended). Required when --ml-staged is enabled."),
     ml_copy_workers: int = typer.Option(4, "--ml-copy-workers", min=1, max=16, help="ML staged: parallel copy workers (HDD→SSD)."),
     ml_decode_workers: int = typer.Option(8, "--ml-decode-workers", min=1, max=32, help="ML staged: parallel TorchCodec decoders."),
     ml_stage_size: int = typer.Option(64, "--ml-stage-size", min=1, max=512, help="ML staged: max files in staging directory."),
 ) -> None:
+    effective_sonara_batch_size = (
+        sonara_batch_size
+        if sonara_batch_size is not None
+        else (8 if sonara_staged else DEFAULT_SONARA_BATCH_SIZE)
+    )
+    sonara_staging_config = None
+    if sonara_staged:
+        if not sonara_staging_path:
+            typer.secho(
+                "Error: --sonara-staging-path is required when --sonara-staged is enabled",
+                err=True,
+                fg=typer.colors.RED,
+            )
+            raise typer.Exit(1)
+        staging_root = Path(sonara_staging_path)
+        if not staging_root.is_dir():
+            typer.secho(
+                f"Error: SONARA staging folder does not exist: {staging_root}",
+                err=True,
+                fg=typer.colors.RED,
+            )
+            raise typer.Exit(1)
+        from ..analysis.sonara_staging import SonaraStagingConfig
+        sonara_staging_config = SonaraStagingConfig(
+            root=staging_root,
+            processes=sonara_processes,
+            rayon_threads=sonara_threads,
+            max_native_batch_size=effective_sonara_batch_size,
+            stage_size=sonara_stage_size,
+        )
+
     # Validate and build ML staging config if enabled
     ml_staging_config = None
     if ml_staged:
@@ -131,8 +167,10 @@ def analyze(
             top_k=top_k,
             track_batch_size=track_batch_size,
             inference_batch_size=inference_batch_size,
-            sonara_batch_size=sonara_batch_size,
+            sonara_batch_size=effective_sonara_batch_size,
+            sonara_mode="staged" if sonara_staged else "direct",
             sonara_bpm_range=sonara_bpm_range,
+            sonara_staging_config=sonara_staging_config,
             ml_staging_config=ml_staging_config,
         )
     except ValueError as error:
@@ -147,7 +185,9 @@ def analyze(
             track_batch_size=config.track_batch_size,
             inference_batch_size=config.inference_batch_size,
             sonara_batch_size=config.sonara_batch_size,
+            sonara_mode=config.sonara_mode,
             sonara_bpm_range=sonara_bpm_range,
+            sonara_staging_config=config.sonara_staging_config,
             ml_staging_config=config.ml_staging_config,
         )
         status = _run_cli_job_with_progress(manager, job_id, label=",".join(config.models))

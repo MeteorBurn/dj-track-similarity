@@ -109,10 +109,11 @@ def test_sonara_mode_rejects_unknown_or_incomplete_staged_configuration() -> Non
         ({"top_k": 0}, "top_k must be between 1 and 10"),
         ({"track_batch_size": 65}, "track_batch_size must be between 1 and 64"),
         ({"inference_batch_size": 0}, "inference_batch_size must be between 1 and 128"),
-        ({"sonara_batch_size": 17}, "sonara_batch_size must be between 1 and 16"),
+        ({"sonara_batch_size": 65}, "sonara_batch_size must be between 1 and 64"),
         # A setting of the other layer is refused rather than silently ignored.
         ({"sonara_bpm_range": "70-140"}, "BPM range applies only to SONARA"),
         ({"sonara_bpm_range": "none"}, "BPM range applies only to SONARA"),
+        ({"sonara_mode": "staged"}, "SONARA staged mode applies only to SONARA"),
         (
             {"models": ["sonara"], "ml_staging_config": MLStagingConfig(root=Path("staging"))},
             "ML staged mode applies only to ML models",

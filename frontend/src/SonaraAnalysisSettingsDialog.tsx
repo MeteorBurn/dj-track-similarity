@@ -155,12 +155,12 @@ export function SonaraAnalysisSettingsDialog({
                 </div>
               )}
               {sonaraSettings.mode === "direct" ? (
-                <NumberStepper label="BatchSize" hint="How many files SONARA analyzes in parallel in one call" value={sonaraSettings.directBatchSize} minimum={1} maximum={16} disabled={disabled} classPrefix="sonara-direct-batch" onChange={(directBatchSize) => onSonaraSettingsChange({ ...sonaraSettings, directBatchSize })} />
+                <NumberStepper label="BatchSize" hint="How many files SONARA analyzes in parallel in one call" value={sonaraSettings.directBatchSize} minimum={1} maximum={64} disabled={disabled} classPrefix="sonara-direct-batch" onChange={(directBatchSize) => onSonaraSettingsChange({ ...sonaraSettings, directBatchSize })} />
               ) : (
                 <div className="sonara-stepper-grid">
                   <NumberStepper label="Processes" hint="How many SONARA processes run in parallel" value={sonaraSettings.staged.processes} minimum={1} maximum={16} disabled={disabled} classPrefix="sonara-processes" onChange={(processes) => updateStaged({ processes })} />
                   <NumberStepper label="Threads" hint="How many threads each process has" value={sonaraSettings.staged.threads} minimum={1} maximum={64} disabled={disabled} classPrefix="sonara-threads" onChange={(threads) => updateStaged({ threads })} />
-                  <NumberStepper label="BatchSize" hint="How many files each process analyzes in one call" value={sonaraSettings.staged.batchSize} minimum={1} maximum={16} disabled={disabled} classPrefix="sonara-staged-batch" onChange={(batchSize) => updateStaged({ batchSize })} />
+                  <NumberStepper label="BatchSize" hint="How many files each process analyzes in one call" value={sonaraSettings.staged.batchSize} minimum={1} maximum={64} disabled={disabled} classPrefix="sonara-staged-batch" onChange={(batchSize) => updateStaged({ batchSize })} />
                   <NumberStepper label="StageSize" hint="How many copied tracks the temporary folder can hold at once" value={sonaraSettings.staged.stageSize} minimum={1} maximum={512} disabled={disabled} classPrefix="sonara-stage-size" onChange={(stageSize) => updateStaged({ stageSize })} />
                 </div>
               )}

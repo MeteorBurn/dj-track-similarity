@@ -232,9 +232,9 @@ class SonaraStagedSettings(BaseModel):
 
     folder: str = ""
     processes: int = Field(default=4, ge=1, le=16)
-    threads: int = Field(default=4, ge=1, le=64)
-    batch_size: int = Field(default=4, ge=1, le=16)
-    stage_size: int = Field(default=32, ge=1, le=512)
+    threads: int = Field(default=5, ge=1, le=64)
+    batch_size: int = Field(default=8, ge=1, le=MAX_SONARA_BATCH_SIZE)
+    stage_size: int = Field(default=64, ge=1, le=512)
 
 
 class SonaraPipelineSettings(BaseModel):

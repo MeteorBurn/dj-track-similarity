@@ -38,11 +38,11 @@ class SonaraStagingConfig:
     """Location and bounded-window settings for one SONARA staging run."""
 
     root: Path
-    stage_size: int = 32
+    stage_size: int = 64
     copy_workers: int = 16
     processes: int = 4
-    rayon_threads: int = 4
-    max_native_batch_size: int = 4
+    rayon_threads: int = 5
+    max_native_batch_size: int = 8
 
     def __post_init__(self) -> None:
         root = Path(self.root)

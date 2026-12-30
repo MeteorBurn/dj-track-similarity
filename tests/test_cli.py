@@ -39,7 +39,9 @@ class _FakeAnalysisManager:
             device="cpu",
             track_batch_size=8,
             inference_batch_size=16,
-            sonara_batch_size=8,
+            sonara_batch_size=32,
+            sonara_bpm_min=70.0,
+            sonara_bpm_max=180.0,
             top_k=3,
             avg_seconds_per_track=0.5,
         )
@@ -343,6 +345,48 @@ def test_analyze_cli_passes_separate_ml_batch_sizes(
     assert _FakeAnalysisManager.last_kwargs["inference_batch_size"] == 12
     assert _FakeAnalysisManager.last_kwargs["models"] == ["sheetsage2"]
     assert "track_batch_size=3 inference_batch_size=12" in result.output
+
+
+def test_analyze_cli_passes_staged_sonara_settings(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(cli_analysis, "AnalysisJobManager", _FakeAnalysisManager)
+    _FakeAnalysisManager.last_kwargs = {}
+    _FakeAnalysisManager.last_instance = None
+    db_path = LibraryDatabase(tmp_path / "library.sqlite").path
+    staging_root = tmp_path / "sonara-staging"
+    staging_root.mkdir()
+
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "analyze",
+            "--models",
+            "sonara",
+            "--sonara-staged",
+            "--sonara-staging-path",
+            str(staging_root),
+            "--sonara-processes",
+            "4",
+            "--sonara-threads",
+            "5",
+            "--sonara-stage-size",
+            "64",
+            "--db",
+            str(db_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _FakeAnalysisManager.last_kwargs["sonara_mode"] == "staged"
+    assert _FakeAnalysisManager.last_kwargs["sonara_batch_size"] == 8
+    staging = _FakeAnalysisManager.last_kwargs["sonara_staging_config"]
+    assert staging.root == staging_root
+    assert staging.processes == 4
+    assert staging.rayon_threads == 5
+    assert staging.max_native_batch_size == 8
+    assert staging.stage_size == 64
 
 
 def test_text_search_cli_rejects_unknown_device_before_loading_adapter(

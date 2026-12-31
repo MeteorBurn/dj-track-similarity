@@ -128,6 +128,7 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 .sb-seamsvg text { font-size: 11px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
 .sb-seamsvg .over { fill: var(--accent); opacity: .08; }
 .sb-seamsvg .bar { stroke: var(--border-strong); stroke-width: 1; }
+.sb-seamsvg .part { fill: var(--surface-muted); stroke: var(--border-strong); }
 .sb-seamsvg .zero { stroke: var(--text-soft); stroke-dasharray: 2 3; }
 .sb-checks { display: grid; gap: 0; }
 .sb-checks div { display: grid; grid-template-columns: 16px 112px 72px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-soft); font-size: 12px; line-height: 1.4; }

@@ -22,7 +22,7 @@ const Library = {
     this.db = Engine.load({ tracks: Engine.fromLibrary(p), total: p.total });
     this.stamp = p.stamp; this.catalog = p.catalog_uuid;
     // Кривые неизменившихся треков уже загружены.
-    if (same) for (const t of this.db.tracks) { const was = old.byId.get(t.id); if (was?.ready && was.uuid === t.uuid && was.at === t.at) for (const k of ["lc", "onsets", "beats", "downs", "ready"]) t[k] = was[k]; }
+    if (same) for (const t of this.db.tracks) { const was = old.byId.get(t.id); if (was?.ready && was.uuid === t.uuid && was.at === t.at) for (const k of ["lc", "onsets", "beats", "downs", "phrases", "bars", "parts", "ready"]) t[k] = was[k]; }
     return true;
   },
   missing(ids) { return [...new Set(ids)].filter((id) => { const t = this.db.byId.get(id); return t && !t.ready && !t.example; }); },

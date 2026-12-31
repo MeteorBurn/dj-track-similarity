@@ -63,7 +63,7 @@ async function setView(v) {
   if (v === "calc") { S.view = "calc"; S.progress = { slot: 7, of: 12 }; }
   if (v === "low") { S.tab = "seam"; S.seam = S.set.items.length - 2; S.view = "ready"; }
   if (v === "nodata") {
-    db.byId.set(-1, { id: -1, name: "New track, not analyzed", dur: 372, x: "flac", ready: true, lc: [], onsets: [], beats: [], downs: [], start: 0, end: 372, s0: 0, s1: 0, pct: {}, bpm: null, lufs: null, ons: null, conf: null, example: true });
+    db.byId.set(-1, { id: -1, name: "New track, not analyzed", dur: 372, x: "flac", ready: true, lc: [], onsets: [], beats: [], downs: [], phrases: [], bars: [], parts: [], start: 0, end: 372, s0: 0, s1: 0, pct: {}, bpm: null, lufs: null, ons: null, example: true });
     S.set.items[6] = -1; S.set.fixed.push(6); S.slot = 6; S.tab = "track"; S.view = "nodata";
   }
   S.demo = v; render();
@@ -353,11 +353,12 @@ function trackTab() {
 
 /* ---------- разбор стыка ---------- */
 
+const PART = { intro: "Intro", drop: "Drop", breakdown: "Breakdown", outro: "Outro" };
 function seamChart(q, a, b) {
   const W = Math.max(270, Math.min(800, $("#detail").clientWidth - 30)), pre = 14, post = 14, L = 34, R = 4, w = W - L - R, X = (s) => L + ((s + pre) / (q.seconds + pre + post)) * w, rate = q.tempo.ratio, lane = 78, own = S.scale === "own";
-  const lo = own ? -15 : -30, hi = own ? 4 : -4, y0 = [S.models ? 40 : 16, (S.models ? 40 : 16) + lane + 46], Y = (v, k) => y0[k] + lane - ((Engine.clamp(v, lo, hi) - lo) / (hi - lo)) * lane;
+  const lo = own ? -15 : -30, hi = own ? 4 : -4, y0 = [40, 40 + lane + 46], Y = (v, k) => y0[k] + lane - ((Engine.clamp(v, lo, hi) - lo) / (hi - lo)) * lane;
   const H = y0[1] + lane + 38;
-  let s = `<svg class="sb-seamsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="End of the first track and start of the second: loudness, onsets and bars"><rect class="over" x="${X(0)}" y="${y0[0] - 12}" width="${X(q.seconds) - X(0)}" height="${H - y0[0] - 10}"/>`;
+  let s = `<svg class="sb-seamsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="End of the first track and start of the second: sections, loudness, onsets and bars"><rect class="over" x="${X(0)}" y="${y0[0] - 12}" width="${X(q.seconds) - X(0)}" height="${H - y0[0] - 10}"/>`;
   [[a, "var(--deck-a)", (x) => q.from + x, 0], [b, "var(--deck-b)", (x) => q.into + x * rate, 1]].forEach(([t, color, at, k]) => {
     const from = Math.max(-pre, k ? (t.start - q.into) / rate : -pre), to = Math.min(q.seconds + post, k ? q.seconds + post : t.end - q.from), pts = [];
     for (let x = from; x <= to; x += 0.5) pts.push(`${X(x).toFixed(1)},${Y(Engine.loud(t, at(x)) - (own ? t.lufs : 0), k).toFixed(1)}`);
@@ -367,7 +368,13 @@ function seamChart(q, a, b) {
     s += `<text x="${L - 5}" y="${Y(zero, k) + 4}" text-anchor="end">${own ? "0" : Math.round(zero)}</text><text x="${L - 5}" y="${floor}" text-anchor="end">${lo}</text>`;
     let ticks = ""; for (const o of Engine.inside(t.onsets, at(from), at(to))) { const x = X(k ? (o - q.into) / rate : o - q.from).toFixed(1); ticks += `M${x},${floor + 10}v10`; }
     s += `<path d="${ticks}" stroke="${color}" stroke-width="1" opacity=".85"/><text x="${L}" y="${y0[k] - 3}" style="fill:var(--text-strong);font-weight:600"><tspan style="fill:${color}">■ </tspan>${k ? "Start" : "End"}: ${esc((t.t || "Untitled").slice(0, Math.min(38, Math.floor((W - 100) / 7))))}</text>`;
-    if (S.models) { const yy = k ? y0[1] - 28 : 8, parts = k ? [["Intro", 0, q.seconds * 0.8], ["Main section", q.seconds * 0.8, q.seconds + post]] : [["Main section", -pre, -4], ["Outro", -4, to]]; for (const [n, p, r] of parts) s += `<rect x="${X(p) + 1}" y="${yy}" width="${Math.max(2, X(r) - X(p) - 2)}" height="15" rx="3" style="fill:var(--preset-texture-bg);stroke:var(--preset-texture-border);stroke-dasharray:3 2"/><text x="${X(p) + 6}" y="${yy + 11}" style="fill:var(--preset-texture-text)">${X(r) - X(p) > 105 ? `${n} · example` : ""}</text>`; }
+    const yy = k ? y0[1] - 28 : 8;
+    for (const [start, stop, name] of t.parts) {
+      const p = Math.max(from, k ? (start - q.into) / rate : start - q.from), r = Math.min(to, k ? (stop - q.into) / rate : stop - q.from), wide = X(r) - X(p);
+      if (r <= p) continue;
+      const n = PART[name] || "Undecided";
+      s += `<g><title>${n}, SONARA</title><rect class="part" x="${X(p) + 1}" y="${yy}" width="${Math.max(2, wide - 2)}" height="15" rx="3"/>${wide > n.length * 7 + 10 ? `<text x="${X(p) + 6}" y="${yy + 11}">${n}</text>` : ""}</g>`;
+    }
   });
   s += `<text x="${X(0)}" y="${H - 4}" text-anchor="middle">mix in</text><text x="${X(q.seconds)}" y="${H - 4}" text-anchor="middle">${q.bars} bars, ${Math.round(q.seconds)} s</text></svg>`;
   return s;
@@ -378,6 +385,12 @@ function gauges(q) {
   const rows = [["tempo", "Tempo", q.tempo.percent, two(6, E.tempoGood, E.tempoOk)], ["shape", "Loudness after", Math.abs(q.hole) > Math.abs(q.step) && q.hole < E.holeOk ? q.hole : q.step, two(8, E.stepGood, E.stepOk)], ["onsets", "Combined onsets", q.union, [[0, E.denseOk, g], [E.denseOk, E.dense, o], [E.dense, 12, b]]], ["grid", "Steady beat", Math.min(q.gridA ?? 0, q.gridB ?? 0) * 100, [[0, E.grid * 100, u], [E.grid * 100, E.gridOk * 100, o], [E.gridOk * 100, 100, g]]]];
   return rows.map(([k, name, v, z]) => { const lo = z[0][0], hi = z[z.length - 1][1], p = (x) => ((Engine.clamp(x, lo, hi) - lo) / (hi - lo)) * 100, c = state(k); return `<div class="sb-gauge" title="${esc(c.text)}"><header><span>${name}</span><b data-v="${c.state}">${c.value}</b></header><div class="zone" style="background:linear-gradient(90deg,${z.map(([a, e, col]) => `${col} ${p(a)}% ${p(e)}%`).join(",")})"><i style="left:${p(v)}%"></i></div></div>`; }).join("");
 }
+/* Обмен басами в середине наложения: это всегда начало фразы. */
+function bassNote(q) {
+  if (q.bass == null) return "";
+  const swap = q.bars / 2;
+  return `<div class="sb-note"><b>Bass:</b> ${q.bass >= q.bars * Engine.T.bassShare ? `both basses play together for ${q.bass} of ${q.bars} bars. Keep the second one cut and swap them at bar ${swap + 1}, ${mmss(q.seconds / 2)} into the transition.` : q.bass ? `the basses meet for only ${q.bass} of ${q.bars} bars.` : "the basses do not meet."} This does not affect the verdict.</div>`;
+}
 function seamTab() {
   const i = S.seam, q = seamOf(i), a = T(q.a), b = T(q.b), clip = q.missing ? null : `s${q.a}-${q.b}-${q.bars}-${q.option}`, auto = S.shift[seamKey(i)] == null, h = S.heard[seamKey(i)];
   const lead = { good: "Ready to mix as is.", ok: "It will mix, with one weak spot.", unsure: "There is too little data for a confident verdict.", bad: "Better to swap one of the tracks." }[q.verdict];
@@ -386,9 +399,10 @@ function seamTab() {
   if (q.missing) return out + '<div class="empty-state"><strong>No curves to compare</strong><span>Both tracks need a loudness curve, onsets and a beatgrid.</span></div>';
   out += `<div class="sb-row" style="justify-content:space-between"><div class="segmented" style="grid-template-columns:auto auto" role="group" aria-label="Loudness scale"><button type="button" data-act="scale" data-v2="own" class="${S.scale === "own" ? "active" : ""}" aria-pressed="${S.scale === "own"}" title="0 is the usual loudness of each track. The verdict uses this scale.">Relative to track</button><button type="button" data-act="scale" data-v2="lufs" class="${S.scale === "lufs" ? "active" : ""}" aria-pressed="${S.scale === "lufs"}" title="As recorded in the file, with no gain adjustment">File LUFS</button></div></div>${seamChart(q, a, b)}
   <div class="sb-row"><span class="sb-hint">Second track comes in ${mmss(a.end - q.from)} before the first one ends</span><button type="button" data-act="shift" data-v2="-1" ${q.option > 0 ? "" : "disabled"} title="Start the transition 4 bars earlier">− 4 bars</button><button type="button" data-act="shift" data-v2="1" ${q.option < q.options - 1 ? "" : "disabled"} title="Start the transition 4 bars later">+ 4 bars</button>${auto ? "" : `<button type="button" data-act="shift" data-v2="auto">Back to best point</button>`}</div>
-  ${S.models ? `<div class="sb-example" style="margin-top:10px"><div class="sb-row"><b>With models</b>${EX}</div><p>SheetSage2 places the start of the outro 4 s before the mix-in point. The boundary comes from the model, and the loudness and onsets come from SONARA.</p><p>The vocals of the first track end before the second comes in.</p></div>` : ""}
+  ${S.models ? `<div class="sb-example" style="margin-top:10px"><div class="sb-row"><b>With models</b>${EX}</div><p>SheetSage2 marks where the melody and the vocals play. The sections above come from SONARA.</p><p>The vocals of the first track end before the second comes in.</p></div>` : ""}
   <h3>Four checks <small>the worst one decides</small></h3><div class="sb-gauges">${gauges(q)}</div>
   ${S.set.keys && a.key && b.key ? `<div class="sb-note"><b>Key:</b> ${a.key} → ${b.key}, ${keyMove(a.key, b.key)}. This does not affect the verdict.</div>` : ""}
+  ${bassNote(q)}
   <div class="sb-note"><b>Gain:</b> ${Math.abs(q.gain) < 0.5 ? "the files are equally loud, no adjustment needed." : `turn the second track ${q.gain > 0 ? "up" : "down"} ${num(Math.abs(q.gain))} dB.`} This does not affect the verdict: “Loudness after” above already leaves this difference out.</div>
   ${q.whole.length ? `<div class="sb-note"><b>Across the whole tracks.</b> These are whole-track values, so they say nothing about the transition itself.<ul>${q.whole.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
   <h3>Your verdict by ear</h3><div class="sb-row"><button type="button" data-act="heard" data-v2="yes" class="${h === "yes" ? "active" : ""}" aria-pressed="${h === "yes"}">Works</button><button type="button" data-act="heard" data-v2="no" class="${h === "no" ? "intent-remove" : ""}" aria-pressed="${h === "no"}">Does not work</button><span class="sb-hint">These answers will help tune the thresholds later.</span></div>`;

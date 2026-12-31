@@ -39,8 +39,10 @@ def test_places_rank_known_values_and_leave_a_missing_one_out(tmp_path: Path) ->
 def test_curves_are_seconds_on_the_rows_own_frame_scale(tmp_path: Path) -> None:
     database = LibraryDatabase(tmp_path / "library.sqlite")
     target = add_analyzed_track(database, 1, timeline={
-        "beats": [0, 50, 100], "onsets": [25], "downbeats": [100], "loudness_curve": [-12.0, -11.0],
-        "tempo_curve": [120.0, 120.0],
+        "beats": [0, 50, 100], "beat_times_sec": [0.004, 0.501, 1.003], "onsets": [25], "downbeats": [0, 100],
+        "four_bar_starts": [100], "loudness_curve": [-12.0, -11.0], "tempo_curve": [120.0, 120.0],
+        "bar_low_db": [-32.0, -20.0],
+        "segments": [{"start_sec": 0.0, "end_sec": 1.003, "name": "intro"}, {"start_sec": 1.003, "end_sec": 9.0, "name": "drop"}],
     })
     replaced = add_analyzed_track(database, 2)
     new_identity = replace(replaced, track_uuid="00000000-0000-4000-8000-00000000abcd")
@@ -53,9 +55,14 @@ def test_curves_are_seconds_on_the_rows_own_frame_scale(tmp_path: Path) -> None:
 
     assert set(curves) == {target}
     track = curves[target]
-    assert track.beats.tolist() == [0.0, 0.5, 1.0]
     assert track.onsets.tolist() == [0.25]
-    assert track.downbeats.tolist() == [1.0]
+    # Beats, bars and four-bar blocks keep SONARA's unrounded times.
+    assert track.beats.tolist() == [0.004, 0.501, 1.003]
+    assert track.downbeats.tolist() == [0.004, 1.003]
+    assert track.four_bar_starts.tolist() == [1.003]
+    # The bass of a bar is read against the drop, not against the whole track.
+    assert track.bass_levels.tolist() == [-12.0, 0.0]
+    assert track.sections == ((0.0, 1.003, "intro"), (1.003, 9.0, "drop"))
     # A loudness value covers three seconds, so it belongs to the middle of them.
     assert track.loudness_seconds.tolist() == [1.5, 2.5]
     assert track.loudness_lufs.tolist() == [-12.0, -11.0]

@@ -11,6 +11,7 @@
     dense: 9, denseOk: 8,          // общих атак в секунду
     keyRise: 27, keyJump: 0.9, keyPlan: 0.45, keyList: 90,   // тональность: пунктов линии на шаг, цена скачка, цена отхода от плана
     grid: 0.35, gridOk: 0.6,           // совпадение сетки с атаками сверх случайного
+    bassOn: -6, bassShare: 0.5,        // дБ ниже баса своего дропа: такт с басом; доля наложения с двумя басами. Только подсказка
     share: 0.2, few: 200,              // версии сета: доля треков, из которых собирается одна; меньше few не берём, если есть из чего
   };
   const undelta = (a) => { let s = 0; return a.map((v) => (s += v) / 100); };
@@ -21,13 +22,13 @@
 
   /* Характер: пять осей, каждая считается один раз. crest_factor_db сюда не входит: повторяет LUFS. */
   const KIN = ["cent", "bass", "crestF", "perc", "side"];
-  const RANKED = ["lufs", "ons", "stm", "mom", "tp", "crest", "lra", "sideLow", "corr", "p05", "flat", "low", "mid", "high", "conf", "bpm", ...KIN];
+  const RANKED = ["lufs", "ons", "stm", "mom", "tp", "crest", "lra", "sideLow", "corr", "p05", "flat", "low", "mid", "high", "bpm", "front", ...KIN];
 
   function load(data) {
     const tracks = data.tracks.map((t) => ({
       ...t, name: `${t.a ? t.a + " - " : ""}${t.t || "Untitled"}`,
       bass: t.low == null ? null : +(t.low - t.mid).toFixed(2),
-      lc: t.lc || [], onsets: undelta(t.O || []), beats: undelta(t.B || []), downs: undelta(t.W || []), ready: !!t.lc,
+      lc: t.lc || [], onsets: undelta(t.O || []), beats: undelta(t.B || []), downs: undelta(t.W || []), phrases: [], bars: [], parts: [], ready: !!t.lc,
       start: t.s0 || 0, end: t.dur - (t.s1 || 0), pct: {},
     }));
     const sorted = {};
@@ -49,15 +50,16 @@
   const COLUMN = {
     integrated_loudness_lufs: "lufs", loudness_short_term_max_db: "stm", max_momentary_loudness_lufs: "mom", true_peak_dbtp: "tp", crest_factor_db: "crest", crest_factor_frame_mean_db: "crestF",
     loudness_range_lu: "lra", stereo_side_ratio: "side", stereo_side_ratio_low: "sideLow", stereo_correlation_mean: "corr", stereo_correlation_p05: "p05", spectral_centroid_hz: "cent", spectral_flatness: "flat",
-    onset_density_per_second: "ons", hpss_percussive_ratio: "perc", detected_bpm: "bpm", analyzed_duration_seconds: "dur", leading_silence_seconds: "s0", trailing_silence_seconds: "s1", low_band_db: "low", mid_band_db: "mid", high_band_db: "high",
+    onset_density_per_second: "ons", hpss_percussive_ratio: "perc", repet_foreground_ratio: "front", detected_bpm: "bpm", analyzed_duration_seconds: "dur", leading_silence_seconds: "s0", trailing_silence_seconds: "s1", low_band_db: "low", mid_band_db: "mid", high_band_db: "high",
   };
   const fromLibrary = (p) => p.track_id.map((id, i) => {
     const t = { id, uuid: p.track_uuid[i], at: p.analyzed_at[i], a: p.artist[i], t: p.title[i], x: p.format[i] || "", key: p.camelot[i] };
-    for (const [from, to] of Object.entries(COLUMN)) t[to] = p.columns[from][i];
+    for (const [from, to] of Object.entries(COLUMN)) t[to] = p.columns[from]?.[i] ?? null;
     return t;
   });
   function attach(t, c) {
-    t.lc = c?.loudness || []; t.onsets = undelta(c?.onsets || []); t.beats = undelta(c?.beats || []); t.downs = undelta(c?.downbeats || []); t.ready = true;
+    t.lc = c?.loudness || []; t.onsets = undelta(c?.onsets || []); t.beats = undelta(c?.beats || []); t.downs = undelta(c?.downbeats || []);
+    t.phrases = undelta(c?.phrases || []); t.bars = (c?.bass || []).map((v) => v / 10); t.parts = c?.sections || []; t.ready = true;
   }
 
   /* Точка i кривой покрывает i…i+3 с, поэтому её время — середина окна. */
@@ -93,13 +95,23 @@
   }
   const RANK = { good: 0, ok: 1, unsure: 2, bad: 3 };
 
+  /* Точки вывода и входа стоят на началах четырёхтактовых фраз. Без фраз считаем такты от конца. */
   function exits(a, seconds) {
-    const last = a.end - seconds;
-    const list = a.downs.filter((v) => v >= last - 64 && v <= last + 0.5);
+    const last = a.end - seconds, near = (v) => v >= last - 64 && v <= last + 0.5, phrases = a.phrases.filter(near);
+    if (phrases.length) return phrases;
+    const list = a.downs.filter(near);
     const every4 = list.filter((_, i) => (list.length - 1 - i) % 4 === 0);
     return every4.length ? every4 : [Math.max(a.start, last)];
   }
-  function entry(b) { return b.downs.find((v) => v >= b.start - 0.05 && v < b.start + 20) ?? b.start; }
+  function entry(b) { const near = (v) => v >= b.start - 0.05 && v < b.start + 20; return b.phrases.find(near) ?? b.downs.find(near) ?? b.start; }
+  /* Сколько тактов наложения басы звучат вместе. Точкой вывода это почти не лечится, поэтому на вывод не влияет. */
+  function bassTogether(a, b, s) {
+    const on = (t, sec) => { const i = t.downs.findLastIndex((v) => v <= sec + 0.05); return i < 0 ? false : t.bars[i] > T.bassOn; };
+    if (!a.bars.length || !b.bars.length) return null;
+    let n = 0;
+    for (let i = 0; i < s.bars; i++) { const x = ((i + 0.5) / s.bars) * s.seconds; if (on(a, s.from + x) && on(b, s.into + x * s.tempo.ratio)) n++; }
+    return n;
+  }
 
   function seamAt(a, b, from, bars) {
     const seconds = (bars * 240) / a.bpm;
@@ -172,7 +184,7 @@
         : g < T.gridOk ? `The beatgrid of the ${weak} track is loose here. Check the downbeat by ear.` : "The beatgrid lines up with the onsets in both tracks.");
     checks.sort((x, y) => RANK[y.state] - RANK[x.state]);
     const worst = checks[0].state;
-    const r = { ...s, a: a.id, b: b.id, verdict: worst, checks, option: index, options: options.length, whole: wholeNotes(a, b) };
+    const r = { ...s, a: a.id, b: b.id, verdict: worst, checks, option: index, options: options.length, bass: bassTogether(a, b, s), whole: wholeNotes(a, b) };
     db.seams.set(key, r); return r;
   }
 
@@ -200,6 +212,7 @@
     none: { name: "Nothing" }, bright: { name: "Gets brighter", key: "cent", by: 40 }, dark: { name: "Gets darker", key: "cent", by: -40 },
     perc: { name: "Gets more percussive", key: "perc", by: 40 }, melodic: { name: "Gets more melodic", key: "perc", by: -40 },
     wide: { name: "Gets wider", key: "side", by: 40 },
+    lead: { name: "More changing foreground", key: "front", by: 40 }, loop: { name: "More loop-based", key: "front", by: -40 },
   };
   function sample(points, i, n) {
     const x = n < 2 ? 0 : (i / (n - 1)) * (points.length - 1), k = Math.min(points.length - 2, Math.floor(x));
@@ -255,13 +268,13 @@
     const heights = Array.from({ length: r.count }, (_, i) => sample(r.points, i, r.count)), low = Math.min(...heights), span = Math.max(...heights) - low, along = r.bpmMode === "line" && span >= 8;
     return Array.from({ length: r.count }, (_, i) => {
       const f = r.count < 2 ? 0 : i / (r.count - 1), target = Object.fromEntries(KIN.map((k) => [k, kinAt(i, k)]));
-      if (color.key) target[color.key] = clamp((target[color.key] ?? 50 - color.by / 2) + color.by * f, 5, 95);
+      if (color.key) target[color.key] = clamp((kinAt(i, color.key) ?? 50 - color.by / 2) + color.by * f, 5, 95);
       return { i, line: sample(r.points, i, r.count), bpm: r.bpmFrom + (r.bpmTo - r.bpmFrom) * (along ? (heights[i] - low) / span : f), kin: target };
     });
   }
   /* Громкость и частота атак не связаны (ρ ≈ 0), поэтому не усредняются: трек должен попасть в линию по обеим. */
   const lineOff = (t, s) => Math.max(Math.abs(t.pct.lufs - s.line), Math.abs(t.pct.ons - s.line));
-  const kinOff = (t, s) => { const v = KIN.filter((k) => s.kin[k] != null && t.pct[k] != null).map((k) => Math.abs(t.pct[k] - s.kin[k])); return v.length ? mean(v) : 0; };
+  const kinOff = (t, s) => { const v = Object.keys(s.kin).filter((k) => s.kin[k] != null && t.pct[k] != null).map((k) => Math.abs(t.pct[k] - s.kin[k])); return v.length ? mean(v) : 0; };
   const tempoOff = (t, s) => { let r = t.bpm / s.bpm; if (r > 1.41) r /= 2; else if (r < 0.71) r *= 2; return Math.abs(r - 1) * 100; };
   const usable = (t) => t.bpm != null && t.lufs != null && t.ons != null && t.dur != null && !(t.ready && !t.lc.length);
   const KINW = { free: 0.35, mid: 0.8, tight: 1.6 };

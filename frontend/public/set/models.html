@@ -17,27 +17,27 @@
 <h2 id="questions">Вопросы диджея</h2>
 <div class="doc-folds">
 <details open>
-<summary><strong>Где выводить первый трек?</strong><span class="sb-chip">SheetSage2</span></summary>
+<summary><strong>Где выводить первый трек?</strong><span class="sb-chip">SONARA</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>loudness_curve</code>, <code>onsets</code>, <code>downbeats</code>: где тише и реже, начало такта</dd></div>
-<div><dt>Модель</dt><dd>SheetSage2: где начинается концовка</dd></div>
-<div><dt>Как объединить</dt><dd>Точки вывода ищем только внутри концовки. Среди них SONARA берёт лучшую по громкости и показывает, насколько там громко и плотно</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SheetSage2</b> за границу части, <b>SONARA</b> за точку внутри. Концовка громкая и плотная: стык с оговоркой</dd></div>
-<div><dt>Без модели</dt><dd>Ищем в последних 64 с перед наложением. Это уже работает</dd></div>
+<div><dt>SONARA</dt><dd><code>four_bar_starts</code>: начала фраз. <code>loudness_curve</code>: где тише. <code>segments</code>: где концовка</dd></div>
+<div><dt>Модель</dt><dd>Ничего не берём: разделы даёт SONARA</dd></div>
+<div><dt>Как объединить</dt><dd>Не объединяются. Среди начал фраз SONARA берёт лучшую точку по громкости, а разделы видны полоской над кривой</dd></div>
+<div><dt>Если оценки расходятся</dt><dd><b>SONARA</b></dd></div>
+<div><dt>Без модели</dt><dd>Работает так же: ищем в последних 64 с перед наложением</dd></div>
 </dl></details>
 <details>
-<summary><strong>Когда второй трек готов вести?</strong><span class="sb-chip">SheetSage2</span></summary>
+<summary><strong>Когда второй трек готов вести?</strong><span class="sb-chip">SONARA</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Громкость начала относительно своего уровня, атаки</dd></div>
-<div><dt>Модель</dt><dd>SheetSage2: где кончается вступление</dd></div>
-<div><dt>Как объединить</dt><dd>Наложение подгоняем так, чтобы вступление кончилось вместе с концовкой первого</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SheetSage2</b>. Если громкость ещё низкая, показываем оба факта</dd></div>
-<div><dt>Без модели</dt><dd>Вход с первой доли, длина наложения из настройки</dd></div>
+<div><dt>SONARA</dt><dd><code>segments</code>: где кончается вступление. Громкость начала относительно своего уровня, <code>bar_low_db</code>: когда вступает бас</dd></div>
+<div><dt>Модель</dt><dd>Ничего не берём</dd></div>
+<div><dt>Как объединить</dt><dd>Не объединяются. Конец вступления виден на графике, длину наложения выбираешь ты</dd></div>
+<div><dt>Если оценки расходятся</dt><dd><b>SONARA</b></dd></div>
+<div><dt>Без модели</dt><dd>Работает так же: вход с начала первой фразы, длина наложения из настройки</dd></div>
 </dl></details>
 <details>
 <summary><strong>Не столкнутся ли два голоса?</strong><span class="sb-chip">SheetSage2</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Ничего. Поля про голос в твой список не входят</dd></div>
+<div><dt>SONARA</dt><dd><code>repet_foreground_ratio</code>: много ли в треке меняющегося. Но это одно число на трек, и голос от соло оно не отличает</dd></div>
 <div><dt>Модель</dt><dd>SheetSage2: где мелодия и вокал</dd></div>
 <div><dt>Как объединить</dt><dd>Голос в обоих треках внутри наложения: «Подходит с оговоркой» и сдвиг точки</dd></div>
 <div><dt>Если оценки расходятся</dt><dd><b>SheetSage2</b></dd></div>
@@ -91,7 +91,7 @@
 <details>
 <summary><strong>Где «раз» и ровно ли идут удары?</strong><span class="sb-chip">SheetSage2</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>beats</code>, <code>downbeats</code>, проверка сетки атаками. Темпу <code>detected_bpm</code> верим</dd></div>
+<div><dt>SONARA</dt><dd><code>beat_times_sec</code>, <code>downbeats</code>, <code>four_bar_starts</code>, проверка сетки атаками. Темпу <code>detected_bpm</code> верим</dd></div>
 <div><dt>Модель</dt><dd>SheetSage2: свои доли и такты</dd></div>
 <div><dt>Как объединить</dt><dd>Совпали: точка входа надёжнее. Разошлись: «Проверь на слух» и обе сетки на графике</dd></div>
 <div><dt>Если оценки расходятся</dt><dd><b>Никто</b>. Спор двух сеток решает твой слух</dd></div>
@@ -109,7 +109,7 @@
 </div>
 <h2 id="roles">Роль каждой модели</h2>
 <div class="tw"><table><thead><tr><th style="width:16%">Модель</th><th style="width:34%">Роль</th><th>Почему так</th></tr></thead><tbody>
-<tr><td>SheetSage2</td><td>Разметка стыка: части, мелодия, голос, вторая сетка</td><td>Структуру ты проверил на слух. Только она говорит, что где находится внутри трека</td></tr>
+<tr><td>SheetSage2</td><td>Разметка стыка: мелодия, голос, вторая сетка</td><td>Только она говорит, где внутри трека играют мелодия и голос. Разделы теперь даёт SONARA</td></tr>
 <tr><td>MuQ</td><td>Главная для «звучит как опора»</td><td>Предположение. Замеры октября на метках Rhythm Lab ставили её ниже других, но метки проверяли жанр, а не сведение. Нужен слепой тест против MERT, шаг 7</td></tr>
 <tr><td>MERT</td><td>Второе мнение и кнопка «показать другое»</td><td>Топы моделей в тех же замерах почти не пересекались. Второй список приносит новые треки</td></tr>
 <tr><td>MAEST</td><td>Стиль: фильтр и движение по сету</td><td>Единственная здесь называет жанр словами</td></tr>
@@ -118,13 +118,13 @@
 <tr><td>Rhythm Lab</td><td>Линии и пределы: энергия, танцевальность, настроение, агрессия</td><td>Обучены на твоих метках, поэтому ближе к твоим словам, чем любое поле SONARA</td></tr>
 </tbody></table></div>
 <h2 id="outro">Как выбрать точку выхода</h2>
-<div class="demo"><ol class="sequence"><li>SheetSage2: «концовка с 5:42» <span class="sb-chip example">пример</span>.</li><li>Берём первые доли тактов от 5:42 до конца, шаг 4 такта.</li><li>SONARA для каждой: громкость относительно своего уровня, атаки вместе со вторым треком, сетка.</li><li>Лучшая: 5:58, на 2 LU тише обычного, 5 атак в секунду <span class="sb-chip example">пример</span>. Вывод «Подходит».</li><li>Если концовка громкая, вывод честный: «Концовка есть, но первый не стихает. Убирай его сам».</li></ol></div>
+<div class="demo"><ol class="sequence"><li>SONARA: начала четырёхтактовых фраз в последних 64 с перед наложением.</li><li>Для каждой: ступенька громкости и провал. Из похожих берём более позднюю.</li><li>В лучшей точке проверяем темп, громкость, атаки вместе со вторым треком и сетку.</li><li>Лучшая: 5:58, на 2 LU тише обычного, 5 атак в секунду <span class="sb-chip example">пример</span>. Вывод «Подходит».</li><li>Полоска над кривой показывает, в каком разделе стоит точка. Строка «Bass» подсказывает, где поменять басы.</li></ol></div>
 <h2 id="interface">Где это появится в интерфейсе</h2>
 <div class="tw"><table><thead><tr><th>Место</th><th>Что добавится</th><th>Что не меняется</th></tr></thead><tbody>
 <tr><td>Рецепт</td><td>Тема словами, стиль, «опора по звучанию», чем ведёт линия</td><td>Опора, форма, длина, темп</td></tr>
 <tr><td>График линии</td><td>Третья отметка: энергия или настроение</td><td>Две отметки SONARA</td></tr>
 <tr><td>Карточка</td><td>Один значок: голос или стиль</td><td>Место в линии, предупреждения</td></tr>
-<tr><td>Стык</td><td>Полоска частей над кривой, строка «Голос»</td><td>Четыре проверки и правило «решает худшая»</td></tr>
+<tr><td>Стык</td><td>Строка «Голос»</td><td>Полоска разделов, строка «Bass», четыре проверки и правило «решает худшая»</td></tr>
 </tbody></table></div>
 </article>
 </main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import sqlite3
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -41,6 +41,7 @@ SCALAR_FIELDS = (
     "spectral_flatness",
     "onset_density_per_second",
     "hpss_percussive_ratio",
+    "repet_foreground_ratio",
     "detected_bpm",
 )
 # Where the music starts and ends inside the file: used as seconds, never ranked.
@@ -81,6 +82,10 @@ class TrackCurves:
     onsets: Floats
     beats: Floats
     downbeats: Floats
+    four_bar_starts: Floats
+    # One per downbeat: dB against the usual bass of the track's drops.
+    bass_levels: Floats
+    sections: tuple[tuple[float, float, str | None], ...]
 
 
 def read_set_fields(path: str | Path, *, validated: set[tuple[int, str, str]] | None = None) -> SetFields:
@@ -180,10 +185,27 @@ def _track_curves(payload: Mapping[str, object], frame_seconds: float) -> TrackC
         return np.asarray(cast("Sequence[float]", payload.get(name) or ()), dtype=np.float64)
 
     loudness = series("loudness_curve")
+    # SONARA gives beats unrounded; bars and four-bar blocks are some of the same beats.
+    beat_frames, beats = series("beats"), series("beat_times_sec")
+    downbeats = beats[np.searchsorted(beat_frames, series("downbeats"))]
+    sections = tuple(
+        (float(part["start_sec"]), float(part["end_sec"]), part["name"])
+        for part in cast("Sequence[Mapping[str, Any]]", payload["segments"])
+    )
+    bass = series("bar_low_db")
+    in_drop = np.zeros(len(bass), dtype=bool)
+    for start, end, name in sections:
+        if name == "drop":
+            in_drop |= (downbeats >= start - 0.05) & (downbeats < end - 0.05)
+    if len(bass):
+        bass = bass - np.median(bass[in_drop] if in_drop.any() else bass)
     return TrackCurves(
         loudness_seconds=np.arange(len(loudness)) * LOUDNESS_HOP_SECONDS + LOUDNESS_WINDOW_SECONDS / 2,
         loudness_lufs=loudness,
         onsets=series("onsets") * frame_seconds,
-        beats=series("beats") * frame_seconds,
-        downbeats=series("downbeats") * frame_seconds,
+        beats=beats,
+        downbeats=downbeats,
+        four_bar_starts=beats[np.searchsorted(beat_frames, series("four_bar_starts"))],
+        bass_levels=bass,
+        sections=sections,
     )

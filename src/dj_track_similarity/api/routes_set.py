@@ -78,7 +78,7 @@ def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
         }
 
     @app.post("/api/set/curves")
-    def set_curves(request: SetTracksRequest) -> dict[int, dict[str, list[int]]]:
+    def set_curves(request: SetTracksRequest) -> dict[int, dict[str, object]]:
         """Loudness of whole tracks and the events near their ends; an unknown track is left out."""
 
         database = current(request.catalog_uuid)
@@ -142,20 +142,26 @@ def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
         return _wav(lambda: loudness_comparison(path, float(inner.argmin() + 10), float(inner.argmax() + 10)))
 
 
-def _curve_payload(track: TrackCurves) -> dict[str, list[int]]:
+def _curve_payload(track: TrackCurves) -> dict[str, object]:
     end = float(track.loudness_seconds[-1]) if len(track.loudness_seconds) else 0.0
+
+    def near_ends(seconds: np.ndarray) -> np.ndarray:
+        return (seconds < HEAD_SECONDS) | (seconds > end - TAIL_SECONDS)
 
     def events(seconds: np.ndarray) -> list[int]:
         """Hundredths of a second, each as its distance from the one before."""
 
-        near_ends = seconds[(seconds < HEAD_SECONDS) | (seconds > end - TAIL_SECONDS)]
-        return np.diff(np.round(near_ends * 100).astype(int), prepend=0).tolist()
+        return np.diff(np.round(seconds[near_ends(seconds)] * 100).astype(int), prepend=0).tolist()
 
     return {
         "loudness": np.round(track.loudness_lufs * 10).astype(int).tolist(),
         "onsets": events(track.onsets),
         "beats": events(track.beats),
         "downbeats": events(track.downbeats),
+        "phrases": events(track.four_bar_starts),
+        # Tenths of a decibel, one per downbeat above.
+        "bass": np.round(track.bass_levels[near_ends(track.downbeats)] * 10).astype(int).tolist(),
+        "sections": track.sections,
     }
 
 

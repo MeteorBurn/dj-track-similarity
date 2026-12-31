@@ -43,6 +43,7 @@ def test_set_pages_read_the_library_as_it_is_now(tmp_path: Path) -> None:
     curves = client.post("/api/set/curves", json={"catalog_uuid": database.catalog_uuid, "tracks": tracks}).json()
     assert curves == {str(kept.track_id): {
         "loudness": [-120, -110], "onsets": [25, 100], "beats": [0, 50, 50], "downbeats": [100],
+        "phrases": [], "bass": [0], "sections": [[0.0, 1.0, None]],
     }}
     other = client.post("/api/set/curves", json={"catalog_uuid": "another", "tracks": tracks})
     assert other.status_code == 409

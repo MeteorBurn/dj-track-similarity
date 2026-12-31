@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Порядок внедрения</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><div class="mockbar" id="mockbar"></div><main class="doc sb">
-<nav class="toc" aria-label="Разделы"><b>На странице</b>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Порядок внедрения</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="Справка SET">
 <a href="#sonara">01–06 · SONARA</a>
 <a href="#models">07–08 · Модели</a>
 <a href="#evidence">Что проверено</a>
@@ -33,7 +33,7 @@
 <div><dt>Критерий готовности</dt><dd>Не больше одного чужого трека на сет</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">04</span><span><strong>Экран: рецепт и сет</strong><span class="step-body">Область SET, график линии, карточки, все пять состояний. Старая вкладка DJ SET пока остаётся</span></span></summary>
+<summary><span class="step-no">04</span><span><strong>Экран: рецепт и сет</strong><span class="step-body">Область SET, график линии, карточки, все пять состояний</span></span></summary>
 <dl class="compare">
 <div><dt>Проверка расчётом</dt><dd>Проверка типов, сборка фронтенда, клавиатура, обе темы, узкое окно</dd></div>
 <div><dt>Проверка на слух</dt><dd>Понятны ли слова в рецепте без подсказок</dd></div>
@@ -47,10 +47,10 @@
 <div><dt>Критерий готовности</dt><dd>По 50 ответам видно, какая проверка ошибается чаще</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">06</span><span><strong>Замена</strong><span class="step-body">Уточняем пороги по ответам, убираем старый <code>djset/</code> и вкладку DJ SET</span></span></summary>
+<summary><span class="step-no">06</span><span><strong>Замена</strong><span class="step-body">Старый <code>djset/</code> и вкладка DJ SET убраны. Осталось уточнить пороги по ответам</span></span></summary>
 <dl class="compare">
 <div><dt>Проверка расчётом</dt><dd>Старый код нигде не вызывается, тесты проходят</dd></div>
-<div><dt>Проверка на слух</dt><dd>Новый лучше старого на трёх одинаковых опорах вслепую</dd></div>
+<div><dt>Проверка на слух</dt><dd>Слепого сравнения со старым не было: ты решил убрать его без сравнения</dd></div>
 <div><dt>Критерий готовности</dt><dd>Ты сказал убирать старое</dd></div>
 </dl></details>
 </div>
@@ -78,7 +78,7 @@
 <div class="tw"><table id="thr"></table></div>
 <h2 id="decisions">Решения по интерфейсу и подбору</h2>
 <div class="tw"><table><thead><tr><th style="width:34%">Решение</th><th>Почему</th></tr></thead><tbody>
-<tr><td>Отдельная область SET, а не вкладка в панели поиска</td><td>График линии и стык не читаются в узкой колонке. SET открывается отдельно. Вкладка DJ SET в поиске сохраняет общий список результатов.</td></tr>
+<tr><td>Отдельная область SET, а не вкладка в панели поиска</td><td>График линии и стык не читаются в узкой колонке. SET открывается отдельно.</td></tr>
 <tr><td>Основа экрана: лента сета во всю ширину, под ней рецепт, треки и разбор</td><td>На ленте сразу видны форма сета, длина треков, наложения и слабые стыки. Полная дорожка, как в DAW, мелковата для работы со стыком, поэтому стык крупно открывается в «Разборе». Выбор по одному треку прост, но не видно, куда идёт сет</td></tr>
 <tr><td>Громкость и частота атак показаны порознь</td><td>Они не связаны. Одно число «энергия» врало бы. Слово «энергия» оставлено классификатору</td></tr>
 <tr><td>Вывод о стыке решает худшая проверка</td><td>Сумма баллов спрятала бы провал за хорошим темпом</td></tr>

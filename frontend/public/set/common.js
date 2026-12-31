@@ -1,4 +1,4 @@
-/* Общее для всех страниц: тема, иконки, шапка, проигрыватель, мелкие графики. */
+/* Общее для всех страниц: тема, иконки, навигация справки, проигрыватель, мелкие графики. */
 "use strict";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -7,32 +7,30 @@ const VERDICT = { good: ["check", "Good"], ok: ["info", "Workable"], unsure: ["h
 const mmss = (s) => `${s < 0 ? "−" : ""}${Math.floor(Math.abs(s) / 60)}:${String(Math.floor(Math.abs(s) % 60)).padStart(2, "0")}`;
 const num = (v, d = 1) => v.toFixed(d).replace("-", "−");
 const signed = (v, d = 1) => `${v < -0.04 ? "−" : v > 0.04 ? "+" : ""}${num(Math.abs(v), d)}`;
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* file:// без хранилища */ } } };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } } };
 document.documentElement.dataset.theme = store.get("dj-track-similarity-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-function toggleTheme() { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; store.set("dj-track-similarity-theme", t); document.dispatchEvent(new Event("themechange")); }
-const PAGES = [["index.html", "Set"], ["design.html", "Design system"], ["fields.html", "SONARA fields"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]];
-function pageBar(extra = "") {
-  const here = location.pathname.split("/").pop() || "index.html";
-  $("#mockbar").innerHTML = `<a class="sb-brand" href="index.html">${icon("audio-lines")}DJ set builder</a>
-    <nav aria-label="SET pages">${PAGES.map(([h, n]) => `<a href="${h}" ${h === here ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
-    <select id="page-picker" aria-label="SET pages">${PAGES.map(([h, n]) => `<option value="${h}" ${h === here ? "selected" : ""}>${n}</option>`).join("")}</select>
-    <div class="mockbar-extra">${extra}</div>
-    ${Host.embedded ? "" : `<button type="button" class="icon-button sb-small" id="theme" title="Switch theme" aria-label="Switch theme">${icon("moon")}${icon("sun")}</button>`}`;
-  if (!Host.embedded) $("#theme").onclick = toggleTheme;
-  $("#page-picker").onchange = (e) => { location.href = e.target.value; };
-}
+const PAGES = [["design.html", "Design system"], ["fields.html", "SONARA fields"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]];
 
+/* Страница справки: слева список страниц, под открытой — её разделы. */
 function docHeader() {
-  pageBar();
   const markIcon = $(".doc-intro [data-icon]");
   markIcon.innerHTML = icon(markIcon.dataset.icon);
-  const toc = $(".toc"), links = $$("a", toc);
+  const toc = $(".toc"), links = $$("a", toc), here = location.pathname.split("/").pop();
+  const pages = PAGES.map(([href, name]) => Object.assign(document.createElement("a"), { className: "toc-page", href, textContent: name }));
+  const open = PAGES.findIndex(([href]) => href === here);
+  pages[open].setAttribute("aria-current", "page");
+  toc.prepend(...pages.slice(0, open + 1));
+  toc.append(...pages.slice(open + 1));
+  const pagePicker = document.createElement("select");
+  pagePicker.setAttribute("aria-label", "Страница справки");
+  for (const [href, name] of PAGES) pagePicker.add(new Option(name, href, href === here, href === here));
+  pagePicker.onchange = () => { location.href = pagePicker.value; };
   const picker = document.createElement("select");
   picker.setAttribute("aria-label", "Перейти к разделу");
   picker.add(new Option("Разделы страницы", ""));
   for (const link of links) picker.add(new Option(link.textContent, link.hash));
   picker.onchange = () => { location.hash = picker.value; };
-  toc.append(picker);
+  toc.append(pagePicker, picker);
   let active;
   const mark = () => {
     const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
@@ -49,6 +47,10 @@ function docHeader() {
   addEventListener("scroll", mark, { passive: true });
   addEventListener("resize", mark);
   mark();
+  if (!Host.embedded) return;
+  // В окне справки построитель уже открыт под ним.
+  document.addEventListener("click", (e) => { if (e.target.closest?.('a[href="index.html"]')) { e.preventDefault(); Host.send("close"); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) Host.send("close"); });
 }
 
 // На узком экране каждая строка читается как список пар «заголовок — значение».

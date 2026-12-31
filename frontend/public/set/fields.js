@@ -209,7 +209,6 @@ document.addEventListener("click", (e) => {
   const row = e.target.closest(".trk"); if (row) $("[data-clip]", row).click();
 });
 document.addEventListener("playersync", () => $$(".trk").forEach((row) => row.classList.toggle("on", row.dataset.row === Player.clip)));
-Host.on({ hidden: () => Player.audio.pause(), shown: () => {} });
 renderGroups();
 show().catch((e) => {
   $("#stamp").innerHTML = `<span class="guess">Примеры недоступны. ${esc(e.message)}</span>`;

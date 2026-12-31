@@ -25,10 +25,12 @@ body { font-size: 13px; }
 button.sb-small { width: 30px; min-height: 30px; min-width: 30px; padding: 0; aspect-ratio: 1; }
 button.sb-bare { background: transparent; border-color: transparent; color: var(--text-muted); }
 button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--border); }
-.sb-shapes { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 5px; }
-.sb-shapes button { flex-direction: column; gap: 3px; padding: 6px 2px 5px; font-size: 11px; min-width: 0; }
+.sb-shapes { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; }
+.sb-shapes button { flex-direction: column; gap: 4px; padding: 7px 4px 5px; font-size: 11px; font-weight: 600; min-width: 0; }
+.sb-shapes button:not(.active) { color: var(--text-muted); }
+.sb-shapes button:not(.active) span { color: var(--text); }
 .sb-shapes svg { width: 100%; height: 26px; }
-.sb-shapes path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sb-shapes path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sb-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
 .sb-field .segmented { grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); grid-template-columns: none; gap: 5px; }
 .sb-field .segmented button { min-height: 32px; padding: 4px; font-size: 12px; }
@@ -154,12 +156,13 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 body.has-deck .doc { padding-bottom: calc(var(--deck-height) + 90px); }
 .doc article { min-width: 0; }
 .doc a { color: var(--accent); text-underline-offset: 3px; }
-.toc { display: grid; align-self: start; gap: 3px; position: sticky; top: calc(var(--sb-bar) + 24px); max-height: calc(100dvh - var(--sb-bar) - 48px); overflow: auto; scrollbar-width: thin; padding: 3px; }
-.has-deck .toc { max-height: calc(100dvh - var(--sb-bar) - 130px); }
-.toc b { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .09em; color: var(--sb-muted); margin: 6px 12px 8px; }
-.doc .toc a { padding: 8px 12px; text-decoration: none; font-size: 13px; border-radius: 6px; color: var(--text); font-weight: 500; }
-.toc a:hover { background: var(--surface); }
-.toc a[aria-current] { background: var(--accent-active-bg); color: var(--accent-active-text); box-shadow: inset 3px 0 var(--accent); font-weight: 600; }
+.toc { display: grid; align-self: start; gap: 0; position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow: auto; scrollbar-width: thin; padding: 3px; }
+.has-deck .toc { max-height: calc(100dvh - 130px); }
+.doc .toc a { padding: 6px 12px; text-decoration: none; font-size: 12px; color: var(--text-muted); transition: color 140ms; }
+.doc .toc a:not(.toc-page) { margin-left: 12px; border-left: 1px solid var(--border); }
+.doc .toc .toc-page { font-size: 13px; font-weight: 600; color: var(--text-strong); }
+.doc .toc a:is(:hover, [aria-current]) { color: var(--accent); }
+.doc .toc a[aria-current="location"] { border-left: 2px solid var(--accent); padding-left: 11px; }
 .toc select { display: none; }
 .doc-intro h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(24px, 2.3vw, 34px); line-height: 1.17; letter-spacing: -.035em; margin: 0 0 12px; font-weight: 650; color: var(--text-strong); }
 .doc-intro [data-icon] { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: var(--accent-active-bg); border-radius: 10px; color: var(--accent-active-text); }
@@ -257,10 +260,10 @@ details[open] .step-no { background: var(--accent-active-bg); color: var(--accen
 .trk .bar i { position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 1130px) {
   .doc { grid-template-columns: minmax(0,1fr); gap: 18px; padding: 0 18px 60px; }
-  .toc { top: var(--sb-bar); z-index: 15; padding: 6px 0; background: var(--app-bg); }
-  .toc :is(b,a) { display: none; }
+  .toc { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; top: 0; z-index: 15; padding: 10px 0; background: var(--app-bg); }
+  .toc a { display: none; }
   .toc select { display: block; min-height: 36px; cursor: pointer; }
-  html:has(.doc) { scroll-padding-top: calc(var(--sb-bar) + 60px); }
+  html:has(.doc) { scroll-padding-top: 68px; }
 }
 @media (max-width: 780px) {
   .doc { padding-inline: 12px; }

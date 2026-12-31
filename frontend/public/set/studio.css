@@ -4,39 +4,26 @@
   --deck-height: 66px;
   --edge: var(--border);
   --sb-muted: color-mix(in srgb, var(--text-muted) 82%, var(--text));
-  --sb-bar: 52px;
-  scroll-padding-block: calc(var(--sb-bar) + 12px) 12px;
+  scroll-padding-block: 12px;
 }
 html:has(.has-deck) { scroll-padding-bottom: calc(var(--deck-height) + 28px); }
 body { color: var(--text); }
-.sb :is(button, a, summary), .mockbar a { transition: color 140ms, background-color 140ms, border-color 140ms; }
-:is(.sb, .mockbar) :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sb :is(button, a, summary) { transition: color 140ms, background-color 140ms, border-color 140ms; }
+.sb :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sb .panel { border-radius: 10px; box-shadow: 0 2px 5px var(--shadow-soft); }
 .sb .panel-title { flex: none; min-height: 36px; padding-bottom: 9px; margin-bottom: 10px; gap: 8px; }
 .sb .panel-title h2 { font-size: 15px; }
-.sb .panel-title > svg, .sb-brand .sb-icon { color: var(--accent); }
+.sb .panel-title > svg { color: var(--accent); }
 .sb .stage-start-button { border-radius: 7px; min-height: 38px; background: var(--accent); color: var(--surface); font-size: 14px; font-weight: 650; }
 .sb .stage-start-button:hover:not(:disabled) { color: var(--surface); background: var(--accent-hover); }
-.mockbar {
-  display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 30;
-  min-height: var(--sb-bar); padding: 7px 16px; border-bottom: 1px solid var(--edge); background: var(--surface);
-}
-.mockbar a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap; }
-.sb-brand { gap: 9px; font-size: 15px; font-weight: 650; letter-spacing: -.02em; color: var(--text-strong); }
-.sb-brand .sb-icon { width: 24px; height: 24px; stroke-width: 2.4; }
-.mockbar nav { display: flex; position: relative; align-items: center; gap: 2px; overflow: auto; scrollbar-width: thin; }
-.mockbar nav a { color: var(--sb-muted); font-weight: 550; font-size: 13px; padding: 8px 11px; border-radius: 6px; outline-offset: -2px; }
-.mockbar nav a:hover { color: var(--text-strong); background: var(--surface-muted); }
-.mockbar nav a[aria-current] { color: var(--accent-active-text); background: var(--accent-active-bg); }
-.mockbar-extra { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-#page-picker, .sb-back { display: none; }
-.mockbar #demo { font-size: 12px; width: 116px; cursor: pointer; min-height: 32px; }
-.mockbar .segmented { grid-template-columns: auto auto; gap: 0; padding: 2px; background: var(--surface-subtle); border-radius: 7px; }
-.mockbar .segmented button { min-height: 28px; padding: 3px 9px; font-size: 12px; border-color: transparent; background: transparent; color: var(--sb-muted); }
-.mockbar .segmented button.active { background: var(--surface); border-color: var(--border); color: var(--accent-active-text); }
-[data-theme="dark"] #theme svg:first-child, [data-theme="light"] #theme svg:last-child { display: none; }
+.sb-mode { display: flex; align-items: center; gap: 10px; }
+.sb-back { display: none; }
+.sb-mode #demo { font-size: 12px; width: 116px; cursor: pointer; min-height: 32px; }
+.sb-mode .segmented { grid-template-columns: auto auto; gap: 0; padding: 2px; background: var(--surface-subtle); border-radius: 7px; }
+.sb-mode .segmented button { min-height: 28px; padding: 3px 9px; font-size: 12px; border-color: transparent; background: transparent; color: var(--sb-muted); }
+.sb-mode .segmented button.active { background: var(--surface); border-color: var(--border); color: var(--accent-active-text); }
 
-.sb-shell { display: grid; grid-template: auto auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
+.sb-shell { display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
 body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-height: 650px; }
 .sb-workspace { display: grid; grid-template-columns: minmax(312px, 26fr) minmax(464px, 44fr) minmax(360px, 30fr); gap: 12px; min-height: 0; padding: 0 12px; }
 .sb-workspace > .panel { padding: 12px 14px; }
@@ -90,8 +77,6 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
 #recipe .sb-field:first-child { padding-top: 0; }
 .sb-tempo { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 8px; align-items: center; font-size: 12px; color: var(--sb-muted); }
 .sb-tempo input { min-height: 32px; width: 100%; min-width: 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-strong); padding: 2px; }
-.sb-shapes button { padding: 7px 2px; }
-.sb-shapes .area { fill: currentColor; stroke: none; opacity: .12; }
 .sb-field .segmented button { min-height: 30px; }
 .sb-foot { border-top: 1px solid var(--border-soft); padding-top: 10px; }
 .sb-find { position: relative; }
@@ -206,16 +191,11 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
   #detail .sb-body { width: min(100%, 800px); margin-inline: auto; }
   .sb-steps { gap: 2px; }
   .sb-hero-head { column-gap: 12px; }
-  .mockbar { gap: 8px; padding-inline: 10px; }
-  .mockbar nav a { padding-inline: 8px; }
 }
 @media (min-width: 861px) and (max-width: 1240px) {
-  #set { grid-area: 1 / 2 / 3 / 3; position: sticky; top: calc(var(--sb-bar) + 12px); }
+  #set { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 12px; }
 }
 @media (max-width: 1060px) {
-  :root { --sb-bar: 88px; }
-  .mockbar { flex-wrap: wrap; gap: 4px 8px; }
-  .mockbar nav { order: 3; flex: 1 0 100%; }
   .sb-steps { flex-basis: 100%; justify-content: space-between; }
 }
 @media (max-width: 860px) {
@@ -228,13 +208,9 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
   .deck-wave, .deck-bpm, .deck-vol { display: none; }
 }
 @media (max-width: 600px) {
-  .mockbar { padding: 5px 8px; }
-  .sb-shell .mockbar { position: static; }
-  html:has(.sb-shell) { scroll-padding-top: 8px; }
-  .sb-shell .mockbar-extra { order: 4; flex-basis: 100%; justify-content: space-between; gap: 4px; }
-  .mockbar #demo { width: auto; flex: 1; min-width: 0; max-width: 146px; }
-  .mockbar .segmented button { padding-inline: 6px; }
-  #theme { margin-left: auto; }
+  .sb-mode { flex-basis: 100%; justify-content: space-between; gap: 4px; }
+  .sb-mode #demo { width: auto; flex: 1; min-width: 0; max-width: 146px; }
+  .sb-mode .segmented button { padding-inline: 6px; }
   .sb-steps button { padding-inline: 4px; font-size: 11px; }
   .sb-steps b { display: none; }
   .sb-hero-head { gap: 6px 10px; }
@@ -249,17 +225,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
   .sb-done button { white-space: normal; }
   .deck { left: 6px; right: 6px; bottom: 6px; }
 }
-@media (max-width: 520px) {
-  :root { --sb-bar: 46px; }
-  .mockbar nav, .mockbar-extra:empty { display: none; }
-  .mockbar .sb-brand { font-size: 13px; gap: 4px; }
-  .mockbar .sb-brand svg { width: 18px; }
-  #page-picker { display: block; width: auto; flex: 1; min-width: 0; max-width: 190px; margin-left: auto; padding: 4px 8px; min-height: 32px; font-size: 12px; font-weight: 600; color: var(--accent-active-text); border: 1px solid var(--accent-soft-border); background: var(--accent-muted-bg); border-radius: 6px; }
-  #theme { margin-left: 0; }
-}
 @media (min-width: 1241px) and (max-height: 780px) {
-  :root { --sb-bar: 44px; }
-  .mockbar { padding-block: 4px; }
   .sb-hero { margin: 7px 12px; padding-block: 4px; }
   .sb-workspace > .panel { padding: 8px 12px; }
   .sb .panel-title { min-height: 28px; padding-bottom: 6px; margin-bottom: 7px; }
@@ -267,5 +233,4 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
   .sb-card { min-height: 48px; padding-block: 4px; }
   .sb-link { min-height: 25px; }
 }
-@media (max-height: 500px) { .mockbar { position: static; } }
-@media (prefers-reduced-motion: reduce) { .deck, .deck.playing { animation: none; } .sb *, .mockbar * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .deck, .deck.playing { animation: none; } .sb * { transition: none !important; } }

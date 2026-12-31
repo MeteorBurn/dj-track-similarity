@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { Track } from "./api";
+import { SetGuideDialog } from "./dialogs";
 
 type SetMessage =
   | { type: "ready" }
   | { type: "playing" }
+  | { type: "guide" }
   | { type: "add"; tracks: Track[]; order: number[] }
   | { type: "remove"; ids: number[] };
 
-/** The SET view: the pages in `public/set`, in a frame. They read the library
- * from the server themselves; the current set and the preview player stay here,
+/** The SET view: the builder page in `public/set`, in a frame. It reads the library
+ * from the server itself; the current set and the preview player stay here,
  * so the two sides only exchange these messages. */
 export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onPlaying }: {
   open: boolean;
@@ -22,6 +24,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
   // Loaded on the first visit and kept, so that a built set survives a look at another view.
   const [visited, setVisited] = useState(open);
   if (open && !visited) setVisited(true);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const send = (message: object) => frameRef.current?.contentWindow?.postMessage({ source: "djts", ...message }, window.location.origin);
   const sendState = () => {
@@ -35,6 +38,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
       const message = event.data as SetMessage;
       if (message.type === "ready") sendState();
       else if (message.type === "playing") onPlaying();
+      else if (message.type === "guide") setGuideOpen(true);
       else if (message.type === "remove") message.ids.forEach(onRemove);
       else if (message.type === "add") {
         const byId = new Map(message.tracks.map((track) => [track.track_id, track]));
@@ -48,5 +52,21 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
   useEffect(sendState, [open, playlist, catalogUuid]);
 
   if (!visited) return null;
-  return <iframe className="set-workspace" ref={frameRef} src="/set/index.html" title="SET" hidden={!open} />;
+  return (
+    <>
+      <iframe className="set-workspace" ref={frameRef} src="/set/index.html" title="SET" hidden={!open} />
+      {guideOpen && (
+        <SetGuideDialog
+          onClose={() => {
+            setGuideOpen(false);
+            send({ type: "guide-closed" });
+          }}
+          onPlaying={() => {
+            onPlaying();
+            send({ type: "hidden" }); // pauses the player of the builder page
+          }}
+        />
+      )}
+    </>
+  );
 }

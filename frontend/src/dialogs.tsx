@@ -1,9 +1,72 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { ScrollText, X } from "lucide-react";
+import { BookOpen, ScrollText, X } from "lucide-react";
 import type { AnalysisJobStatus, AudioDedupJobStatus, DatabaseOptimizationJobStatus, DatabaseValidationJobStatus, GenreTagJobStatus, ScanStats } from "./api";
 import type { ConfirmationRequest } from "./confirmation";
 import type { ActivityEvent, ProcessLogKind } from "./jobUi";
 import { UnifiedLog } from "./jobUi";
+
+/** Focuses the dialog while it is open and gives the focus back when it closes. */
+function useDialogFocus() {
+  const dialogRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement;
+    dialogRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return dialogRef;
+}
+
+/** The guide pages of the SET view, in a frame. A key pressed inside the frame never reaches
+ * this document, so the page itself reports Escape. */
+export function SetGuideDialog({ onClose, onPlaying }: {
+  onClose: () => void;
+  onPlaying: () => void;
+}) {
+  const dialogRef = useDialogFocus();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow || event.data?.source !== "djts-set") return;
+      if (event.data.type === "close") onClose();
+      else if (event.data.type === "playing") onPlaying();
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  });
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+    } else if (event.key === "Tab" && event.shiftKey) {
+      event.preventDefault();
+      frameRef.current?.focus();
+    }
+  }
+
+  return (
+    <div className="log-frame-backdrop" onClick={onClose}>
+      <section ref={dialogRef} className="log-frame-dialog set-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="set-guide-title"
+        tabIndex={-1} onKeyDown={handleKeyDown} onClick={(event) => event.stopPropagation()}>
+        <header className="log-frame-title">
+          <BookOpen size={19} aria-hidden="true" />
+          <h2 id="set-guide-title">SET guide</h2>
+          <button ref={closeRef} className="icon-button" title="Close guide (Esc)" aria-label="Close guide" onClick={onClose} type="button">
+            <X size={16} />
+          </button>
+        </header>
+        <iframe ref={frameRef} src="/set/design.html" title="SET guide pages" />
+        <span tabIndex={0} aria-hidden="true" onFocus={() => closeRef.current?.focus()} />
+      </section>
+    </div>
+  );
+}
 
 export function LogFrameDialog({
   processLogKind,
@@ -26,15 +89,7 @@ export function LogFrameDialog({
   activityLog: ActivityEvent[];
   onClose: () => void;
 }) {
-  const dialogRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const previous = document.activeElement;
-    dialogRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
-    };
-  }, []);
+  const dialogRef = useDialogFocus();
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape") {

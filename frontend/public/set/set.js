@@ -2,7 +2,7 @@
 "use strict";
 let db = Library.db;
 const { SHAPES, COLORS } = Engine;
-const blank = () => ({ version: 1, refs: [], shape: "arc", points: [...SHAPES.arc.points], count: 12, bpmFrom: 125, bpmTo: 128, bpmMode: "even", step: 3, kinship: "mid", color: "none", bars: 16, strict: 1, banned: [], pins: [], key: { mode: "off", from: "8A", to: "8A" } });
+const blank = () => ({ version: 1, refs: [], shape: "arch", points: [...SHAPES.arch.points], count: 12, bpmFrom: 125, bpmTo: 128, bpmMode: "even", step: 3, kinship: "mid", color: "none", bars: 16, strict: 1, banned: [], pins: [], key: { mode: "off", from: "8A", to: "8A" } });
 /* Пример строится из того, что есть в базе: спокойное начало и конец почти без ровных ударов. */
 function example() {
   const pool = db.tracks.filter((t) => Engine.usable(t) && t.dur > 180), best = (f) => pool.reduce((a, t) => (!a || f(t) < f(a) ? t : a), null), start = best((t) => Math.abs(t.pct.lufs - 30) + Math.abs(t.pct.ons - 30) + Math.abs(t.bpm - 125) * 12);
@@ -69,12 +69,11 @@ async function setView(v) {
   S.demo = v; render();
 }
 
-/* ---------- полоса макета, шаги ---------- */
-function mockbar() {
+/* ---------- примеры и режим показа, шаги ---------- */
+function modes() {
   const v = { empty: "Blank set", ready: "Example: finished set", calc: "Example: building", nodata: "Example: missing data", low: "Example: low confidence", error: "Example: error" };
-  pageBar(`<select id="demo" aria-label="Load an example or reset the set" ${S.loading || !db.tracks.length ? "disabled" : ""}><option selected disabled>Examples</option>${Object.entries(v).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>
-  <div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}">SONARA only</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Show examples only. The build still uses SONARA.">Model preview</button></div>`);
-  $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
+  return `<div class="sb-mode"><select id="demo" aria-label="Load an example or reset the set" ${S.loading || !db.tracks.length ? "disabled" : ""}><option selected disabled>Examples</option>${Object.entries(v).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>
+  <div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}">SONARA only</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Show examples only. The build still uses SONARA.">Model preview</button></div></div>`;
 }
 function steps() {
   const r = S.recipe, n = S.set ? S.set.items.length - 1 : 0, open = S.set ? Array.from({ length: n }, (_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]).length : 0;
@@ -106,13 +105,13 @@ function keyMove(a, b) {
   return (parseInt(b) - parseInt(a) + 12) % 12 === 1 ? "one step up, lifts the energy" : "one step down, calmer";
 }
 const ROLE = { start: "Opens the set", in: "In the set", end: "Closes the set", guide: "Guide only" };
-const outline = (p) => { const l = p.map((v, i) => `${(i / (p.length - 1)) * 96 + 2},${100 - v}`).join(" L"); return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="M2,100 L${l} L98,100 Z"/><path d="M${l}"/></svg>`; };
+const outline = (p) => { const l = p.map((v, i) => `${(i / (p.length - 1)) * 96 + 2},${100 - v}`).join(" L"); return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${l}"/></svg>`; };
 const seg = (key, options, cur) => `<div class="segmented" role="group">${options.map(([v, n, t]) => `<button type="button" data-act="opt" data-key="${key}" data-v2="${v}" class="${String(cur) === String(v) ? "active" : ""}" aria-pressed="${String(cur) === String(v)}" title="${t || ""}">${n}</button>`).join("")}</div>`;
 function recipe() {
   const r = S.recipe, scroll = $("#recipe .sb-body")?.scrollTop || 0;
-  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2></div><div class="sb-body">
+  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2><button type="button" class="sb-try" data-act="guide" aria-haspopup="dialog" title="How SET works: design, SONARA fields, models and plan">${icon("book-open")}Guide</button></div><div class="sb-body">
   <section class="sb-field" id="line-field"><header><b>Set arc</b><span>${SHAPES[r.shape]?.hint || "Custom shape"}</span></header>
-    <div class="sb-shapes" role="group" aria-label="Set shape">${Object.entries(SHAPES).map(([k, s]) => `<button type="button" data-act="shape" data-v2="${k}" class="${r.shape === k ? "active" : ""}" aria-pressed="${r.shape === k}" title="${s.hint}">${outline(s.points)}<span>${({ rise: "Rise", fall: "Fall" })[k] || s.name}</span></button>`).join("")}</div>
+    <div class="sb-shapes" role="group" aria-label="Set shape">${Object.entries(SHAPES).map(([k, s]) => `<button type="button" data-act="shape" data-v2="${k}" class="${r.shape === k ? "active" : ""}" aria-pressed="${r.shape === k}" title="${s.hint}">${outline(s.points)}<span>${s.name}</span></button>`).join("")}</div>
     <div class="sb-tempo"><span>BPM</span><input id="bpmFrom" type="number" min="60" max="200" step="0.5" value="${r.bpmFrom}" aria-label="${r.bpmMode === "line" ? "Tempo at the bottom of the curve" : "Tempo at the start"}">${icon("arrow-right")}<input id="bpmTo" type="number" min="60" max="200" step="0.5" value="${r.bpmTo}" aria-label="${r.bpmMode === "line" ? "Tempo at the peak" : "Tempo at the end"}"></div>
     ${seg("bpmMode", [["even", "Linear", "Tempo moves evenly from the first number to the second, whatever the arc shape"], ["line", "Follow arc", "Tempo follows the arc: the first number at the bottom, the second at the peak, then back down"]], r.bpmMode)}</section>
   <section class="sb-field"><header><b>Key</b><span>Camelot</span></header><div class="segmented" role="group" aria-label="Key">${[["off", "Off", "Key is ignored when picking tracks"], ["auto", "Auto", "Key follows the curve: a rise moves up the Camelot wheel, a fall moves back, a flat curve holds one key. Anchor tracks keep their own keys"], ["range", "Range", "Choose the first and last key. Choose the same one twice to keep the whole set in one key"]].map(([v, n, h]) => `<button type="button" data-act="key" data-v2="${v}" class="${r.key.mode === v ? "active" : ""}" aria-pressed="${r.key.mode === v}" title="${h}">${n}</button>`).join("")}</div>
@@ -214,9 +213,10 @@ function hero() {
     ${show ? `<span class="sb-stat"><b>${n}</b> tracks</span><span class="sb-stat"><b>${mmss(line.total)}</b> min</span><span class="sb-stat"><b>${known.length ? Math.round(known[0]) + " → " + Math.round(known.at(-1)) : "—"}</b> BPM</span>
     <span class="sb-tally">${Object.entries(tally).filter(([, c]) => c).map(([k, c]) => `<span data-v="${k}" title="${VERDICT[k][1]}" aria-label="${c} · ${VERDICT[k][1]}">${icon(VERDICT[k][0])}${c}</span>`).join("")}</span>` :
     `<span class="sb-stat"><b>${n}</b> tracks</span><span class="sb-stat">${S.loading ? "Reading library…" : S.offline ? "Library unavailable" : `<b>${db.tracks.length.toLocaleString("en")}</b> of ${db.total.toLocaleString("en")} analyzed with SONARA`}</span>`}
-    <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div></div><div id="chart"></div>
+    <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div>${modes()}</div><div id="chart"></div>
     ${show ? `<div class="sb-legend"><span><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4"/></svg>Loudness</span><span><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span><span><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span>${S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>` : ""}`;
   steps();
+  $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
   const compact = matchMedia("(min-width: 1241px) and (max-height: 780px)").matches;
   const box = $("#chart"), W = Math.max(n * 21 + 30, box.clientWidth), H = compact ? 116 : 148;
   const L = 28, R = W < 320 ? 2 : 8, w = W - L - R, top = 12, tall = compact ? 44 : 58, mid = compact ? 79 : 101, half = compact ? 16 : 24, y = (v) => top + ((100 - v) / 100) * tall;
@@ -444,6 +444,7 @@ document.addEventListener("playersync", () => { $$(".ribbon .sb-col").forEach((c
 
 /* ---------- действия ---------- */
 const act = {
+  guide: () => { if (Host.embedded) Host.send("guide"); else location.href = "design.html"; },
   key: (d) => {
     const r = S.recipe, end = (role) => { const x = r.refs.find((y) => y.role === role); return x && T(x.id).key; };
     if (d.v2 === "range" && r.key.mode !== "range") Object.assign(r.key, { from: end("start") || r.key.from, to: end("end") || end("start") || r.key.to });
@@ -516,11 +517,11 @@ function render() {
   else if (focused.closest(".ribbon")) selector = d.h ? `[data-h="${d.h}"]` : `.ribbon [data-act="${d.act}"][data-i="${d.i}"]`;
   else if (focused.closest("#detail") && d.act === "seam") selector = `#detail [aria-label="${focused.ariaLabel}"]`;
   else if (d.act || d.role || d.keyend || d.clip || d.key) {
-    const scope = focused.closest(".panel, .mockbar")?.id;
+    const scope = focused.closest(".panel")?.id;
     selector = `#${scope} ${focused.localName}` + Object.entries(d).filter(([k]) => !["name", "kind", "v"].includes(k)).map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join("");
   }
   const scroll = $("#chart")?.scrollLeft || 0;
-  mockbar(); hero(); recipe(); setPanel(); detail(); Player.sync(); keep();
+  hero(); recipe(); setPanel(); detail(); Player.sync(); keep();
   $("#chart").scrollLeft = scroll;
   if (selector) $(selector)?.focus({ preventScroll: true });
 }
@@ -530,7 +531,7 @@ async function give(ids) {
   try { Host.send("add", { tracks: await (await api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: Object.fromEntries(ids.map((id) => [id, T(id).uuid])) })).json(), order: ids }); }
   catch (e) { S.view = "error"; S.error = e.message; render(); }
 }
-/* Собранный сет переживает переход на соседние страницы: он хранится до закрытия вкладки браузера. */
+/* Собранный сет переживает перезагрузку страницы: он хранится до закрытия вкладки браузера. */
 const KEEP = "djts-set";
 function keep() {
   if (S.view === "calc" || !Library.catalog || S.set?.items.includes(-1)) return;
@@ -554,5 +555,6 @@ Host.on({
   playlist: (m) => { S.taken = new Set(m.ids); render(); },
   shown: () => { if (S.view !== "calc") load(); },
   hidden: () => Player.audio.pause(),
+  "guide-closed": () => $("[data-act=guide]").focus(),
 });
 load();

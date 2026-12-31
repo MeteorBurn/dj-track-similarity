@@ -202,11 +202,14 @@
   }
 
   const SHAPES = {
-    rise: { name: "Build-up", points: [25, 40, 58, 76, 88], hint: "From calm to dense" },
-    arc: { name: "Arc", points: [30, 58, 85, 72, 42], hint: "Build, peak, come down" },
-    waves: { name: "Waves", points: [35, 70, 45, 82, 60], hint: "Two rises with a breather between them" },
-    plateau: { name: "Steady", points: [55, 58, 60, 60, 58], hint: "One level for the whole set" },
-    fall: { name: "Wind-down", points: [82, 70, 55, 40, 25], hint: "Closing the night" },
+    accel: { name: "Accel", points: [20, 32, 40, 55, 62, 78, 85, 95], hint: "A straight climb with no dips" },
+    arch: { name: "Arch", points: [10, 25, 35, 75, 88, 95, 70, 40, 30, 8], hint: "Climb, peak, long decline" },
+    summits: { name: "Summits", points: [28, 50, 78, 86, 50, 38, 82, 95, 65, 45], hint: "Two peaks with a valley between" },
+    loop: { name: "Loop", points: [15, 30, 40, 65, 78, 86, 68, 52], hint: "Slowly denser, lets go at the end" },
+    plateau: { name: "Plateau", points: [45, 50, 55, 62, 40, 34, 58, 66, 48, 38], hint: "Breathes within one band" },
+    stairs: { name: "Stairs", points: [26, 26, 52, 52, 76, 76, 92, 92], hint: "Holds a level, then steps up" },
+    descent: { name: "Descent", points: [95, 88, 80, 70, 62, 50, 42, 30, 24, 10], hint: "From the peak to a quiet ending" },
+    steady: { name: "Steady", points: [55, 58, 60, 60, 58], hint: "One level for the whole set" },
   };
   const COLORS = {
     none: { name: "Nothing" }, bright: { name: "Gets brighter", key: "cent", by: 40 }, dark: { name: "Gets darker", key: "cent", by: -40 },

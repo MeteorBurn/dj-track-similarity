@@ -5,7 +5,7 @@ import { useJobState } from "./useJobState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AudioLines, Moon, Power, RefreshCcw, ScrollText, Square, Sun } from "lucide-react";
 import { PlayerDock } from "./PlayerDock";
-import { PlaylistExportPanel } from "./PlaylistExportPanel";
+import { PlaylistExportPanel, saveTargetLabels, type SaveTarget } from "./PlaylistExportPanel";
 import {
   AnalysisModel,
   api,
@@ -218,6 +218,7 @@ export function App() {
   const [audioDedupOpen, setAudioDedupOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
   const [setOpen, setSetOpen] = useState(false);
+  const [saveTargets, setSaveTargets] = useState<SaveTarget[]>(["m3u"]);
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } = useConfirmation();
   // One optimization prompt per finished validation, however many polls observe it.
   const optimizationPromptedForJob = useRef<string | null>(null);
@@ -1304,38 +1305,40 @@ export function App() {
     }
   }
 
-  async function handleExport(format: "m3u" | "csv") {
-    if (!playlist.length) {
-      setNotice({ kind: "error", text: "The set is empty" });
-      return;
-    }
-    const pathError = exportDirectoryError(outputDir);
+  /** Saves the set in every checked format; one that fails does not stop the others. */
+  async function handleSaveSet() {
+    if (!playlist.length || !saveTargets.length) return;
+    const pathError = saveTargets.some((target) => target !== "collection") ? exportDirectoryError(outputDir) : null;
     if (pathError) {
       setNotice({ kind: "error", text: pathError });
-      appendActivity("error", "Export not started", pathError);
+      appendActivity("error", "Set not saved", pathError);
       return;
     }
-    await run(() => api.exportPlaylist(playlistName || "djts-playlist-title", playlist.map((track) => track.track_id), outputDir.trim(), format), (value) => {
-      appendActivity("ok", `${format.toUpperCase()} export`, value.path);
-      return value.path;
-    });
-  }
-
-  async function handleSavePlaylistToRhythmLabCollection() {
-    if (!playlist.length) {
-      setNotice({ kind: "error", text: "The set is empty" });
-      return;
-    }
-    const defaultName = playlistName.trim() || `Collection ${new Date().toISOString().slice(0, 10)}`;
-    const name = window.prompt("Rhythm Lab collection name", defaultName)?.trim();
-    if (!name) return;
-    await run(
-      () => api.saveRhythmLabCollection(name, playlist, "append"),
-      (value) => {
-        appendActivity("ok", "Rhythm Lab collection", `${value.name} · ${value.track_count} tracks`);
-        return `Collection saved: ${value.name}`;
+    const name = playlistName.trim() || "djts-playlist-title";
+    const saved: string[] = [];
+    const failed: string[] = [];
+    setBusy(true);
+    for (const target of saveTargets) {
+      const label = saveTargetLabels[target];
+      try {
+        if (target === "collection") {
+          const collection = await api.saveRhythmLabCollection(name, playlist, "append");
+          appendActivity("ok", "Rhythm Lab collection", `${collection.name} · ${collection.track_count} tracks`);
+        } else {
+          const file = await api.exportPlaylist(name, playlist.map((track) => track.track_id), outputDir.trim(), target);
+          appendActivity("ok", `${label} export`, file.path);
+        }
+        saved.push(label);
+      } catch (error) {
+        const message = errorText(error);
+        appendActivity("error", `${label} not saved`, message);
+        failed.push(`${label}: ${message}`);
       }
-    );
+    }
+    setBusy(false);
+    setNotice(failed.length
+      ? { kind: "error", text: `Not saved: ${failed.join("; ")}${saved.length ? `. Saved: ${saved.join(", ")}` : ""}` }
+      : { kind: "ok", text: `Saved: ${saved.join(", ")}` });
   }
 
   // Writing genres rewrites the source audio files, so it starts only after an
@@ -1672,8 +1675,11 @@ export function App() {
               setPreview={(track) => togglePreview(track, "playlist")}
               setMetadataTrack={(track) => void handleTrackDetails(track)}
               removeFromPlaylist={removeFromPlaylist}
-              handleSaveToCollection={() => void handleSavePlaylistToRhythmLabCollection()}
-              handleExport={(format) => void handleExport(format)}
+              saveTargets={saveTargets}
+              onToggleSaveTarget={(target) => setSaveTargets((current) => (
+                current.includes(target) ? current.filter((item) => item !== target) : [...current, target]
+              ))}
+              onSave={() => void handleSaveSet()}
             />
           )}
           seedSet={seedSet}

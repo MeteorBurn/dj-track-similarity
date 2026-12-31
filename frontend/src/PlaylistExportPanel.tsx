@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, FolderOpen, ListPlus, Tags, Trash2 } from "lucide-react";
+import { FolderOpen, Save, Tags, Trash2 } from "lucide-react";
 import type { Track } from "./api";
 import { helpText } from "./helpText";
 import { playlistPage } from "./playlistView";
@@ -7,6 +7,16 @@ import { displayTrack } from "./trackDisplay";
 import { rowIndexStyle, TrackPreviewButton } from "./TrackRows";
 
 const playlistPageSize = 20;
+
+export type SaveTarget = "collection" | "m3u" | "csv";
+
+export const saveTargetLabels: Record<SaveTarget, string> = { collection: "Collection", m3u: "M3U", csv: "CSV" };
+
+const saveTargetTitles: Record<SaveTarget, string> = {
+  collection: "Save the set as a Rhythm Lab collection. A collection with this name gets the tracks added.",
+  m3u: "Save an M3U playlist to the folder. A file with this name is replaced.",
+  csv: "Save a CSV table to the folder. A file with this name is replaced."
+};
 
 export function PlaylistExportPanel({
   playlist,
@@ -21,8 +31,9 @@ export function PlaylistExportPanel({
   setPreview,
   setMetadataTrack,
   removeFromPlaylist,
-  handleSaveToCollection,
-  handleExport
+  saveTargets,
+  onToggleSaveTarget,
+  onSave
 }: {
   playlist: Track[];
   playlistName: string;
@@ -36,10 +47,12 @@ export function PlaylistExportPanel({
   setPreview: (track: Track) => void;
   setMetadataTrack: (track: Track) => void;
   removeFromPlaylist: (trackId: number) => void;
-  handleSaveToCollection: () => void;
-  handleExport: (format: "m3u" | "csv") => void;
+  saveTargets: readonly SaveTarget[];
+  onToggleSaveTarget: (target: SaveTarget) => void;
+  onSave: () => void;
 }) {
   const [playlistOffset, setPlaylistOffset] = useState(0);
+  const savesFiles = saveTargets.some((target) => target !== "collection");
   const playlistPageState = playlistPage(playlist, playlistOffset, playlistPageSize);
 
   useEffect(() => {
@@ -50,10 +63,6 @@ export function PlaylistExportPanel({
 
   return (
     <section className="playlist-export-section" aria-label="Set and export">
-      <input name="playlist-name" value={playlistName} onChange={(event) => onPlaylistNameChange(event.target.value)} title={helpText.playlistName} />
-      <span className={`save-state ${playlist.length ? "dirty" : ""}`}>
-        {playlist.length ? "Export saves the current set" : "The set is empty"}
-      </span>
       {playlist.length > playlistPageSize ? (
         <div className="playlist-page-controls" aria-label="Set pagination">
           <span className="library-page-status">
@@ -83,16 +92,43 @@ export function PlaylistExportPanel({
           ))
         )}
       </div>
-      <div className="path-row output-row">
-        <input name="export-output-dir" value={outputDir} onChange={(event) => onOutputDirChange(event.target.value)} placeholder="D:/Exports" title={helpText.outputDir} />
-        <button className="icon-button folder-picker export-folder-picker-button" title="Choose the export folder" aria-label="Choose the export folder" disabled={busy} onClick={onChooseOutputFolder} type="button">
-          <FolderOpen size={17} />
+      <div className="playlist-save-block" role="group" aria-label="Save the set">
+        <label className="playlist-save-field">
+          <span>Name</span>
+          <input name="playlist-name" value={playlistName} onChange={(event) => onPlaylistNameChange(event.target.value)} title={helpText.playlistName} />
+        </label>
+        <div className="playlist-save-field" role="group" aria-label="Save as">
+          <span>Save as</span>
+          <div className="playlist-save-targets">
+            {(Object.keys(saveTargetLabels) as SaveTarget[]).map((target) => (
+              <label className="stage-name" key={target} title={saveTargetTitles[target]}>
+                <input
+                  className="stage-checkbox"
+                  name={`save-${target}`}
+                  type="checkbox"
+                  checked={saveTargets.includes(target)}
+                  disabled={busy}
+                  onChange={() => onToggleSaveTarget(target)}
+                />
+                <span className="stage-title">{saveTargetLabels[target]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="playlist-save-field">
+          <span>Folder for M3U and CSV</span>
+          <div className="path-row output-row">
+            <input name="export-output-dir" aria-label="Folder for M3U and CSV" value={outputDir} disabled={!savesFiles} onChange={(event) => onOutputDirChange(event.target.value)} placeholder="D:/Exports" title={helpText.outputDir} />
+            <button className="icon-button folder-picker export-folder-picker-button" title="Choose the export folder" aria-label="Choose the export folder" disabled={busy || !savesFiles} onClick={onChooseOutputFolder} type="button">
+              <FolderOpen size={17} />
+            </button>
+          </div>
+        </div>
+        <p className="playlist-save-note">Files with the same name are replaced; a collection with the same name gets the tracks added.</p>
+        <button className="stage-start-button" title="Save the current set in the checked formats" disabled={busy || !playlist.length || !saveTargets.length} onClick={onSave} type="button">
+          <Save size={18} />
+          Save
         </button>
-      </div>
-      <div className="export-action-row">
-        <button className="save-collection-button" title="Save the current set as a Rhythm Lab collection" disabled={busy || !playlist.length} onClick={handleSaveToCollection} type="button"><ListPlus size={16} />Collection</button>
-        <button className="export-m3u-button" title="Export the current set as M3U" disabled={busy || !playlist.length} onClick={() => handleExport("m3u")} type="button"><Download size={16} />M3U</button>
-        <button className="export-csv-button" title="Export the current set as CSV" disabled={busy || !playlist.length} onClick={() => handleExport("csv")} type="button"><Download size={16} />CSV</button>
       </div>
     </section>
   );

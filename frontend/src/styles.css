@@ -802,7 +802,6 @@ h2 {
 }
 
 .panel-title,
-.export-action-row,
 .path-row,
 .search-input {
   align-items: center;
@@ -814,14 +813,9 @@ h2 {
   margin-bottom: 10px;
 }
 
-.export-action-row,
 .path-row,
 .search-input {
   margin-bottom: 8px;
-}
-
-.export-action-row {
-  justify-content: flex-start;
 }
 
 /* Analysis jobs and classifier controls */
@@ -2184,25 +2178,72 @@ h2 {
   min-width: 0;
 }
 
-.playlist-export-section :is(input, button) {
+.playlist-export-section :is(input:not(.stage-checkbox), button:not(.stage-start-button)) {
   height: var(--workbench-control-height);
   min-height: var(--workbench-control-height);
   border-radius: var(--workbench-radius);
   font-size: 12px;
 }
 
-.playlist-export-section input {
+.playlist-export-section input:not(.stage-checkbox) {
   background: var(--surface-muted);
   border-color: var(--border);
 }
 
-.playlist-export-section :is(.save-state, .playlist-page-controls, .path-row, .export-action-row) { margin: 0; }
-.playlist-export-section .export-action-row { flex-wrap: wrap; }
-.playlist-export-section button svg { width: 14px; height: 14px; }
+.playlist-export-section :is(.playlist-page-controls, .path-row) { margin: 0; }
+
+/* The set list takes the height the save block leaves and scrolls on its own. */
+.search-workflow-section:has(> #search-panel-export),
+#search-panel-export {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#search-panel-export {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.playlist-save-block {
+  border-top: 1px solid var(--border-soft);
+  display: grid;
+  flex: none;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.playlist-save-field {
+  color: var(--text-muted);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.playlist-save-targets {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.playlist-save-targets .stage-name {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.playlist-save-note {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.playlist-save-block .stage-start-button {
+  margin: 0;
+}
+
+.playlist-export-section button:not(.stage-start-button) svg { width: 14px; height: 14px; }
 
 .playlist-export-section .playlist-list {
   flex: 0 1 auto;
-  max-height: min(520px, 52vh);
+  min-height: 140px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -2218,21 +2259,6 @@ h2 {
   min-height: 96px;
   padding: 14px;
   text-align: center;
-}
-
-.save-state {
-  color: var(--text-muted);
-  display: block;
-  font-size: 12px;
-  margin: 6px 0 8px;
-}
-
-.save-state.saved {
-  color: var(--accent);
-}
-
-.save-state.dirty {
-  color: var(--warning-muted-text);
 }
 
 .playlist-page-controls {

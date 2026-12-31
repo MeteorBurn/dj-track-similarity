@@ -31,7 +31,7 @@ export const helpText = {
   sonaraModifierLoudness: "LUFS: mastering loudness. − mastered quieter; + mastered louder and denser. Often less useful: with loudness normalization the difference can be barely noticeable.",
   textPrompt: "The bank of the chosen labels for the current model. One line is one prompt in English; their embeddings are averaged. The field can be viewed and copied. Each axis allows at most one label.",
   limit: "Maximum number of search results. Type: integer 1-1000.",
-  playlistName: "Name of the current set. Format: text. Used as the export file name.",
+  playlistName: "Name of the current set. Format: text. Used as the name of the files and the collection.",
   outputDir: "The export folder. Format: a Windows or POSIX path, for example D:/Exports. If the folder does not exist, it is created.",
 } as const;
 

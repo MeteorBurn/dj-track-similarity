@@ -143,6 +143,7 @@ export const sonaraCoreFeatureGroups: CoreFeatureGroup[] = [
       feature("spectral_flatness", "Spectral flatness", "How noise-like the sound is: 0 for a pure tone, 1 for white noise."),
       feature("zero_crossing_rate", "Zero-crossing rate", "How often the waveform crosses zero, as a share of all samples; higher for noisy and bright sounds."),
       feature("hpss_percussive_ratio", "Percussive share", "Share of the energy in short, drum-like sounds as opposed to sustained tones."),
+      feature("repet_foreground_ratio", "Foreground share", "Share of the energy above 200 Hz that does not repeat, such as vocals, solos and leads: near 0 for loop-based tracks."),
     ],
   },
   {

@@ -70,6 +70,7 @@ SONARA_DESCRIPTOR_UNIT_FIELDS = (
     "spectral_entropy_mean",
     "tuning_confidence",
     "hpss_percussive_ratio",
+    "repet_foreground_ratio",
     "rhythm_level_confidence",
     "time_signature_confidence",
     "stereo_side_ratio",

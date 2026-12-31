@@ -348,7 +348,7 @@ def _key_risk(
     warning = None
     if (
         confidence_values
-        and math.prod(confidence_values) ** (1.0 / len(confidence_values)) < 0.45
+        and math.prod(confidence_values) ** (1.0 / len(confidence_values)) < 0.30
     ):
         warning = "low_key_confidence"
     return _clamp(1.0 - compatibility_score), warning

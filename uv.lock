@@ -2085,7 +2085,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { filename = "sonara-0.3.8-cp310-abi3-win_amd64.whl", hash = "sha256:d43691ade6ea182c2c979de135ac3cbf943c6c8d17fd089c7b8d43ea3e6a9d2e" },
+    { filename = "sonara-0.3.8-cp310-abi3-win_amd64.whl", hash = "sha256:432cf9fd9fa7a14a0f407345761d55dc2be5b625afc15c8159e4c7422118b29e" },
 ]
 
 [package.metadata]

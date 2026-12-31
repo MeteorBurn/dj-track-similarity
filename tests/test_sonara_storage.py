@@ -573,6 +573,7 @@ def test_descriptors_are_stored_and_omitted_ones_stay_null(
         "native_sample_rate": 44_100,
         "native_channels": 2,
         "loudness_short_term_max_db": -13.25,
+        "repet_foreground_ratio": 0.125,
         "stereo_correlation_p05": -0.25,
     }
     complete = {

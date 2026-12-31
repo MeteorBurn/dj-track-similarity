@@ -185,6 +185,7 @@ export interface SonaraCore {
     tuning_offset_cents: number | null;
     tuning_confidence: number | null;
     hpss_percussive_ratio: number | null;
+    repet_foreground_ratio: number | null;
     rhythm_level_double_ratio: number | null;
     rhythm_level_one_and_half_ratio: number | null;
     rhythm_level_confidence: number | null;

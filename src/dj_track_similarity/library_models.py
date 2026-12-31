@@ -146,6 +146,7 @@ class SonaraCore:
     tuning_offset_cents: float | None
     tuning_confidence: float | None
     hpss_percussive_ratio: float | None
+    repet_foreground_ratio: float | None
     rhythm_level_double_ratio: float | None
     rhythm_level_one_and_half_ratio: float | None
     rhythm_level_confidence: float | None

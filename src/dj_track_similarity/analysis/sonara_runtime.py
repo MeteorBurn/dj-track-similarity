@@ -53,6 +53,7 @@ SONARA_CORE_REQUESTED_FEATURES = (
     "mel_bands",
     "tuning",
     "hpss",
+    "repet_foreground",
     "rhythm_levels",
     "time_signature",
     "bar_levels",

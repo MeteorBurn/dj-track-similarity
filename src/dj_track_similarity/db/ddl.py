@@ -220,6 +220,7 @@ CREATE TABLE sonara_features (
     tuning_offset_cents            REAL    CHECK(tuning_offset_cents IS NULL OR (tuning_offset_cents BETWEEN -50 AND 50)),
     tuning_confidence              REAL    CHECK(tuning_confidence IS NULL OR (tuning_confidence BETWEEN 0 AND 1)),
     hpss_percussive_ratio          REAL    CHECK(hpss_percussive_ratio IS NULL OR (hpss_percussive_ratio BETWEEN 0 AND 1)),
+    repet_foreground_ratio         REAL    CHECK(repet_foreground_ratio IS NULL OR (repet_foreground_ratio BETWEEN 0 AND 1)),
     -- Rhythm. A NULL score beside a stored confidence is SONARA abstaining.
     rhythm_level_double_ratio          REAL    CHECK(rhythm_level_double_ratio IS NULL OR rhythm_level_double_ratio >= 0),
     rhythm_level_one_and_half_ratio    REAL    CHECK(rhythm_level_one_and_half_ratio IS NULL OR rhythm_level_one_and_half_ratio >= 0),
@@ -769,6 +770,7 @@ class SonaraRow:
     tuning_offset_cents: Optional[float]
     tuning_confidence: Optional[float]
     hpss_percussive_ratio: Optional[float]
+    repet_foreground_ratio: Optional[float]
     rhythm_level_double_ratio: Optional[float]
     rhythm_level_one_and_half_ratio: Optional[float]
     rhythm_level_confidence: Optional[float]

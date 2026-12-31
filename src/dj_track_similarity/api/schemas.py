@@ -874,7 +874,7 @@ class SonaraCoreResponse(_ResponseModel):
     bpm_candidates: list[dict]  # decoded from bpm_candidates_json
     detected_key_name: str | None
     detected_key_camelot: str | None
-    key_confidence: float | None
+    key_confidence: float | None  # fit to the key profile: the score of the first key candidate
     predominant_chord: str | None
     chord_changes_per_second: float | None
     key_candidates: list[dict]  # decoded from key_candidates_json
@@ -928,6 +928,7 @@ class SonaraCoreResponse(_ResponseModel):
     tuning_offset_cents: float | None
     tuning_confidence: float | None
     hpss_percussive_ratio: float | None
+    repet_foreground_ratio: float | None
     rhythm_level_double_ratio: float | None
     rhythm_level_one_and_half_ratio: float | None
     rhythm_level_confidence: float | None

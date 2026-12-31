@@ -588,7 +588,7 @@ function TimeEvidence({ response, point, seeds }: { response: ClusterMapResponse
         <ProfileChart labels={["beat", "2nd 1/16", "“and”", "4th 1/16"]} candidate={groove.candidate} references={groove.references} band={groove.band} digits={0} />
       </Chart>
       <Chart title="Chord mode over time" aside="row 1 is the candidate"
-        note={<>Minor chords: candidate {formatValue("share", point.values[minorShare])}, references {seeds.map((seed) => formatValue("share", seed.values[minorShare])).join(" / ")}. Tonic from chroma: {point.tonic} {point.tonic_mode === "minor" ? "minor" : "major"}; SONARA key {point.key_camelot ?? "—"} (confidence {point.key_confidence?.toFixed(2) ?? "—"}).</>}>
+        note={<>Minor chords: candidate {formatValue("share", point.values[minorShare])}, references {seeds.map((seed) => formatValue("share", seed.values[minorShare])).join(" / ")}. Tonic from chroma: {point.tonic} {point.tonic_mode === "minor" ? "minor" : "major"}; SONARA key {point.key_camelot ?? "—"} (fit to the key profile {point.key_confidence?.toFixed(2) ?? "—"}).</>}>
         <svg viewBox={`0 0 320 ${tracks.length * 13 + 14}`} className="cluster-map-chart" aria-hidden="true">
           {tracks.map((item, row) => (item.curves?.mode_runs ?? []).map(([a, b, minor], i) => <rect key={`${row}-${i}`} x={a / durationMax * 320} y={row * 13}
             width={Math.max(0.5, (b - a) / durationMax * 320)} height={9} className="cluster-map-mode" data-minor={minor || undefined} data-reference={row > 0 || undefined} />))}
@@ -638,7 +638,7 @@ function Reliability({ response, point, seeds }: { response: ClusterMapResponse;
   const missing = response.descriptors.filter((_, j) => point.scores[j] === null).map((item) => item.label);
   if (missing.length) notes.push(`Not measured: ${missing.join(", ")}. The facet uses the remaining features.`);
   if (point.evidence.focus < DIFFUSE_FOCUS) notes.push(`The point’s angle is only indicative: the contribution is spread across facets (concentration ${point.evidence.focus.toFixed(2)}).`);
-  if (point.key_confidence !== null && point.key_confidence < 0.5) notes.push(`SONARA is not confident about the key (${point.key_confidence.toFixed(2)}); mode relies on chroma and chords.`);
+  if (point.key_confidence !== null && point.key_confidence < 0.3) notes.push(`The track fits its SONARA key only weakly (${point.key_confidence.toFixed(2)}); mode relies on chroma and chords.`);
   return <section className="cluster-map-section"><h4>Reliability</h4>
     {notes.length ? notes.map((note) => <p key={note} className="cluster-map-coverage">{note}</p>) : <p className="cluster-map-note">No particular caveats.</p>}
   </section>;

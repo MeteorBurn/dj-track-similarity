@@ -5612,7 +5612,7 @@ button.dedup-play-button[data-playing] {
   --pink-text-active: #ff526c;
 }
 .app-shell { padding: 0 12px 10px; }
-.topbar { height: 64px; margin-bottom: 0; max-width: none; gap: 24px; }
+.topbar { height: 64px; margin-bottom: 8px; max-width: none; gap: 24px; }
 .topbar h1 { display: flex; align-items: center; gap: 15px; font-size: 24px; font-weight: 650; white-space: nowrap; }
 .topbar h1::after { display: none; }
 .brand-wave { color: var(--accent); }
@@ -5621,7 +5621,7 @@ button.dedup-play-button[data-playing] {
 .workbench-nav button:hover, .workbench-nav button:focus-visible { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
 .topbar-actions { gap: 7px; }
 .topbar .notice { font-size: 11px; }
-.workspace { max-width: none; height: calc(100dvh - 160px); grid-template-columns: minmax(280px, 28fr) minmax(400px, 41fr) minmax(330px, 30fr); gap: 12px; }
+.workspace { max-width: none; height: calc(100dvh - 168px); grid-template-columns: minmax(280px, 28fr) minmax(400px, 41fr) minmax(330px, 30fr); gap: 12px; }
 .panel { border-radius: 7px; padding: 13px; }
 .panel-title { flex: none; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); margin-bottom: 12px; }
 .panel-title h2 { font-size: 16px; font-weight: 600; }

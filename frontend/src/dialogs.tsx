@@ -61,7 +61,7 @@ export function SetGuideDialog({ onClose, onPlaying }: {
             <X size={16} />
           </button>
         </header>
-        <iframe ref={frameRef} src="/set/design.html" title="SET guide pages" />
+        <iframe ref={frameRef} src="/set/design.html" aria-label="SET guide pages" />
         <span tabIndex={0} aria-hidden="true" onFocus={() => closeRef.current?.focus()} />
       </section>
     </div>

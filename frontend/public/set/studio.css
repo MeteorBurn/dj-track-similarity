@@ -25,9 +25,9 @@ body { color: var(--text); }
 
 .sb-shell { display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
 body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-height: 650px; }
-.sb-workspace { display: grid; grid-template-columns: minmax(312px, 26fr) minmax(464px, 44fr) minmax(360px, 30fr); gap: 12px; min-height: 0; padding: 0 12px; }
+.sb-workspace { display: grid; grid-template-columns: minmax(312px, 26fr) minmax(464px, 44fr) minmax(360px, 30fr); gap: 12px; min-height: 0; }
 .sb-workspace > .panel { padding: 12px 14px; }
-.sb-hero { margin: 12px; padding: 8px 14px 10px; }
+.sb-hero { margin-bottom: 12px; padding: 8px 14px 10px; }
 .sb-hero-head { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
 .sb-hero-head h1 { margin: 0; font-size: 16px; letter-spacing: -.02em; font-weight: 650; color: var(--text-strong); }
 .sb-stat { font-size: 12px; color: var(--sb-muted); }
@@ -60,9 +60,10 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
 .ribbon .sb-seammark:hover circle, .ribbon .sb-seammark.on circle { fill: color-mix(in srgb, currentColor 32%, var(--surface)); }
 .ribbon .sb-seammark.on circle { fill-opacity: 1; }
 .ribbon .sb-stem { stroke-width: 2.5; stroke-linecap: round; opacity: .65; }
-.ribbon .sb-loud { stroke: var(--surface); stroke-width: 1.5; }
-.sb-handle { stroke-width: 2.5px; }
-.sb-handle:is(:hover,:focus-visible) { stroke: var(--text-strong); }
+/* Точка мельче меток треков; прозрачная обводка оставляет место для захвата. */
+.sb-handle { r: 4px; stroke: transparent; stroke-width: 9px; transition: r 140ms; }
+.ribbon:hover .sb-handle, .sb-handle:focus-visible { r: 6px; }
+.sb-handle:is(:hover,:focus-visible) { stroke: var(--text-strong); stroke-width: 2px; }
 .sb-handle:focus-visible { outline-offset: 0; }
 .ribbon [role=button]:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 
@@ -159,7 +160,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
 .sb-gauge .zone { position: relative; height: 6px; border-radius: 3px; margin-top: 12px; opacity: .95; } .sb-gauge .zone i { position: absolute; top: -5px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--text-strong); box-shadow: 0 0 0 2px var(--surface); }
 
 /* Дека */
-.deck { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: 12px; height: var(--deck-height); border: 2px solid transparent; border-radius: 16px; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--player-edge) border-box; background-size: auto, 200% 100%; box-shadow: 0 -10px 50px var(--shadow-dialog-strong); animation: deck-in 220ms cubic-bezier(.23,1,.32,1); }
+.deck { position: fixed; z-index: 40; left: 0; right: 0; bottom: 12px; height: var(--deck-height); border: 2px solid transparent; border-radius: 16px; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--player-edge) border-box; background-size: auto, 200% 100%; box-shadow: 0 -10px 50px var(--shadow-dialog-strong); animation: deck-in 220ms cubic-bezier(.23,1,.32,1); }
 .deck[hidden] { display: none; } .deck.playing { animation: deck-in 220ms cubic-bezier(.23,1,.32,1), player-edge-travel 14s linear infinite; }
 @keyframes deck-in { from { opacity: 0; translate: 0 40px; } to { opacity: 1; translate: 0 0; } }
 .deck-in { height: 100%; display: grid; grid-template-columns: 84px minmax(150px, 230px) minmax(0,1fr) 74px 78px 34px; gap: 16px; align-items: center; padding: 0 14px; }
@@ -200,8 +201,8 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
 }
 @media (max-width: 860px) {
   .sb-workspace { grid-template-columns: minmax(0,1fr); }
-  .sb-hero { margin: 8px; padding-inline: 10px; }
-  .sb-workspace { gap: 8px; padding-inline: 8px; }
+  .sb-hero { margin-bottom: 8px; padding-inline: 10px; }
+  .sb-workspace { gap: 8px; }
   .sb-workspace > .panel { padding: 10px; max-height: none; }
   #set .sb-body { max-height: 65dvh; }
   .deck-in { grid-template-columns: 46px minmax(0,1fr) auto 26px; gap: 8px; }
@@ -223,10 +224,10 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 22px); min-h
   .sb-gauge header b { font-size: 14px; }
   .sb-gauge { padding: 10px; }
   .sb-done button { white-space: normal; }
-  .deck { left: 6px; right: 6px; bottom: 6px; }
+  .deck { bottom: 6px; }
 }
 @media (min-width: 1241px) and (max-height: 780px) {
-  .sb-hero { margin: 7px 12px; padding-block: 4px; }
+  .sb-hero { margin-bottom: 7px; padding-block: 4px; }
   .sb-workspace > .panel { padding: 8px 12px; }
   .sb .panel-title { min-height: 28px; padding-bottom: 6px; margin-bottom: 7px; }
   #recipe .sb-field { padding-block: 7px; gap: 5px; }

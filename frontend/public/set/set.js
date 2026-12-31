@@ -214,17 +214,21 @@ function hero() {
     <span class="sb-tally">${Object.entries(tally).filter(([, c]) => c).map(([k, c]) => `<span data-v="${k}" title="${VERDICT[k][1]}" aria-label="${c} · ${VERDICT[k][1]}">${icon(VERDICT[k][0])}${c}</span>`).join("")}</span>` :
     `<span class="sb-stat"><b>${n}</b> tracks</span><span class="sb-stat">${S.loading ? "Reading library…" : S.offline ? "Library unavailable" : `<b>${db.tracks.length.toLocaleString("en")}</b> of ${db.total.toLocaleString("en")} analyzed with SONARA`}</span>`}
     <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div>${modes()}</div><div id="chart"></div>
-    ${show ? `<div class="sb-legend"><span><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4"/></svg>Loudness</span><span><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span><span><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span>${S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>` : ""}`;
+    <div class="sb-legend">${show ? `<span><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4.5"/></svg>Loudness</span><span><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span>` : ""}<span><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span><span><svg viewBox="0 0 16 10"><path class="sb-tempo-line" d="M0,5 H16"/></svg>Tempo, BPM</span>${show && S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>`;
   steps();
   $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
   const compact = matchMedia("(min-width: 1241px) and (max-height: 780px)").matches;
   const box = $("#chart"), W = Math.max(n * 21 + 30, box.clientWidth), H = compact ? 116 : 148;
-  const L = 28, R = W < 320 ? 2 : 8, w = W - L - R, top = 12, tall = compact ? 44 : 58, mid = compact ? 79 : 101, half = compact ? 16 : 24, y = (v) => top + ((100 - v) / 100) * tall;
+  const L = 28, R = 32, w = W - L - R, top = 12, tall = compact ? 44 : 58, mid = compact ? 79 : 101, half = compact ? 16 : 24, y = (v) => top + ((100 - v) / 100) * tall;
   const X = show ? (s) => L + (s / line.total) * w : null, cx = Array.from({ length: n }, (_, i) => { if (!show) return L + (w / n) * (i + 0.5); const q = line.rows[i]; return (X(q.at + q.head) + X(q.at + q.out - q.into)) / 2; });
   const at = (f) => { const i = Math.min(n - 2, Math.floor(f)); return cx[i] + (cx[i + 1] - cx[i]) * (f - i); }, tx = (k) => at((k / (r.points.length - 1)) * (n - 1)), slots = Engine.plan(db, r);
   let s = `<svg class="ribbon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Set timeline: tracks, transitions and the arc curve">`;
   for (const v of [0, 50, 100]) s += `<line class="sb-gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   s += `<path class="sb-band" d="M${r.points.map((v, k) => `${tx(k)},${y(Math.min(100, v + 12))}`).join(" L")} L${r.points.map((v, k) => `${tx(k)},${y(Math.max(0, v - 12))}`).reverse().join(" L")} Z"/>`;
+  // Темп по плану на своей шкале справа: внизу наименьший, вверху наибольший.
+  const bpms = slots.map((q) => q.bpm), slow = Math.min(...bpms), fast = Math.max(...bpms), beat = (v) => y(fast > slow ? ((v - slow) / (fast - slow)) * 100 : 50);
+  for (const v of new Set([slow, fast])) s += `<text x="${W}" y="${beat(v) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  s += `<path class="sb-tempo-line" d="M${slots.map((q, i) => `${cx[i]},${beat(q.bpm)}`).join(" L")}"/>`;
   if (show) {
     for (const q of line.rows) {
       const { t, i } = q, x0 = X(q.at), x1 = X(q.at + q.out - q.into + q.tail), on = S.tab === "track" && S.slot === i, name = `${i + 1}. ${esc(t.name)}`;
@@ -242,7 +246,7 @@ function hero() {
     }
     line.rows.forEach(({ t, i }) => {
       if (t.bpm == null) s += `<text class="num" x="${cx[i]}" y="${y(slots[i].line) + 4}" text-anchor="middle">?</text>`;
-      else { const a = y(t.pct.lufs), b = y(t.pct.ons); s += `<line class="sb-stem" x1="${cx[i]}" x2="${cx[i]}" y1="${a}" y2="${b}"/><circle class="sb-loud" cx="${cx[i]}" cy="${a}" r="5.5"/><rect class="sb-ons" x="${cx[i] - 4.5}" y="${b - 4.5}" width="9" height="9" transform="rotate(45 ${cx[i]} ${b})"/>`; }
+      else { const a = y(t.pct.lufs), b = y(t.pct.ons); s += `<line class="sb-stem" x1="${cx[i]}" x2="${cx[i]}" y1="${a}" y2="${b}"/><circle class="sb-loud" cx="${cx[i]}" cy="${a}" r="8.5"/><rect class="sb-ons" x="${cx[i] - 4.5}" y="${b - 4.5}" width="9" height="9" transform="rotate(45 ${cx[i]} ${b})"/>`; }
       s += `<text x="${cx[i]}" y="${H - 4}" text-anchor="middle"><tspan class="num">${i + 1}</tspan>${w / n > 62 ? `<tspan dx="6">${t.bpm == null ? "—" : Math.round(t.bpm)}${set.keys && t.key ? ` · ${t.key}` : ""}</tspan>` : ""}</text>`;
     });
   } else {

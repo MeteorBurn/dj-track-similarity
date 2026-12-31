@@ -53,12 +53,13 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 .sb-chart text { font-size: 11px; fill: var(--text-muted); font-variant-numeric: tabular-nums; }
 .sb-band { fill: var(--accent); opacity: .11; }
 .sb-target { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.sb-tempo-line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; pointer-events: none; }
 .sb-gridline { stroke: var(--border-soft); }
 .sb-col { fill: transparent; cursor: pointer; }
 .sb-col:hover { fill: var(--accent); fill-opacity: .06; }
 .sb-col.on { fill: var(--accent); fill-opacity: .11; }
 .sb-stem { stroke: var(--text-soft); stroke-width: 2; pointer-events: none; }
-.sb-loud { fill: var(--text-strong); pointer-events: none; }
+.sb-loud { fill: none; stroke: var(--text-strong); stroke-width: 1.8; pointer-events: none; }
 .sb-ons { fill: var(--surface); stroke: var(--text-strong); stroke-width: 1.8; pointer-events: none; }
 .sb-example-line { fill: none; stroke: var(--preset-texture-text); stroke-width: 1.6; stroke-dasharray: 2 4; }
 .sb-handle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; cursor: ns-resize; touch-action: none; }

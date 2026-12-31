@@ -54,7 +54,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
   if (!visited) return null;
   return (
     <>
-      <iframe className="set-workspace" ref={frameRef} src="/set/index.html" title="SET" hidden={!open} />
+      <iframe className="set-workspace" ref={frameRef} src="/set/index.html" aria-label="SET" hidden={!open} />
       {guideOpen && (
         <SetGuideDialog
           onClose={() => {

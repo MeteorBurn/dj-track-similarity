@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDownUp, AudioWaveform, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
+import { ArrowDownUp, AudioWaveform, ChevronLeft, ChevronRight, Heart, ListMusic, Plus, Search, Shuffle } from "lucide-react";
 import type { Track } from "./api";
 import { libraryPageSize } from "./libraryLoading";
 import {
@@ -14,8 +14,6 @@ import {
 import { TrackList } from "./TrackRows";
 
 export function TrackPanel({
-  collapsed,
-  onToggleCollapsed,
   databaseSelected,
   query,
   onQueryChange,
@@ -54,8 +52,6 @@ export function TrackPanel({
   onPreview,
   onDetails
 }: {
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
   databaseSelected: boolean;
   query: string;
   onQueryChange: (value: string) => void;
@@ -120,41 +116,11 @@ export function TrackPanel({
     if (clampedPage !== currentPage) onPageJump(clampedPage);
   }
 
-  if (collapsed) {
-    // Folded, the panel is a rail: the whole strip is the control, so coming
-    // back is a click anywhere down the column rather than a hunt for an icon.
-    return (
-      <section className="panel track-panel collapsed">
-        <button
-          className="panel-rail"
-          title="Expand “Library and listening”"
-          aria-label="Expand “Library and listening”"
-          aria-expanded={false}
-          onClick={onToggleCollapsed}
-          type="button"
-        >
-          <ChevronsRight size={17} />
-          <span className="panel-rail-label">2. Library and listening</span>
-        </button>
-      </section>
-    );
-  }
-
   return (
     <section className="panel track-panel">
       <div className="panel-title">
         <ListMusic size={18} />
         <h2>2. Library and listening</h2>
-        <button
-          className="icon-button panel-collapse-button"
-          title="Collapse “Library and listening” to give the space to search"
-          aria-label="Collapse “Library and listening”"
-          aria-expanded
-          onClick={onToggleCollapsed}
-          type="button"
-        >
-          <ChevronsLeft size={17} />
-        </button>
       </div>
       <div className="search-input">
         <Search size={16} />

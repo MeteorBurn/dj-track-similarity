@@ -108,7 +108,7 @@ function harness() {
     const tree = App();
     return {
       library: find(tree, "LibraryPanel"), search: find(tree, "SearchPlaylistPanel"), dock: find(tree, "PlayerDock"),
-      tracks: find(tree, "TrackPanel"), exportPanel: find(tree, "PlaylistExportPanel"),
+      tracks: find(tree, "TrackPanel"), exportPanel: find(tree, "SearchPlaylistPanel").exportPanel.props,
       metadata: find(tree, "TrackMetadataDialog"), dedup: find(tree, "AudioDedupDialog"),
       confirmation: find(tree, "ConfirmationDialog"), notice: textContent(find(tree, "notice").children),
     };
@@ -217,8 +217,6 @@ test("preview from the export panel follows the live set instead of the library 
   h.api.tracks = async () => ({ items, total: items.length, offset: 0 });
   h.api.previewInfo = async () => ({ duration_seconds: 180 });
   const ui = await h.choose("A");
-  ui.library.onToggleCollapsed();
-  ui.tracks.onToggleCollapsed();
   for (const track of [first, fifth, second]) ui.search.togglePlaylist(track);
   h.render().exportPanel.setPreview(first);
   h.render().dock.onNext();
@@ -297,8 +295,6 @@ test("catalog removals before the playing position keep the next surviving set t
   h.api.tracks = async () => ({ items, total: items.length, offset: 0 });
   h.api.previewInfo = async () => ({ duration_seconds: 90 });
   const ui = await h.choose("A");
-  ui.library.onToggleCollapsed();
-  ui.tracks.onToggleCollapsed();
   for (const track of items) ui.search.togglePlaylist(track);
   h.render().exportPanel.setPreview(items[2]);
   h.render().exportPanel.removeFromPlaylist(5);

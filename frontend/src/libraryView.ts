@@ -76,38 +76,3 @@ export function likedTracksFilterTitle(likedOnly: boolean, likedCount: number) {
     ? `Back to the whole library. Liked tracks: ${likedCount}.`
     : `Show only liked tracks. Available: ${likedCount}.`;
 }
-
-export type CollapsiblePanel = "setup" | "library" | "search";
-
-const panelStorageKeys: Record<CollapsiblePanel, string> = {
-  setup: "dj-track-similarity-setup-collapsed",
-  library: "dj-track-similarity-library-collapsed",
-  search: "dj-track-similarity-search-collapsed"
-};
-
-/**
- * Whether a workspace panel was left collapsed.
- *
- * Collapsing a panel hands its column width to the expanded panels.
- *
- * The choice outlives a reload. Storage that cannot be read means open,
- * because a panel nobody can find is worse than one taking room.
- */
-export function resolvePanelCollapsed(panel: CollapsiblePanel): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(panelStorageKeys[panel]) === "collapsed";
-  } catch {
-    return false;
-  }
-}
-
-export function storePanelCollapsed(panel: CollapsiblePanel, collapsed: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(panelStorageKeys[panel], collapsed ? "collapsed" : "open");
-  } catch {
-    // Browser privacy settings can block storage; the panel still toggles, it
-    // just forgets the choice on the next load.
-  }
-}

@@ -1,7 +1,7 @@
 import { TextExecutionDetails } from "./TextExecutionDetails";
 import type { TextSearchExecution } from "./api";
-import { Dispatch, KeyboardEvent, SetStateAction, useEffect, useState } from "react";
-import { ChevronsLeft, ChevronsRight, Play, Plus, Search, Trash2, X } from "lucide-react";
+import { Dispatch, KeyboardEvent, type ReactNode, SetStateAction, useEffect, useState } from "react";
+import { Play, Plus, Search, Trash2, X } from "lucide-react";
 import { AnalysisJobStatus, EmbeddingSource, PromotedClassifier, SearchResult, SonaraMixerWeights, SonaraModifiers, Track } from "./api";
 import { TextSearchTab } from "./TextSearchTab";
 import {
@@ -54,7 +54,8 @@ export type SearchHelpText = {
 const primaryTabPresentation: Record<PrimarySearchTab, { label: string; title: string }> = {
   similarity: { label: "REFERENCE", title: "Reference search: tracks similar to the chosen reference tracks (SONARA, MAEST, MERT-v2, SHEETSAGE-v2, MuQ, MuQ-MuLan, CLAP)" },
   text: { label: "PROMPT", title: "Prompt-to-track search: describe the sound in words (CLAP or MuQ-MuLan)" },
-  class: { label: "CLASSIFIER", title: "Classifier controls" }
+  class: { label: "CLASSIFIER", title: "Classifier controls" },
+  export: { label: "EXPORT", title: "The current set: listen, remove tracks, save it as a collection or export it" }
 };
 
 function searchResultOriginLabel(origin: GenericSearchTab) {
@@ -98,8 +99,6 @@ function SearchCandidatesAddButton({ results, playlist, busy, modelLabel, onAdd 
 export function SearchPlaylistPanel({
   embeddingLayers,
   activeSearchTab,
-  collapsed,
-  onToggleCollapsed,
   seedTracks,
   textQuery,
   textNegativeQuery,
@@ -132,6 +131,7 @@ export function SearchPlaylistPanel({
   textFeedback,
   textComparison,
   onPrimarySearchTabChange,
+  exportPanel,
   seedSet,
   playlistSet,
   playlist,
@@ -165,8 +165,6 @@ export function SearchPlaylistPanel({
 }: {
   embeddingLayers: EmbeddingLayerState;
   activeSearchTab: PrimarySearchTab;
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
   seedTracks: Track[];
   textQuery: string;
   textNegativeQuery: string;
@@ -218,6 +216,8 @@ export function SearchPlaylistPanel({
     onVerdict: (track: Track, verdict: 1 | -1) => void;
   } | null;
   onPrimarySearchTabChange: (tab: PrimarySearchTab) => void;
+  /** The EXPORT tab: the current set and its export. */
+  exportPanel: ReactNode;
   seedSet: Set<number>;
   playlistSet: Set<number>;
   playlist: Track[];
@@ -314,34 +314,11 @@ export function SearchPlaylistPanel({
   }
 
   return (
-    <aside className={`panel search-panel ${collapsed ? "collapsed" : ""}`}>
-      {collapsed ? (
-        <button
-          className="panel-rail"
-          title="Expand “Search and listening”"
-          aria-label="Expand “Search and listening”"
-          aria-expanded={false}
-          onClick={onToggleCollapsed}
-          type="button"
-        >
-          <ChevronsRight size={17} />
-          <span className="panel-rail-label">3. Search and listening</span>
-        </button>
-      ) : null}
-      <section className="search-workflow-section" hidden={collapsed}>
+    <aside className="panel search-panel">
+      <section className="search-workflow-section">
         <div className="panel-title">
           <Search size={18} />
           <h2>3. Search and listening</h2>
-          <button
-            className="icon-button panel-collapse-button"
-            title="Collapse “Search and listening”"
-            aria-label="Collapse “Search and listening”"
-            aria-expanded
-            onClick={onToggleCollapsed}
-            type="button"
-          >
-            <ChevronsLeft size={17} />
-          </button>
         </div>
         <div className="search-tabs" role="tablist" aria-label="Search model">
           {primarySearchTabs.map((tab) => (
@@ -358,7 +335,7 @@ export function SearchPlaylistPanel({
               tabIndex={activeSearchTab === tab ? 0 : -1}
               type="button"
             >
-              {primaryTabPresentation[tab].label}
+              {primaryTabPresentation[tab].label}{tab === "export" && playlist.length ? ` ${playlist.length}` : ""}
             </button>
           ))}
         </div>
@@ -552,6 +529,11 @@ export function SearchPlaylistPanel({
             ) : (
               <div className="empty-state classifier-empty-state">{classifierEmptyStateMessage}</div>
             )}
+          </div>
+        )}
+        {activeSearchTab === "export" && (
+          <div id="search-panel-export" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-export">
+            {exportPanel}
           </div>
         )}
         {showGenericSearchResults && genericSearchResultOrigin && textComparison ? (

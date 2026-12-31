@@ -1,4 +1,4 @@
-export type PrimarySearchTab = "similarity" | "text" | "class";
+export type PrimarySearchTab = "similarity" | "text" | "class" | "export";
 export type SeedEmbeddingFamily = "maest" | "mert_v2" | "sheetsage2" | "muq" | "mulan" | "clap";
 export type SeedSearchModel = "sonara" | SeedEmbeddingFamily;
 export type GenericSearchTab = "text" | SeedSearchModel;
@@ -7,7 +7,8 @@ export type TabNavigationKey = "ArrowLeft" | "ArrowRight" | "Home" | "End";
 export const primarySearchTabs: readonly PrimarySearchTab[] = [
   "similarity",
   "text",
-  "class"
+  "class",
+  "export"
 ];
 
 export const seedEmbeddingFamilies: readonly SeedEmbeddingFamily[] = ["maest", "mert_v2", "sheetsage2", "muq", "mulan", "clap"];

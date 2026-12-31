@@ -92,7 +92,6 @@ import { useConfirmation } from "./useConfirmation";
 import { useLibraryState } from "./useLibraryState";
 import { MAX_SEED_TRACKS, useSearchPlaylist } from "./useSearchPlaylist";
 import type { PreviewTarget } from "./useSearchPlaylist";
-import { useWorkspacePanels } from "./useWorkspacePanels";
 
 type Notice = { kind: "ok" | "error" | "warn" | "idle"; text: string };
 type DeviceMode = "auto" | "cpu" | "cuda";
@@ -218,7 +217,7 @@ export function App() {
   const [logFrameOpen, setLogFrameOpen] = useState(false);
   const [audioDedupOpen, setAudioDedupOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
-  const { setupCollapsed, libraryCollapsed, searchCollapsed, exportVisible, setOpen, togglePanel, selectWorkspace } = useWorkspacePanels();
+  const [setOpen, setSetOpen] = useState(false);
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } = useConfirmation();
   // One optimization prompt per finished validation, however many polls observe it.
   const optimizationPromptedForJob = useRef<string | null>(null);
@@ -1463,11 +1462,8 @@ export function App() {
           </h1>
         </div>
         <nav className="workbench-nav" aria-label="Workspace">
-          <button type="button" aria-pressed={!setOpen && !setupCollapsed && !libraryCollapsed && !searchCollapsed} onClick={() => selectWorkspace("discover")}>DISCOVER</button>
-          <button type="button" aria-pressed={!setOpen && !setupCollapsed && libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("analyze")}>ANALYZE</button>
-          <button type="button" aria-pressed={!setOpen && setupCollapsed && !libraryCollapsed && searchCollapsed} onClick={() => selectWorkspace("library")}>LIBRARY</button>
-          <button type="button" aria-pressed={!setOpen && exportVisible} onClick={() => selectWorkspace("search")}>SEARCH</button>
-          <button type="button" aria-pressed={setOpen} onClick={() => selectWorkspace("set")}>SET</button>
+          <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}>LIBRARY</button>
+          <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}>SET</button>
         </nav>
         <div className="topbar-actions">
           <button
@@ -1524,12 +1520,8 @@ export function App() {
         </div>
       </header>
 
-      <section
-        className={`workspace ${setupCollapsed ? "setup-collapsed" : ""} ${libraryCollapsed ? "library-collapsed" : ""} ${searchCollapsed ? "search-collapsed" : ""} ${exportVisible ? "export-open" : ""}`}
-      >
+      <section className="workspace">
         <LibraryPanel
-          collapsed={setupCollapsed}
-          onToggleCollapsed={() => togglePanel("setup")}
           databasePath={databasePath}
           onChooseDatabase={() => void handleChooseDatabase()}
           busy={busy}
@@ -1571,8 +1563,6 @@ export function App() {
         />
 
         <TrackPanel
-          collapsed={libraryCollapsed}
-          onToggleCollapsed={() => togglePanel("library")}
           databaseSelected={Boolean(databasePath && databaseCatalogUuid)}
           query={query}
           onQueryChange={setQuery}
@@ -1615,8 +1605,6 @@ export function App() {
         <SearchPlaylistPanel
           embeddingLayers={embeddingLayers}
           activeSearchTab={activeSearchTab}
-          collapsed={searchCollapsed}
-          onToggleCollapsed={() => togglePanel("search")}
           seedTracks={seedTracks}
           textQuery={textQuery}
           textNegativeQuery={textNegativeQuery}
@@ -1670,6 +1658,24 @@ export function App() {
               : null
           }
           onPrimarySearchTabChange={handlePrimarySearchTabChange}
+          exportPanel={(
+            <PlaylistExportPanel
+              playlist={playlist}
+              playlistName={playlistName}
+              onPlaylistNameChange={setPlaylistName}
+              outputDir={outputDir}
+              onOutputDirChange={setOutputDir}
+              onChooseOutputFolder={() => void handleChooseOutputFolder()}
+              busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
+              playingTrackId={playingTrackId}
+              pendingTrackId={pendingTrackId}
+              setPreview={(track) => togglePreview(track, "playlist")}
+              setMetadataTrack={(track) => void handleTrackDetails(track)}
+              removeFromPlaylist={removeFromPlaylist}
+              handleSaveToCollection={() => void handleSavePlaylistToRhythmLabCollection()}
+              handleExport={(format) => void handleExport(format)}
+            />
+          )}
           seedSet={seedSet}
           playlistSet={playlistSet}
           playlist={playlist}
@@ -1714,24 +1720,6 @@ export function App() {
           setPreview={togglePreview}
           setMetadataTrack={(track) => void handleTrackDetails(track)}
         />
-        {exportVisible ? (
-          <PlaylistExportPanel
-            playlist={playlist}
-            playlistName={playlistName}
-            onPlaylistNameChange={setPlaylistName}
-            outputDir={outputDir}
-            onOutputDirChange={setOutputDir}
-            onChooseOutputFolder={() => void handleChooseOutputFolder()}
-            busy={busy || genericSearchPending || randomSonaraTrackPending || randomEmbeddingTrackPending || !databasePath}
-            playingTrackId={playingTrackId}
-            pendingTrackId={pendingTrackId}
-            setPreview={(track) => togglePreview(track, "playlist")}
-            setMetadataTrack={(track) => void handleTrackDetails(track)}
-            removeFromPlaylist={removeFromPlaylist}
-            handleSaveToCollection={() => void handleSavePlaylistToRhythmLabCollection()}
-            handleExport={(format) => void handleExport(format)}
-          />
-        ) : null}
       </section>
       <PlayerDock
         preview={preview}

@@ -198,7 +198,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **DISCOVER** shows the analysis, library, and search panels side by side, **ANALYZE**, **LIBRARY**, and **SEARCH** show one of them, and **EXPORT** shows the current set. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The main interface mixes Russian and English, and [UI language](docs/dj-track-similarity/help/ui-language.md) maps the labels. Search tabs are REFERENCE, PROMPT, and CLASSIFIER. **SET** opens the set builder.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The main interface mixes Russian and English, and [UI language](docs/dj-track-similarity/help/ui-language.md) maps the labels. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 
@@ -220,7 +220,7 @@ The builder reads stored SONARA measurements only, so tracks without SONARA anal
 
 ### 4. 🌊 Curate the current set
 
-Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT workspace previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: switching databases clears it, and a track removed from the catalog leaves it. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
+Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: switching databases clears it, and a track removed from the catalog leaves it. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
 
 ### 5. 💬 Search by text
 

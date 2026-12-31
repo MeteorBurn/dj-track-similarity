@@ -755,77 +755,6 @@ h2 {
   max-width: 1880px;
 }
 
-/* Folded panels stay clickable as rails; expanded panels share the free width. */
-.workspace:is(.setup-collapsed, .library-collapsed, .search-collapsed) {
-  grid-template-columns: var(--setup-column, minmax(0, 1fr)) var(--library-column, minmax(0, 1fr)) var(--search-column, minmax(0, 1fr));
-}
-
-.workspace.setup-collapsed {
-  --setup-column: 56px;
-}
-
-.workspace.library-collapsed {
-  --library-column: 56px;
-}
-
-.workspace.search-collapsed {
-  --search-column: 56px;
-}
-
-/* SEARCH view: two rails, then search and the export panel at 60/40. */
-.workspace.export-open {
-  grid-template-columns: 56px 56px minmax(0, 3fr) minmax(320px, 2fr);
-}
-
-.library-panel.collapsed,
-.track-panel.collapsed,
-.search-panel.collapsed {
-  padding: 8px 4px;
-}
-
-.search-panel > [hidden] {
-  display: none;
-}
-
-.panel-rail {
-  align-items: center;
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 10px;
-  padding: 4px 0;
-  transition: background 140ms ease, color 140ms ease;
-  width: 100%;
-}
-
-.panel-rail:hover {
-  background: var(--surface-muted);
-  color: var(--text-strong);
-}
-
-/* The name is the only thing a folded column says, so it is set at a size
-   that reads sideways rather than shrunk to fit the narrowest possible rail. */
-.panel-rail-label {
-  color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  /* Sideways, reading bottom-up, so the title survives a 40px column. */
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  white-space: nowrap;
-}
-
-/* Pushed to the end of the title row, away from the panel's own name. */
-.panel-collapse-button {
-  margin-left: auto;
-}
-
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -883,19 +812,6 @@ h2 {
 
 .panel-title {
   margin-bottom: 10px;
-}
-
-.panel-counter {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-chip);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-  min-width: 28px;
-  padding: 2px 8px;
-  text-align: center;
 }
 
 .export-action-row,
@@ -2260,18 +2176,12 @@ h2 {
   margin-left: auto;
 }
 
-.playlist-export-panel {
-  min-width: 0;
-  overflow: auto;
-}
-
 .playlist-export-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 12px;
-  min-height: 0;
-  padding-top: 10px;
+  min-width: 0;
 }
 
 .playlist-export-section :is(input, button) {
@@ -2292,7 +2202,7 @@ h2 {
 
 .playlist-export-section .playlist-list {
   flex: 0 1 auto;
-  max-height: min(360px, 34vh);
+  max-height: min(520px, 52vh);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -2551,7 +2461,7 @@ h2 {
 .search-tabs {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0 0 12px;
   max-width: 100%;
 }
@@ -2668,7 +2578,7 @@ h2 {
   min-width: 0;
 }
 
-/* Folding the other panels gives this one the whole row, and what should take
+/* In the one-column layout this panel gets the whole row, and what should take
    that room is not the same for every control. A prompt bank, a result list
    and a set are text: more width is more of them visible at once, so they
    stretch. A model picker, a limit and a mixer slider have a size at which
@@ -5858,8 +5768,6 @@ button.dedup-play-button[data-playing] {
     overflow: auto;
   }
   .panel { flex: none; max-height: min(700px, 100%); min-height: 160px; }
-  .panel.collapsed { min-height: 48px; }
-  .panel-rail-label { writing-mode: horizontal-tb; transform: none; }
   .player-dock { gap: 6px; min-width: 0; }
   .player-bpm, .player-key, .player-volume { display: none; }
   .player-track-info { width: clamp(126px, 20vw, 220px); }
@@ -6134,7 +6042,7 @@ button.dedup-play-button[data-playing] {
 
 /* A phone gives the title a full line; actions must not consume its width. */
 @media (max-width: 720px) {
-  .workspace .search-panel, .workspace .track-panel:not(.collapsed) {
+  .workspace .search-panel, .workspace .track-panel {
     max-height: none;
     min-width: 0;
     overflow: visible;
@@ -6528,7 +6436,7 @@ td.cluster-map-cell[data-strong] { color: var(--surface); font-weight: 650; }
 .cluster-map-cell-rank { width: 28px; color: var(--text-muted); }
 .cluster-map-cell-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-track); }
 .cluster-map-rail { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
-.search-tabs.cluster-map-tabs { flex: none; margin: 0; }
+.search-tabs.cluster-map-tabs { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .cluster-map-tab-panel {
   display: grid;
   flex: 1 1 auto;

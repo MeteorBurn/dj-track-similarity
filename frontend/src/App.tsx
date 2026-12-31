@@ -226,7 +226,6 @@ export function App() {
   const [serverShutdownAccepted, setServerShutdownAccepted] = useState(false);
   const [libraryPlaybackShuffle, setLibraryPlaybackShuffle] = useState(false);
   const [repeatTrack, setRepeatTrack] = useState(false);
-  const [likedTrackUpdate, setLikedTrackUpdate] = useState<Track | null>(null);
   const [filters, setFilters] = useState<SearchFiltersState>({
     limit: 20,
     sonaraMixer: {
@@ -732,13 +731,12 @@ export function App() {
   function addSearchCandidatesToPlaylist(tracks: Track[], modelLabel: string) {
     if (
       busy || genericSearchPending
-      // DJ SET shows its own list, which the search panel keeps to the open library.
-      || (activeSearchTab !== "djset" && !genericSearchResultIsCurrent(
+      || !genericSearchResultIsCurrent(
         activeSearchTab,
         genericSearchResultState?.origin ?? null,
         genericSearchResultState?.requestKey ?? "",
         genericSearchInputKey,
-      ))
+      )
     ) return;
     const nextPlaylist = appendVisibleTracksToPlaylist(playlist, tracks);
     const added = nextPlaylist.length - playlist.length;
@@ -747,7 +745,7 @@ export function App() {
       return;
     }
     setPlaylist(nextPlaylist);
-    const sourceLabel = activeSearchTab === "djset" ? "DJ SET" : genericSearchResultState?.origin === "text" ? "PROMPT" : "REFERENCE";
+    const sourceLabel = genericSearchResultState?.origin === "text" ? "PROMPT" : "REFERENCE";
     appendActivity("ok", `${sourceLabel} candidates added to the set`, `${modelLabel} · ${added} new · ${tracks.length} shown`);
     setNotice({ kind: "ok", text: `Added to the set: ${added}` });
   }
@@ -1391,7 +1389,6 @@ export function App() {
       setSeedTracks((current) => current.map((item) => (sameTrackIdentity(item, updated) ? updated : item)));
       updateCandidateTracks((tracks) => tracks.map((item) => (sameTrackIdentity(item, updated) ? updated : item)));
       updatePreviewTrack(updated);
-      setLikedTrackUpdate(updated);
       appendActivity(updated.liked ? "ok" : "warn", updated.liked ? "Track liked" : "Like removed", displayTrack(updated));
       return updated;
     } catch (error) {
@@ -1707,7 +1704,6 @@ export function App() {
           handleEmbeddingSearch={handleEmbeddingSearch}
           addSeed={addSeed}
           toggleLiked={handleToggleTrackLiked}
-          likedTrackUpdate={likedTrackUpdate}
           togglePlaylist={togglePlaylist}
           onAddSearchCandidates={addSearchCandidatesToPlaylist}
           playingTrackId={playingTrackId}

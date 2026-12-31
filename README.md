@@ -41,7 +41,7 @@ DJTS doesn't try to replace a DJ's intuition, taste, or creativity. It gives you
 
 **Your library is more than a collection of tracks. It's a world of possibilities waiting to be explored.**
 
-The app proposes, and you decide by ear. You seed a search, preview the candidates, add one to the set, seed the next search from it, and shape the story by listening rather than by score. The DJ SET tab can draft a whole ordered set, but the draft is a proposal to listen through: its tracks join your set only when you add them. Model outputs are stored separately per model so you can inspect them. The author claims no ML or music-information-retrieval expertise; the background lives in the [project idea](docs/dj-track-similarity/concepts/project-idea.md) page.
+The app proposes, and you decide by ear. You seed a search, preview the candidates, add one to the set, seed the next search from it, and shape the story by listening rather than by score. The SET view can draft a whole ordered set, but the draft is a proposal to listen through: its tracks join your set only when you add them. Model outputs are stored separately per model so you can inspect them. The author claims no ML or music-information-retrieval expertise; the background lives in the [project idea](docs/dj-track-similarity/concepts/project-idea.md) page.
 
 ---
 
@@ -51,7 +51,7 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 - **🎧 Find similar tracks.** Analyze tracks with SONARA, MAEST, MERT-v2, SheetSage2-Refined (shown as SHEETSAGE-v2), MuQ, MuQ-MuLan, and CLAP, and search from seed tracks with any of those seven models.
 - **💬 Search by text.** Search from prompt presets with CLAP or MuQ-MuLan, or compare both side by side.
 - **🧪 Train personal classifiers.** Use Rhythm Lab to label, train, benchmark, and promote classifiers, then filter the library by their scores in the CLASSIFIER tab.
-- **📈 Draft a set.** Let the DJ SET tab propose an ordered set from a development type, optional reference tracks, and stored SONARA analysis.
+- **📈 Draft a set.** Let the SET view propose an ordered set from an arc, optional anchor tracks, and stored SONARA analysis.
 - **🎚️ Build a set.** Keep a manual current set and export it as M3U or CSV.
 - **🧰 Maintain the library.** Check or compact the selected database, and review duplicates found by SONARA fingerprints (see [Maintenance tools](#-maintenance-tools)).
 
@@ -198,7 +198,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **DISCOVER** shows the analysis, library, and search panels side by side, **ANALYZE**, **LIBRARY**, and **SEARCH** show one of them, and **EXPORT** shows the current set. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The main interface mixes Russian and English, and [UI language](docs/dj-track-similarity/help/ui-language.md) maps the labels. Search tabs are DJ SET, REFERENCE, PROMPT, and CLASSIFIER.
+The top bar switches workspaces: **DISCOVER** shows the analysis, library, and search panels side by side, **ANALYZE**, **LIBRARY**, and **SEARCH** show one of them, and **EXPORT** shows the current set. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The main interface mixes Russian and English, and [UI language](docs/dj-track-similarity/help/ui-language.md) maps the labels. Search tabs are REFERENCE, PROMPT, and CLASSIFIER. **SET** opens the set builder.
 
 ### 1. 🔍 Rediscover your own library
 
@@ -212,15 +212,15 @@ In the REFERENCE tab, with an embedding model selected, the scatter-chart button
 
 ### 3. 📈 Draft a set
 
-The DJ SET tab builds one ordered set draft from a recipe. Its Development section offers ten types: Hypnotic Loop, Textural Blend, Melancholic Plateau, Progressive Acceleration, The Arch (the default), Twin Summits, The Staircase, Harmonic Spiral, The Long Descent, and Genre Drift. A type is a list of stages, each with a share of the set and an intensity (0 calm to 1 dense, blended from SONARA loudness, energy, onset density, and aggression) and BPM at its entry and exit. Edit them in the stage table, or drag the intensity points on the chart of the plan, which shows the chosen tracks after a build. Three types add fixed stage rules: Harmonic Spiral holds the tempo and walks the Camelot wheel by SONARA's detected key, and Textural Blend and Genre Drift keep each stage inside score ranges of two personal classifiers, `break_energy` and `minimal_deep_tech`, and stop with an explicit error in a library without those scores.
+The SET view builds one ordered set draft from a recipe. Choose one of eight arcs: Accel, Arch (the default), Summits, Loop, Plateau, Stairs, Descent, or Steady, or drag the points of the curve on the timeline. The curve sets the loudness and onset density of every slot on a 0 to 100 scale within your library. Tempo has its own start and end, and either moves evenly or follows the arc. Key is ignored by default; it can follow the curve around the Camelot wheel or run between two keys you pick.
 
-The References section gives each seed track (the REFERENCE tab's seeds, at most five) a role: a reference steers the candidates and stays out of the set, and the other two roles place the track in a slot the builder picks or in one you number. A reference turns on the breed, which keeps the tracks nearest to the references in one embedding model (2000 by default), and unlocks the shift, which keeps tracks lower than, similar to, or higher than them on one SONARA axis. Without a reference, the set draws on the whole library. A set holds 5 to 60 tracks, and the same recipe, random seed, and library give the same set.
+Anchor tracks are optional. An anchor can open the set, close it, take a slot the builder picks, or only guide the character and stay out of the set. A set holds 4 to 24 tracks, you can pin a track to its slot or exclude it, and **New version** builds a different set from the same recipe.
 
-The builder reads stored SONARA Core features and timelines, leaves out tracks that lack them, and needs embeddings only for the breed. It fills each slot near its intensity and tempo targets, prefers the order with the fewest tempo steps outside tolerance, and uses a song once. The draft lands in the result list in set order with each track's stage, tempo, and intensity, below a count of the candidates each filter left. A build writes nothing to the library, and the draft stays in browser memory until the next build or a database switch.
+The builder reads stored SONARA measurements only, so tracks without SONARA analysis are left out. It explains every pick, rates each transition on tempo, loudness, onsets, and beat, and plays tracks and transitions in place. A build writes nothing to the library. Tracks join the current set only when you add them, one at a time or all together. The **Guide** button in the Recipe panel opens the reference pages.
 
 ### 4. 🌊 Curate the current set
 
-Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a DJ SET draft. The EXPORT workspace previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: switching databases clears it, and a track removed from the catalog leaves it. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
+Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT workspace previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: switching databases clears it, and a track removed from the catalog leaves it. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
 
 ### 5. 💬 Search by text
 

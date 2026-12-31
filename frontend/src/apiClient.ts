@@ -19,9 +19,6 @@ import type {
   DatabaseOptimizationJobStatus,
   DatabaseSelection,
   DatabaseValidationJobStatus,
-  DjSetBuildPayload,
-  DjSetBuildResponse,
-  DjSetPreset,
   EmbeddingLayersResponse,
   EmbeddingRandomTrackPayload,
   EmbeddingSearchPayload,
@@ -436,17 +433,6 @@ const searchApi = {
     request<void>(`/api/search/text/decisions/${presetKey}`, { method: "DELETE" }),
 };
 
-const djSetApi = {
-  djsetPresets: (options?: { signal?: AbortSignal }) =>
-    request<DjSetPreset[]>("/api/djset/presets", { signal: options?.signal }),
-  djsetBuild: (payload: DjSetBuildPayload, options?: { signal?: AbortSignal }) =>
-    request<DjSetBuildResponse>("/api/djset/build", {
-      method: "POST",
-      body: JSON.stringify(payload),
-      signal: options?.signal,
-    }),
-};
-
 const playlistApi = {
   exportPlaylist: (name: string, track_ids: number[], output_dir: string, format: "m3u" | "csv") =>
     request<{ path: string }>("/api/export", {
@@ -528,7 +514,6 @@ export const api = {
   ...shellApi,
   ...analysisApi,
   ...searchApi,
-  ...djSetApi,
   ...playlistApi,
   ...tagApi,
   ...audioDedupApi

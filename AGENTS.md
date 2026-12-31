@@ -84,11 +84,8 @@ the blocker.
   timestamps, or a previous session. Ask only if the target remains unknown.
 - State the model layer before changing shared model/search files. Keep family
   evidence separate and production logic in its owning layer; a request for one
-  layer does not authorize extending another. The DJ SET tab lists its built
-  set only as rows of the shared result list (`results-list`), in the order
-  the builder returned, and tracks join the current set only through the
-  existing "+" controls: do not add replace/save buttons, reordering or other
-  set management to it without a new request. The SET view is separate: self-contained pages
+  layer does not authorize extending another. The SET view is
+  the only set builder: self-contained pages
   in `frontend/public/set/` that the SET button opens in a frame. They read
   every track from the selected library through `/api/set/*` (SONARA only,
   nothing written, no copies of library data in the repository) and hand tracks

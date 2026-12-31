@@ -14,10 +14,7 @@ import {
 import type { TextPromptAxis, TextPromptPreset } from "./textPromptPresets";
 import { SimilaritySearchTab } from "./SimilaritySearchTab";
 import { ClusterMapDialog } from "./ClusterMapDialog";
-import { DjSetFunnel, DjSetTab } from "./DjSetTab";
-import { djSetAuditText, djSetSlotReason } from "./djSetView";
 import { useClusterMap } from "./useClusterMap";
-import { useDjSet } from "./useDjSet";
 import { MAX_SEED_TRACKS, type CatalogRemoval, type PreviewTarget } from "./useSearchPlaylist";
 import type { EmbeddingLayerState } from "./useEmbeddingLayers";
 import { appendVisibleTracksToPlaylist } from "./libraryView";
@@ -57,8 +54,7 @@ export type SearchHelpText = {
 const primaryTabPresentation: Record<PrimarySearchTab, { label: string; title: string }> = {
   similarity: { label: "REFERENCE", title: "Reference search: tracks similar to the chosen reference tracks (SONARA, MAEST, MERT-v2, SHEETSAGE-v2, MuQ, MuQ-MuLan, CLAP)" },
   text: { label: "PROMPT", title: "Prompt-to-track search: describe the sound in words (CLAP or MuQ-MuLan)" },
-  class: { label: "CLASSIFIER", title: "Classifier controls" },
-  djset: { label: "DJ SET", title: "DJ set" }
+  class: { label: "CLASSIFIER", title: "Classifier controls" }
 };
 
 function searchResultOriginLabel(origin: GenericSearchTab) {
@@ -157,7 +153,6 @@ export function SearchPlaylistPanel({
   handleEmbeddingSearch,
   addSeed,
   toggleLiked,
-  likedTrackUpdate,
   togglePlaylist,
   onAddSearchCandidates,
   playingTrackId,
@@ -244,8 +239,6 @@ export function SearchPlaylistPanel({
   handleEmbeddingSearch: (analysisFamily: EmbeddingSource) => Promise<void>;
   addSeed: (track: Track) => void;
   toggleLiked: (track: Track) => Promise<Track | null>;
-  /** The latest like change from any panel or the player. */
-  likedTrackUpdate: Track | null;
   togglePlaylist: (track: Track) => void;
   onAddSearchCandidates: (tracks: Track[], modelLabel: string) => void;
   playingTrackId: number | null;
@@ -266,8 +259,6 @@ export function SearchPlaylistPanel({
     seedTracks,
     limit: filters.limit,
   });
-  const djSet = useDjSet({ databaseIdentity, catalogRemoval, seedTracks, embeddingCounts });
-  const djSetResult = activeSearchTab === "djset" ? djSet.result : null;
   const showGenericSearchResults = genericSearchResultIsCurrent(
     activeSearchTab,
     genericSearchResultOrigin,
@@ -289,12 +280,6 @@ export function SearchPlaylistPanel({
     setEmbeddingSearchErrors({});
     setEmbeddingSearchPending({});
   }, [databaseIdentity, embeddingLayers.label]);
-
-  // The built set keeps its own track copies: a like from the player, the
-  // library or another list must reach its rows too.
-  useEffect(() => {
-    if (likedTrackUpdate) djSet.adoptTrack(likedTrackUpdate);
-  }, [likedTrackUpdate]);
 
   function handlePrimaryTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const target = tabAfterKey(primarySearchTabs, activeSearchTab, event.key);
@@ -393,16 +378,6 @@ export function SearchPlaylistPanel({
             </div>
           ))}
         </div>
-        {activeSearchTab === "djset" && (
-          <div id="search-panel-djset" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-djset">
-            <DjSetTab
-              djSet={djSet}
-              busy={busy}
-              playingTrackId={playingTrackId}
-              onSlotSelect={(slot) => setPreview(slot.track, djSet.result?.slots.map(({ track }) => track))}
-            />
-          </div>
-        )}
         {activeSearchTab === "similarity" && (
           <div id="search-panel-similarity" className="search-tab-panel" role="tabpanel" aria-labelledby="search-tab-similarity">
             <SimilaritySearchTab
@@ -579,49 +554,6 @@ export function SearchPlaylistPanel({
             )}
           </div>
         )}
-        {djSetResult ? (
-          /* The set is listed in the order the server built it: the row index
-             is the slot, and nothing here reorders or drops a row. */
-          <div className="generic-search-results">
-            <div className="generic-search-result-provenance" role="status">
-              DJ SET results
-              <span>{djSetResult.slots.length}</span>
-              <SearchCandidatesAddButton
-                results={djSetResult.slots}
-                playlist={playlist}
-                busy={busy}
-                modelLabel="DJ SET"
-                onAdd={onAddSearchCandidates}
-              />
-            </div>
-            {djSetResult.failure ? <div className="embedding-search-requirement error" role="alert">{djSetResult.failure}</div> : null}
-            {djSetResult.funnel.length ? <DjSetFunnel funnel={djSetResult.funnel} /> : null}
-            <div className="djset-summary">{djSetAuditText(djSetResult)}</div>
-            <div className="results-list" style={rowIndexStyle(djSetResult.slots.length)}>
-              {djSetResult.slots.length ? djSetResult.slots.map((slot) => (
-                <ResultRow
-                  key={slot.slot}
-                  track={slot.track}
-                  rowIndex={slot.slot}
-                  score={slot.score}
-                  scoreBreakdown={slot.score_breakdown}
-                  reason={djSetSlotReason(slot, djSetResult.preset, djSetResult.stages)}
-                  playingTrackId={playingTrackId}
-                  pendingTrackId={pendingTrackId}
-                  isSeed={seedSet.has(slot.track.track_id)}
-                  inPlaylist={playlistSet.has(slot.track.track_id)}
-                  onSeed={addSeed}
-                  onToggleLiked={toggleLiked}
-                  onTogglePlaylist={togglePlaylist}
-                  onPreview={(selected) => setPreview(selected, djSetResult.slots.map(({ track }) => track))}
-                  onDetails={setMetadataTrack}
-                />
-              )) : (
-                <div className="empty-state">No set has been built.</div>
-              )}
-            </div>
-          </div>
-        ) : null}
         {showGenericSearchResults && genericSearchResultOrigin && textComparison ? (
           /* One bank, two models, two orders. Nothing is merged: rank fusion
              was measured and rejected, so the lists stay apart and the ear

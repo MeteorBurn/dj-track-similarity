@@ -297,7 +297,7 @@ export function useLibraryState({
     const updatedKey = libraryTrackIdentityKey(updated);
     const previous = tracks.find((track) => libraryTrackIdentityKey(track) === updatedKey);
     if (!previous) {
-      // Liked from search, DJ SET or the player: the row is not on this page, so
+      // Liked from search or the player: the row is not on this page, so
       // the like flipped its old state, and an open liked view must reload to
       // gain or lose the row in the server's order.
       setLibrarySummary((current) => ({

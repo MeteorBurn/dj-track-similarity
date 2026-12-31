@@ -97,36 +97,6 @@ class LibraryQueryRepository:
                 counts[classifier_key] = int(row["score_count"])
         return counts
 
-    def classifier_score_values(
-        self,
-        classifier_keys: Sequence[str],
-    ) -> dict[str, dict[int, float]]:
-        """Stored scores of current tracks, by classifier key and track id.
-
-        A score written for an earlier identity of a track is left out.
-        """
-
-        scores: dict[str, dict[int, float]] = {key: {} for key in classifier_keys}
-        if not scores:
-            return scores
-        placeholders = ", ".join("?" for _ in scores)
-        with closing(self.connect()) as core_connection:
-            rows = core_connection.execute(
-                f"""
-                SELECT cs.classifier_key, cs.track_id, cs.score
-                FROM classifier_scores AS cs
-                JOIN tracks AS t
-                  ON t.track_id = cs.track_id
-                 AND t.track_uuid = cs.track_uuid
-                 AND t.missing_since IS NULL
-                WHERE cs.classifier_key IN ({placeholders})
-                """,
-                tuple(scores),
-            ).fetchall()
-        for row in rows:
-            scores[str(row["classifier_key"])][int(row["track_id"])] = float(row["score"])
-        return scores
-
     @contextmanager
     def _open_library(
         self,

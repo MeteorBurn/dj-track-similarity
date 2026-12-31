@@ -12,7 +12,7 @@ the active harness's skill mechanism.
 ## Scope and sources
 
 Own the text-to-track layer, including vocabulary editing. Audio-to-audio search,
-other model layers, classifier training, and Model Listening Lab remain separate.
+other model layers, and classifier training remain separate.
 Preserve source audio and library data; do not write text tags into classifier scores.
 
 Work from the repository root and read its `AGENTS.md`. Code and command paths

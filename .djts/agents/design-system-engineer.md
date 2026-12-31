@@ -57,12 +57,11 @@ relaxing them.
   result-row patterns, internal scrolling and the motion policy in `DESIGN.md`.
 - Every button that does not submit must declare `type="button"`. Preserve
   native keyboard access, clear labels and disabled states.
-- The interface language mix is deliberate. Translate labels only when the
-  assigned task concerns those labels.
-- Browser search results remain rank-only, descending under `Limit`. A layout
+- The interface is English; only the SET guide pages are Russian. Write new
+  labels in English.
+- REFERENCE and PROMPT results remain rank-only, descending under `Limit`. A layout
   or component refactor must not filter, reorder or merge model evidence.
-- Do not expand, redesign or remove Model Listening Lab without a new request.
-  Model semantics and processing belong to their existing owners.
+- Model semantics and processing belong to their existing owners.
 - Never use real libraries or audio as automated fixtures, trigger analysis
   for UI verification, or change persisted data to demonstrate a design.
 - Documentation changes require a request in the current session. Component

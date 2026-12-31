@@ -98,12 +98,12 @@ file. Read related guides only for the matching task.
   scope. Preserve unaffected contracts; update affected consumers together when
   the requested behavior changes a shared contract.
 - Keep CLAP text scores separate from audio-to-audio CLAP signals. Never
-  substitute MuQ, MERT-v2, MAEST, CLAP, MuQ-MuLan, or SONARA evidence
-  for another.
+  substitute one model's evidence for another's.
 - Zero-shot text tags are additional evidence, not replacements for MAEST or
   classifier scores; never write them to `classifier_scores` or audio files.
-- Browser search tabs are rank-only: use `Limit`, preserve descending scores,
-  and do not add a minimum-similarity threshold. API/CLI thresholds and Audio
+- The REFERENCE and PROMPT tabs are rank-only: use `Limit`, preserve descending scores,
+  and do not add a minimum-similarity threshold. The CLASSIFIER tab filters by
+  per-classifier minimum scores. API/CLI thresholds and Audio
   Dedup fingerprint thresholds are separate workflows.
 - Use the `text-music-search` skill for text-search/model-choice work.
   Reliability claims require a reproducible result from

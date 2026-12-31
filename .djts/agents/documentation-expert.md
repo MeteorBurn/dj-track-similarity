@@ -58,9 +58,8 @@ parallel documentation roots, localization trees or generated-output edits.
 Create other artifacts only when explicitly requested.
 
 Documentation is English. Only
-`docs/dj-track-similarity/help/ui-language.md` may contain Cyrillic to map
-on-screen labels to English. Reuse that mapping; do not normalize UI labels or
-expand a glossary pass beyond the request.
+`docs/dj-track-similarity/help/ui-language.md` may contain Cyrillic; it
+predates the English interface, so take control names from the running UI.
 
 Executable source, contracts, tests and current runtime evidence outrank prose.
 Identify unverified claims instead of turning a plausible explanation into a

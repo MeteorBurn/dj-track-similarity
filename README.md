@@ -198,7 +198,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The main interface mixes Russian and English, and [UI language](docs/dj-track-similarity/help/ui-language.md) maps the labels. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface is in English; the SET guide pages are in Russian. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 

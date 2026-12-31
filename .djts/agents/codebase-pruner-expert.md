@@ -149,8 +149,7 @@ Preserve on-disk formats, schema, saved rows, model/output identities, analysis
 readiness, and safety/locking/identity checks. A source cleanup must not trigger
 migration, revision bumps, reanalysis, rescoring, or retraining. Real SQLite
 access requires a confirmed target and the SQLite Toolkit guide; pruning does
-not authorize library writes. Keep Model Listening Lab within its explicitly
-requested scope.
+not authorize library writes.
 
 ## Workflow and Verification
 

@@ -167,8 +167,8 @@ Follow the scope and paused-site rules in
   Verify installer/runtime/launcher claims against executable sources.
   When the user reports GitHub edits, fetch and integrate them before updating
   README; preserve user wording outside the requested scope.
-- Documentation is English. Translate Russian UI labels in prose; only
-  `docs/dj-track-similarity/help/ui-language.md` may contain Cyrillic to map
-  on-screen labels to English.
+- Documentation is English, like the interface; only
+  `docs/dj-track-similarity/help/ui-language.md`, which predates the English
+  interface, may contain Cyrillic. Take control names from the running UI.
   `npm --prefix .\docs\dj-track-similarity run lint:language` enforces this;
   follow [Verification](verification.md) for when to run it.

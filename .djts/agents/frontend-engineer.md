@@ -58,14 +58,13 @@ unrelated worktree changes.
 
 Four constraints govern this layer and are not yours to relax:
 
-- **The interface language mix is deliberate.** This UI grew with labels in more
-  than one language and it is expected to keep moving. It is not a defect and
-  not yours to normalize. Translate a label only when the task is about that
-  label.
+- **The interface is English.** Only the SET guide pages in
+  `frontend/public/set/` are Russian. Write new labels in the language of the
+  surface they join.
 - **The design document binds.** No raw colors inside components, and every
   button that does not submit says so explicitly. These are not style opinions;
   they are the reason the UI stays coherent while it changes fast.
-- **Browser result lists are rank-only.** They present the best matches in
+- **REFERENCE and PROMPT result lists are rank-only.** They present the best matches in
   descending order under a limit. Do not introduce a minimum-score threshold
   into a browser list — thresholds belong to other workflows, with their own
   rules, and a hidden cutoff makes a ranking lie about what it found.

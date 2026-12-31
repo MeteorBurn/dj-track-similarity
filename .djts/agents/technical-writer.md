@@ -55,10 +55,8 @@ create a parallel docs tree, a new `CLAUDE.md`, nested `AGENTS.md`, a locale
 mirror or generated output.
 
 Documentation is English. The sole Cyrillic exception is
-`docs/dj-track-similarity/help/ui-language.md`, which maps UI labels to English.
-Reuse its English names; translate Russian labels in prose and link to the
-glossary when useful. Keep control names consistent with that mapping without
-changing interface strings or starting an unrequested glossary update.
+`docs/dj-track-similarity/help/ui-language.md`, which predates the English
+interface. Take control names from the running UI, not from that glossary.
 
 Write what the implementation supports today. Source and runtime evidence
 outrank stale pages, plans and recollection. Distinguish implemented, released,

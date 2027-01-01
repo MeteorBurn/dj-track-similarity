@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+import json
 from pathlib import Path
 import wave
 
@@ -47,6 +48,39 @@ def test_set_pages_read_the_library_as_it_is_now(tmp_path: Path) -> None:
     }}
     other = client.post("/api/set/curves", json={"catalog_uuid": "another", "tracks": tracks})
     assert other.status_code == 409
+
+
+def test_sets_and_marks_survive_a_restart_beside_the_library(tmp_path: Path) -> None:
+    """Hours of marking by ear once lived only in the browser tab and were lost with it."""
+
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    catalog, saved_file = database.catalog_uuid, tmp_path / "library.set-builder.json"
+    client = TestClient(create_app(database.path))
+
+    def mark(first: str, second: str, answer: str | None, catalog_uuid: str = catalog) -> int:
+        return client.post("/api/set/mark", json={
+            "catalog_uuid": catalog_uuid, "first_uuid": first, "second_uuid": second, "answer": answer,
+            "measures": {"verdict": "bad", "step": -4.25, "grid_first": None},
+        }).status_code
+
+    assert mark("a", "b", "yes", catalog_uuid="another") == 409
+    assert not saved_file.exists()
+
+    last = {"catalog": catalog, "state": {"set": {"items": [2, 1]}}}
+    assert client.post("/api/set/last", json={"catalog_uuid": catalog, "set": last}).status_code == 204
+    assert [mark("a", "b", "yes"), mark("b", "a", "no"), mark("b", "c", "yes"), mark("b", "c", None)] == [204] * 4
+
+    restarted = TestClient(create_app(database.path))
+    assert restarted.get("/api/set/saved", params={"catalog_uuid": catalog}).json() == {
+        "set": last, "marks": {"a>b": "yes", "b>a": "no"},
+    }
+    stored = json.loads(saved_file.read_text(encoding="utf-8"))[catalog]["marks"]["a>b"]
+    assert stored["measures"] == {"verdict": "bad", "step": -4.25, "grid_first": None}
+
+    # A damaged file is reported, never replaced by an empty one.
+    saved_file.write_bytes(b'{"broken')
+    assert mark("a", "b", "no") == 500
+    assert saved_file.read_bytes() == b'{"broken'
 
 
 def test_seam_puts_the_first_beat_of_the_second_track_on_the_mix_point(tmp_path: Path) -> None:

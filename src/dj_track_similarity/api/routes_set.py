@@ -1,8 +1,11 @@
-"""What the SET BUILDER pages read: the current library's SONARA fields and audio. Nothing is written."""
+"""What the SET BUILDER pages read and save. The library itself is never written: sets and marks go to a file beside it."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response
 import numpy as np
@@ -15,6 +18,7 @@ from .state import AppDatabaseState
 from ..analysis_models import AnalysisTarget
 from ..database import LibraryDatabase
 from ..set_builder.fields import BAND_FIELDS, EXTENT_FIELDS, SCALAR_FIELDS, TrackCurves, read_set_fields, read_track_curves
+from ..set_builder.saved import SavedSetError, read_saved, save_last_set, save_mark
 
 MAX_TRACKS_PER_REQUEST = 400
 # The pages look at the two ends of a track; the middle of its events stays out of the answer.
@@ -27,6 +31,33 @@ class SetTracksRequest(BaseModel):
 
     catalog_uuid: str
     tracks: dict[int, str] = Field(max_length=MAX_TRACKS_PER_REQUEST)
+
+
+class LastSetRequest(BaseModel):
+    """The builder page's own state; only that page reads it back."""
+
+    catalog_uuid: str
+    set: dict[str, Any]
+
+
+class MarkRequest(BaseModel):
+    """A by-ear answer about two tracks in this order. No answer removes the mark."""
+
+    catalog_uuid: str
+    first_uuid: str
+    second_uuid: str
+    answer: Literal["yes", "no"] | None
+    measures: dict[str, Any]
+
+
+@contextmanager
+def _saved_file_errors() -> Iterator[None]:
+    try:
+        yield
+    except SavedSetError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+    except OSError as error:
+        raise HTTPException(status_code=500, detail=f"Could not use the file with sets and marks: {error}") from error
 
 
 def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
@@ -97,6 +128,25 @@ def register_set_routes(app: FastAPI, state: AppDatabaseState) -> None:
         if any(track.track_uuid != request.tracks[track.track_id] for track in tracks):
             raise HTTPException(status_code=409, detail="A track of the set was replaced in the library")
         return tracks
+
+    @app.get("/api/set/saved")
+    def saved(catalog_uuid: str) -> dict[str, object]:
+        """The last built set and the answers by pair of track UUIDs."""
+
+        with _saved_file_errors():
+            entry = read_saved(current(catalog_uuid).path, catalog_uuid)
+        return {"set": entry["set"], "marks": {pair: mark["answer"] for pair, mark in entry["marks"].items()}}
+
+    @app.post("/api/set/last", status_code=204)
+    def save_last(request: LastSetRequest) -> None:
+        with _saved_file_errors():
+            save_last_set(current(request.catalog_uuid).path, request.catalog_uuid, request.set)
+
+    @app.post("/api/set/mark", status_code=204)
+    def mark(request: MarkRequest) -> None:
+        pair = f"{request.first_uuid}>{request.second_uuid}"
+        with _saved_file_errors():
+            save_mark(current(request.catalog_uuid).path, request.catalog_uuid, pair, request.answer, request.measures)
 
     @app.get("/api/set/wave/{track_id}")
     def set_wave(track_id: int) -> dict[str, object]:

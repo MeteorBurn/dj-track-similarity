@@ -93,20 +93,20 @@
 <div class="demo"><ol class="sequence"><li><b>Listen to the transition.</b> Tempo is matched, loudness leveled, no EQ.</li>
 <li><b>Move the start</b> with <b>− 4 bars</b> or <b>+ 4 bars</b>. <b>Back to best point</b> undoes it.</li>
 <li><b>Still weak?</b> Swap a track with <b>Use</b>, or change <b>Transition length</b> and rebuild.</li>
-<li><b>Mark it</b> <b>Works</b> or <b>Does not work</b>. This only clears it from the list to check.</li></ol></div>
+<li><b>Mark it</b> <b>Works</b> or <b>Does not work</b>. The answer is saved for these two tracks in this order and clears the transition from the list to check. It does not change the verdict or the next build.</li></ol></div>
 <p class="sb-hint"><b>Relative to track</b> and <b>File LUFS</b> change only the chart. In the player, the thin strip under the wave seeks through the track, Space pauses and the arrows jump 5 s; if not, click an empty spot first.</p>
 
 <h2 id="keep">What is kept</h2>
 <p><b>Add all to the current set</b> passes on tracks and their order, without transition points or ear marks. <b>+</b> on a card adds one track.</p>
 <div class="doc-notice"><span class="sb-chip warn">Order</span><span>New tracks go to the end and old ones stay. Clear a previous build in <a href="export.html">EXPORT</a> first, or the two will mix.</span></div>
-<div class="tw"><table><thead><tr><th style="width:28%">Item</th><th>After a rebuild</th><th>After a page reload</th><th>Tab closed or other database</th></tr></thead><tbody>
-<tr><td>Recipe</td><td>Kept</td><td>Kept</td><td>Lost</td></tr>
-<tr><td>Built set</td><td>Replaced</td><td>Kept</td><td>Lost</td></tr>
-<tr><td>Ear marks</td><td>Kept per pair</td><td>Kept</td><td>Lost</td></tr>
-<tr><td>Moved transition points</td><td>Reset</td><td>Kept</td><td>Lost</td></tr>
+<div class="tw"><table><thead><tr><th style="width:28%">Item</th><th>After a rebuild</th><th>After a page reload</th><th>Tab closed or other database, then back</th></tr></thead><tbody>
+<tr><td>Recipe</td><td>Kept</td><td>Kept</td><td>As last built</td></tr>
+<tr><td>Built set</td><td>Replaced</td><td>Kept</td><td>Last one kept</td></tr>
+<tr><td>Ear marks</td><td>Kept per pair</td><td>Kept</td><td>Kept</td></tr>
+<tr><td>Moved transition points</td><td>Reset</td><td>Kept</td><td>Kept</td></tr>
 <tr><td>Current set in EXPORT</td><td>Kept</td><td class="guess">Lost</td><td>Lost</td></tr>
 </tbody></table></div>
-<p>You cannot save a recipe by name. Save the finished set in EXPORT.</p>
+<p>The last built set and all ear marks are in a file next to the database, its name ends in <code>.set-builder.json</code>. Sets from <b>Examples</b> are not saved there. You cannot save a recipe by name. Save the finished set in EXPORT.</p>
 
 <h2 id="trouble">If something goes wrong</h2>
 <div class="doc-folds doc-help">

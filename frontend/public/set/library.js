@@ -7,7 +7,7 @@ async function api(path, body) {
   catch { throw new Error("The DJTS server is not responding."); }
   if (r.ok) return r;
   const detail = await r.json().then((x) => x.detail, () => "");
-  if (r.status === 404 && detail === "Not Found") throw new Error("The DJTS server was started before SET BUILDER was added. Restart it.");
+  if (r.status === 405 || r.status === 404 && detail === "Not Found") throw new Error("The DJTS server is older than this page. Restart it.");
   if (r.status === 400) throw new Error("No database selected. Choose one in LIBRARY, panel 1.");
   if (r.status === 502 || r.status === 500 && !detail) throw new Error("The DJTS server is not responding.");
   throw new Error(typeof detail === "string" && detail ? detail : `Server error ${r.status}`);

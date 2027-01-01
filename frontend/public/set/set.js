@@ -9,18 +9,23 @@ function example() {
   const end = best((t) => (t === start ? 1e9 : t.pct.ons + Math.abs(t.bpm - 128) * 12));
   return { ...blank(), refs: [[start, "start"], [end, "end"]].filter(([t]) => t).map(([t, role]) => ({ id: t.id, role })) };
 }
-const S = { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", loading: true, offline: "", gone: "", models: false, tab: "track", slot: 0, seam: 0, shift: {}, scale: "own", heard: {}, taken: new Set(), progress: null, error: "", query: "", more: false, run: 0 };
+const S = { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", loading: true, offline: "", gone: "", models: false, tab: "track", slot: 0, seam: 0, shift: {}, scale: "own", heard: {}, unsaved: "", taken: new Set(), progress: null, error: "", query: "", more: false, run: 0 };
 const T = (id) => db.byId.get(id);
 const EX = '<span class="sb-chip example">example</span>';
 const fake = (id, k, lo, hi) => lo + ((Math.abs(id * 7919 + k * 104729) % 1000) / 1000) * (hi - lo);
 
 function seamOf(i) { const a = T(S.set.items[i]), b = T(S.set.items[i + 1]); return Engine.seam(db, a, b, S.set.recipe.bars, S.shift[`${a.id}>${b.id}`] ?? null); }
 const seamKey = (i) => `${S.set.items[i]}>${S.set.items[i + 1]}`;
+const markKey = (i) => `${T(S.set.items[i]).uuid}>${T(S.set.items[i + 1]).uuid}`;
 function changed() { if (S.set) S.stale = true; render(); }
 
 /* ---------- запуск ---------- */
 /* Сверка с базой: удалённые треки уходят из рецепта и сета, другая база начинает с чистого листа. */
 async function sync() {
+  await compare();
+  if (restored !== Library.catalog) await (restoring ??= restore().finally(() => { restoring = null; }));
+}
+async function compare() {
   const catalog = Library.catalog, names = new Map([...(S.set?.items || []), ...S.recipe.refs.map((x) => x.id)].map((id) => [id, T(id)?.name]));
   if (!(await Library.refresh())) return;
   db = Library.db;
@@ -53,7 +58,7 @@ async function build() {
     const set = await make(S.recipe, step); if (run !== S.run) return;
     // Закрепление, которое вытеснил первый или последний трек, не должно вернуться само, когда его уберут.
     S.recipe.pins = S.recipe.pins.filter((p) => set.items[p.slot] === p.id);
-    S.set = set; S.stale = false; S.shift = {}; S.view = "ready"; S.slot = Math.min(S.slot, set.items.length - 1); S.seam = Math.min(S.seam, set.items.length - 2);
+    S.set = set; S.stale = false; S.shift = {}; S.view = "ready"; S.slot = Math.min(S.slot, set.items.length - 1); S.seam = Math.min(S.seam, set.items.length - 2); saveSet();
   } catch (e) { if (run !== S.run) return; S.set = before?.items.every((id) => T(id)) ? before : null; S.view = "error"; S.error = e.message; sameVersion(); }
   render();
 }
@@ -61,7 +66,7 @@ async function build() {
 function sameVersion() { if (S.set) S.recipe.version = S.set.recipe.version; }
 function stop() { S.run++; sameVersion(); S.view = S.set ? "ready" : "empty"; render(); }
 async function setView(v) {
-  const run = ++S.run; S.error = ""; S.gone = ""; S.heard = {}; if (T(-1)) { S.set = null; db.byId.delete(-1); }
+  const run = ++S.run; S.error = ""; S.gone = ""; if (T(-1)) { S.set = null; db.byId.delete(-1); }
   $("#set .sb-body").scrollTop = 0;
   if (v === "empty") { S.recipe = blank(); S.set = null; S.tab = "track"; S.slot = 0; S.seam = 0; S.shift = {}; S.view = "empty"; S.stale = false; return render(); }
   S.recipe = example();
@@ -87,7 +92,7 @@ function modes() {
   return `<div class="sb-mode"><div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}" title="The set and every value on screen come from SONARA">SONARA</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Adds made-up examples of what models could show. The build still uses SONARA.">Preview</button></div></div>`;
 }
 function steps() {
-  const r = S.recipe, n = S.set ? S.set.items.length - 1 : 0, open = S.set ? Array.from({ length: n }, (_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]).length : 0;
+  const r = S.recipe, n = S.set ? S.set.items.length - 1 : 0, open = S.set ? Array.from({ length: n }, (_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[markKey(i)]).length : 0;
   const tracks = inSet(), taken = tracks.filter((id) => S.taken.has(id)).length, all = tracks.length && taken === tracks.length;
   const list = [["Arc", SHAPES[r.shape]?.name || "Custom", true, "line"], ["Anchors", r.refs.length ? `${r.refs.length} in recipe` : S.set ? "none" : "optional", r.refs.length > 0 || !!S.set, "recipe"], ["Build", S.set ? (S.stale ? "outdated" : `${S.set.items.length} tracks`) : "", !!S.set && !S.stale, "build"], ["Transitions", S.set ? (open ? `${open} to check` : "checked") : "", !!S.set && !open && !S.stale, "seams"], ["Done", S.set ? `${taken} of ${tracks.length} added` : "", !!all, "done"]];
   const now = list.findIndex((x, i) => !x[2] && i !== 1);
@@ -320,7 +325,7 @@ function card(id, i) {
 }
 function link(i) {
   const q = seamOf(i), on = S.tab === "seam" && S.seam === i, v = (k) => q.checks.find((c) => c.key === k)?.value;
-  const h = S.heard[seamKey(i)];
+  const h = S.heard[markKey(i)];
   return `<button type="button" class="sb-link ${on ? "on" : ""}" data-v="${q.verdict}" aria-pressed="${on}" data-act="seam" data-i="${i}">${icon(VERDICT[q.verdict][0])}<span data-v="${q.verdict}">${VERDICT[q.verdict][1]}</span><span>${q.missing ? "not enough data to judge" : `tempo ${v("tempo")}, loudness ${v("shape")}`}${S.set.keys && T(q.a).key && T(q.b).key ? `, ${T(q.a).key} → ${T(q.b).key}` : ""}</span>${h ? `<span class="sb-chip ${h === "yes" ? "accent" : "warn"}">${h === "yes" ? "approved by ear" : "rejected by ear"}</span>` : ""}</button>`;
 }
 function progress() { const p = $("#progress"); if (!p) return; $("progress", p).value = S.progress.slot; $("progress", p).max = S.progress.of; $("strong", p).textContent = stage(); }
@@ -331,6 +336,7 @@ function setPanel() {
   let body = "";
   if (S.view === "error") body += `<div class="sb-alert error" role="alert"><strong>The set was not built</strong>${esc(S.error)}<div class="sb-row"><button type="button" data-act="widen">Try 124–128 BPM</button><button type="button" data-act="reset">Start over</button></div></div>`;
   if (S.offline) body += `<div class="sb-alert error" role="alert"><strong>Could not reach the library</strong>${esc(S.offline)}<div class="sb-row"><button type="button" data-act="retry">Retry</button></div></div>`;
+  if (S.unsaved) body += `<div class="sb-alert error" role="alert"><strong>The set or your marks are not saved</strong>${esc(S.unsaved)}</div>`;
   if (S.gone) body += `<div class="sb-alert"><strong>These tracks are no longer in the database</strong>${esc(S.gone)}. They have been removed from the recipe. Rebuild the set.</div>`;
   if (S.view === "nodata") body += `<div class="sb-alert"><strong>One track has no SONARA analysis ${EX}</strong>Slot 7 is pinned, but there is no data to check the curve and two transitions. Run SONARA in LIBRARY, panel 1, or remove the track. The rest of the set works.</div>`;
   if (S.demo === "low" && S.view === "ready") body += `<div class="sb-alert"><strong>Last transition: low confidence</strong>“${esc(T(S.set.items[S.set.items.length - 1]).name)}” has few steady beats at the start. The tempo is known, but there is little to mix by.</div>`;
@@ -340,7 +346,7 @@ function setPanel() {
   else if (browseAnchors()) body += '<ul id="found" class="sb-library"></ul>';
   else if (set) {
     body += set.items.map((id, i) => card(id, i) + (i < set.items.length - 1 ? link(i) : "")).join("");
-    const todo = set.items.slice(1).map((_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]);
+    const todo = set.items.slice(1).map((_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[markKey(i)]);
     body += `<div class="sb-done" id="done"><div class="sb-row"><button type="button" class="stage-start-button" data-act="takeall" ${Host.embedded && added < tracks.length ? "" : "disabled"}>${icon(added === tracks.length ? "check" : "plus")}${added === tracks.length ? "All tracks added" : "Add all to the current set"}</button><span class="sb-hint">${added} of ${tracks.length} added. ${Host.embedded ? "To save the set, open LIBRARY and the EXPORT tab." : "To add tracks, open the SET BUILDER tab in DJTS."}</span></div>${todo.length ? `<p class="sb-hint">Listen to these transitions before exporting: ${todo.map((i) => `${i + 1}→${i + 2}`).join(", ")}.</p>` : ""}</div>`;
   }
   el.innerHTML = `<div class="panel-title">${icon("list-music")}<h2>${browseAnchors() ? "Library" : "Tracks and transitions"}</h2>
@@ -463,7 +469,7 @@ function bassNote(q) {
   return `<div class="sb-note"><b>Bass:</b> ${q.bass >= q.bars * Engine.T.bassShare ? `both basses play together for ${q.bass} of ${q.bars} bars. Keep the second one cut and swap them at bar ${swap + 1}, ${mmss(q.seconds / 2)} into the transition.` : q.bass ? `the basses meet for only ${q.bass} of ${q.bars} bars.` : "the basses do not meet."} This does not affect the verdict.</div>`;
 }
 function seamTab() {
-  const i = S.seam, q = seamOf(i), a = T(q.a), b = T(q.b), clip = q.missing ? null : `s${q.a}-${q.b}-${q.bars}-${q.option}`, auto = S.shift[seamKey(i)] == null, h = S.heard[seamKey(i)];
+  const i = S.seam, q = seamOf(i), a = T(q.a), b = T(q.b), clip = q.missing ? null : `s${q.a}-${q.b}-${q.bars}-${q.option}`, auto = S.shift[seamKey(i)] == null, h = S.heard[markKey(i)];
   const lead = { good: "Ready to mix as is.", ok: "It will mix, with one weak spot.", unsure: "There is too little data for a confident verdict.", bad: "Better to swap one of the tracks." }[q.verdict];
   let out = `<div class="sb-row"><button type="button" class="icon-button sb-small" data-act="seam" data-i="${i - 1}" ${i ? "" : "disabled"} title="Previous transition" aria-label="Previous transition">${icon("chevron-left")}</button><b class="sb-num">Transition ${i + 1} → ${i + 2}</b><button type="button" class="icon-button sb-small" data-act="seam" data-i="${i + 1}" ${i < S.set.items.length - 2 ? "" : "disabled"} title="Next transition" aria-label="Next transition">${icon("chevron-right")}</button>${clip ? `${playButton(clip, `Transition ${i + 1} → ${i + 2}`, "Tempo matched, loudness leveled, no EQ", "sb-small")}<span class="sb-hint">Listen to the transition</span>` : ""}</div>
   <div class="sb-verdict" data-v="${q.verdict}">${icon(VERDICT[q.verdict][0])}<div><strong>${VERDICT[q.verdict][1]}</strong><p>${lead} ${esc(q.checks[0].state === "good" ? "Tempo, loudness, onsets and beatgrid are all fine." : q.checks[0].text)}</p></div></div>`;
@@ -476,7 +482,7 @@ function seamTab() {
   ${bassNote(q)}
   <div class="sb-note"><b>Gain:</b> ${Math.abs(q.gain) < 0.5 ? "the files are equally loud, no adjustment needed." : `turn the second track ${q.gain > 0 ? "up" : "down"} ${num(Math.abs(q.gain))} dB.`} This does not affect the verdict: “Loudness after” above already leaves this difference out.</div>
   ${q.whole.length ? `<div class="sb-note"><b>Across the whole tracks.</b> These are whole-track values, so they say nothing about the transition itself.<ul>${q.whole.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-  <h3>Your verdict by ear</h3><div class="sb-row"><button type="button" data-act="heard" data-v2="yes" class="${h === "yes" ? "active" : ""}" aria-pressed="${h === "yes"}">Works</button><button type="button" data-act="heard" data-v2="no" class="${h === "no" ? "intent-remove" : ""}" aria-pressed="${h === "no"}">Does not work</button><span class="sb-hint">These answers will help tune the thresholds later.</span></div>`;
+  <h3>Your verdict by ear</h3><div class="sb-row"><button type="button" data-act="heard" data-v2="yes" class="${h === "yes" ? "active" : ""}" aria-pressed="${h === "yes"}">Works</button><button type="button" data-act="heard" data-v2="no" class="${h === "no" ? "intent-remove" : ""}" aria-pressed="${h === "no"}">Does not work</button><span class="sb-hint">Saved for these two tracks in this order. The program does not learn from the answers yet.</span></div>${S.unsaved ? `<div class="sb-alert error" role="alert"><strong>Not saved</strong>${esc(S.unsaved)}</div>` : ""}`;
   return out;
 }
 function planPreview() {
@@ -552,12 +558,12 @@ const act = {
   swap: (d) => { const r = S.recipe, i = S.slot; r.pins = r.pins.filter((p) => p.slot !== i && p.id !== +d.id); r.pins.push({ slot: i, id: +d.id }); build(); return true; },
   take: (d) => { const id = +d.id; if (S.taken.has(id)) Host.send("remove", { ids: [id] }); else give([id]); }, takeall: () => { give(S.set.items.filter((id) => id > 0 && !S.taken.has(id))); },
   retry: () => { load(); return true; },
-  heard: (d) => { const k = seamKey(S.seam); S.heard[k] === d.v2 ? delete S.heard[k] : (S.heard[k] = d.v2); },
-  shift: (d) => { const k = seamKey(S.seam); if (d.v2 === "auto") delete S.shift[k]; else S.shift[k] = seamOf(S.seam).option + +d.v2; },
+  heard: (d) => { mark(S.set.items[S.seam], S.set.items[S.seam + 1], d.v2); },
+  shift: (d) => { const k = seamKey(S.seam); if (d.v2 === "auto") delete S.shift[k]; else S.shift[k] = seamOf(S.seam).option + +d.v2; saveSet(); },
 
   step: (d) => {
     if (d.go === "recipe") $("#find").focus(); else if (d.go === "line") ($("#line-field button.active") || $("#line-field button")).focus(); else if (d.go === "build") { if (!S.set || S.stale) build(); else { $("#set .sb-body").scrollTop = 0; $("#set").scrollIntoView({ block: "nearest" }); } }
-    else if (!S.set) return true; else if (d.go === "seams") { const k = S.set.items.slice(1).findIndex((_, i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]); act.seam({ i: Math.max(0, k) }); return false; } else $("#done")?.scrollIntoView({ block: "end" });
+    else if (!S.set) return true; else if (d.go === "seams") { const k = S.set.items.slice(1).findIndex((_, i) => seamOf(i).verdict !== "good" && !S.heard[markKey(i)]); act.seam({ i: Math.max(0, k) }); return false; } else $("#done")?.scrollIntoView({ block: "end" });
     return true;
   },
 };
@@ -609,23 +615,65 @@ async function give(ids) {
   try { Host.send("add", { tracks: await (await api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: Object.fromEntries(ids.map((id) => [id, T(id).uuid])) })).json(), order: ids }); }
   catch (e) { S.view = "error"; S.error = e.message; render(); }
 }
-/* Собранный сет переживает перезагрузку страницы: он хранится до закрытия вкладки браузера. */
+/* Вкладка помнит своё состояние до закрытия, а последний собранный сет и отметки на слух лежат в файле рядом с базой. */
 const KEEP = "djts-set";
+let restored = "", restoring = null, writing = Promise.resolve();
+let old = {}; // отметки, которые прежняя версия держала только во вкладке: ждут записи в файл
+function snapshot() {
+  const { recipe, set, stale, shift, tab, slot, seam, demo } = S, uuids = [...(set?.items || []), ...recipe.refs.map((x) => x.id)].map((id) => [id, T(id)?.uuid]);
+  return { catalog: Library.catalog, uuids, state: { recipe, set, stale, heard: old, shift, tab, slot, seam, demo } };
+}
 function keep() {
-  if (S.view === "calc" || !Library.catalog || S.set?.items.includes(-1)) return;
-  const { recipe, set, stale, heard, shift, tab, slot, seam, demo } = S, uuids = [...(set?.items || []), ...recipe.refs.map((x) => x.id)].map((id) => [id, T(id)?.uuid]);
-  try { sessionStorage.setItem(KEEP, JSON.stringify({ catalog: Library.catalog, uuids, state: { recipe, set, stale, heard, shift, tab, slot, seam, demo } })); } catch { /* без хранилища просто не запомним */ }
+  // Пока прошлое состояние не прочитано, его нельзя затереть пустым.
+  if (S.view === "calc" || !Library.catalog || restored !== Library.catalog || S.set?.items.includes(-1)) return;
+  try { sessionStorage.setItem(KEEP, JSON.stringify(snapshot())); } catch { /* без хранилища просто не запомним */ }
+}
+/* Записи идут по одной, иначе быстрые нажатия легли бы в файл не в том порядке. */
+function write(job) {
+  writing = writing.then(job).then(() => { S.unsaved = ""; }, (e) => { S.unsaved = e.message; });
+  return writing.then(render);
+}
+function saveSet() {
+  if (S.set.items.includes(-1)) return;
+  const body = JSON.parse(JSON.stringify({ catalog_uuid: Library.catalog, set: snapshot() })); // к моменту записи S уже может измениться
+  write(() => api("/api/set/last", body));
+}
+async function sendMark(a, b, answer) {
+  const q = Engine.seam(db, a, b, (S.set || S).recipe.bars, S.shift[`${a.id}>${b.id}`] ?? null);
+  await api("/api/set/mark", { catalog_uuid: Library.catalog, first_uuid: a.uuid, second_uuid: b.uuid, answer, measures: {
+    verdict: q.verdict, checks: Object.fromEntries(q.checks.map((c) => [c.key, c.state])), bars: q.bars, option: q.option, leave: q.from, enter: q.into, seconds: q.seconds,
+    tempo_percent: q.tempo?.percent, step: q.step, hole: q.hole, onsets: q.union, grid_first: q.gridA, grid_second: q.gridB } });
+  const k = `${a.uuid}>${b.uuid}`; if (answer) S.heard[k] = answer; else delete S.heard[k];
+}
+/* Кнопка меняется после записи: что на экране, то и в файле. Повторное нажатие снимает отметку. */
+function mark(first, second, answer) {
+  const a = T(first), b = T(second), catalog = Library.catalog;
+  write(() => catalog === Library.catalog && sendMark(a, b, S.heard[`${a.uuid}>${b.uuid}`] === answer ? null : answer));
 }
 async function restore() {
-  let was; try { was = JSON.parse(sessionStorage.getItem(KEEP)); } catch { return; }
-  if (!was || was.catalog !== Library.catalog || was.uuids.some(([id, uuid]) => T(id)?.uuid !== uuid)) return;
-  if (was.state.set) await Library.curves(was.state.set.items);
-  for (const x of [was.state.recipe, was.state.set?.recipe]) if (x) x.version ??= 1; // сет, сохранённый до появления версий
-  Object.assign(S, was.state, { view: was.state.set ? "ready" : "empty" });
+  const catalog = Library.catalog, fits = (x) => x?.catalog === catalog && x.uuids.every(([id, uuid]) => T(id)?.uuid === uuid);
+  let was = null, disk = null; try { was = JSON.parse(sessionStorage.getItem(KEEP)); } catch { /* нечего вспоминать */ }
+  old = was?.catalog === catalog && was.state.heard || {};
+  try { disk = await (await api(`/api/set/saved?catalog_uuid=${encodeURIComponent(catalog)}`)).json(); } catch (e) { S.unsaved = e.message; }
+  const own = fits(was), state = own ? was.state : fits(disk?.set) ? disk.set.state : null;
+  if (state?.set) await Library.curves(state.set.items);
+  if (catalog !== Library.catalog) return;
+  if (state) {
+    for (const x of [state.recipe, state.set?.recipe]) if (x) x.version ??= 1; // сет, сохранённый до появления версий
+    Object.assign(S, state, { view: state.set ? "ready" : "empty" });
+  }
+  S.heard = disk?.marks || {}; restored = catalog;
+  if (!disk) return;
+  if (own && state.set && !disk.set) saveSet();
+  for (const [pair, answer] of Object.entries(old)) {
+    const [a, b] = pair.split(">").map((id) => T(+id));
+    if (a && b && !S.heard[`${a.uuid}>${b.uuid}`]) write(async () => { await Library.curves([a.id, b.id]); await sendMark(a, b, answer); delete old[pair]; });
+    else delete old[pair];
+  }
 }
 async function load() {
   S.loading = !db.tracks.length; S.offline = ""; render();
-  try { const first = !Library.catalog; await sync(); if (first) await restore(); } catch (e) { S.offline = e.message; }
+  try { await sync(); } catch (e) { S.offline = e.message; }
   S.loading = false; render();
 }
 let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { if (S.set || S.view !== "calc") { hero(); detail(); } }, 120); });

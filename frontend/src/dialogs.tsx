@@ -22,8 +22,9 @@ function useDialogFocus() {
 
 /** The guide pages, in a frame. A key pressed inside the frame never reaches
  * this document, so the page itself reports Escape. */
-export function GuideDialog({ page, onOpenSet, onClose, onPlaying }: {
+export function GuideDialog({ page, onPage, onOpenSet, onClose, onPlaying }: {
   page: string;
+  onPage: (page: string) => void;
   onOpenSet: () => void;
   onClose: () => void;
   onPlaying: () => void;
@@ -66,7 +67,8 @@ export function GuideDialog({ page, onOpenSet, onClose, onPlaying }: {
             <X size={16} />
           </button>
         </header>
-        <iframe ref={frameRef} src={`/set/${page}`} aria-label="Guide pages" />
+        <iframe ref={frameRef} src={`/set/${page}`} aria-label="Guide pages"
+          onLoad={(event) => onPage(event.currentTarget.contentWindow!.location.pathname.split("/").pop()!)} />
         <span tabIndex={0} aria-hidden="true" onFocus={() => closeRef.current?.focus()} />
       </section>
     </div>

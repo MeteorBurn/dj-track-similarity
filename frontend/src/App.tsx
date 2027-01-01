@@ -219,6 +219,7 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
   const [setOpen, setSetOpen] = useState(false);
   const [guidePage, setGuidePage] = useState<string | null>(null);
+  const lastGuidePage = useRef("overview.html");
   const [saveTargets, setSaveTargets] = useState<SaveTarget[]>(["m3u"]);
   const { confirmation, requestConfirmation, confirmPendingAction, cancelConfirmation } = useConfirmation();
   // One optimization prompt per finished validation, however many polls observe it.
@@ -1468,7 +1469,7 @@ export function App() {
         <nav className="workbench-nav" aria-label="Workspace">
           <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}>LIBRARY</button>
           <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}>SET</button>
-          <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage("overview.html")}>GUIDE</button>
+          <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}>GUIDE</button>
         </nav>
         <div className="topbar-actions">
           <button
@@ -1839,6 +1840,7 @@ export function App() {
         playlist={playlist}
         guidePage={guidePage}
         onGuide={setGuidePage}
+        onGuidePage={(page) => { lastGuidePage.current = page; }}
         onOpen={() => setSetOpen(true)}
         onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}
         onRemove={removeFromPlaylist}

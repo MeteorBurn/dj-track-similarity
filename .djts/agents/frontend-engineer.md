@@ -58,9 +58,8 @@ unrelated worktree changes.
 
 Four constraints govern this layer and are not yours to relax:
 
-- **The interface is English.** Only the SET guide pages in
-  `frontend/public/set/` are Russian. Write new labels in the language of the
-  surface they join.
+- **The interface is English**, and so are the guide pages in
+  `frontend/public/set/`. Write new labels in English.
 - **The design document binds.** No raw colors inside components, and every
   button that does not submit says so explicitly. These are not style opinions;
   they are the reason the UI stays coherent while it changes fast.

@@ -57,8 +57,7 @@ relaxing them.
   result-row patterns, internal scrolling and the motion policy in `DESIGN.md`.
 - Every button that does not submit must declare `type="button"`. Preserve
   native keyboard access, clear labels and disabled states.
-- The interface is English; only the SET guide pages are Russian. Write new
-  labels in English.
+- The interface and its guide pages are English. Write new labels in English.
 - REFERENCE and PROMPT results remain rank-only, descending under `Limit`. A layout
   or component refactor must not filter, reorder or merge model evidence.
 - Model semantics and processing belong to their existing owners.

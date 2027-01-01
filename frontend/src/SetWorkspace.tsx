@@ -13,12 +13,13 @@ type SetMessage =
  * from the server itself; the current set and the preview player stay here,
  * so the two sides only exchange these messages. The guide opens over any view and is rendered
  * here because sound started in it pauses the builder page. */
-export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuide, onOpen, onAdd, onRemove, onPlaying }: {
+export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuide, onGuidePage, onOpen, onAdd, onRemove, onPlaying }: {
   open: boolean;
   catalogUuid: string | null;
   playlist: Track[];
   guidePage: string | null;
   onGuide: (page: string | null) => void;
+  onGuidePage: (page: string) => void;
   onOpen: () => void;
   onAdd: (tracks: Track[]) => void;
   onRemove: (trackId: number) => void;
@@ -64,6 +65,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuide, 
       {guidePage && (
         <GuideDialog
           page={guidePage}
+          onPage={onGuidePage}
           onOpenSet={onOpen}
           onClose={() => {
             onGuide(null);

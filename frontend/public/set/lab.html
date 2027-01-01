@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RHYTHM LAB</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#path">From labels to scores</a>
+<a href="#open">Open and close</a>
+<a href="#profile">Create a profile</a>
+<a href="#label">Label tracks</a>
+<a href="#models">Choose the models</a>
+<a href="#train">Train</a>
+<a href="#benchmark">Compare recipes with a benchmark</a>
+<a href="#variants">Choose a saved variant</a>
+<a href="#calibrate">Calibrate</a>
+<a href="#review">Review candidates</a>
+<a href="#promote">Promote to DJTS</a>
+<a href="#delete">What deleting removes</a>
+<a href="#help">If something looks wrong</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon></span>RHYTHM LAB</h1>
+<p class="lead">Teach DJTS to recognize a quality you can hear, such as vocals. You label examples, Rhythm Lab trains a classifier, a small model that learns from them, and DJTS then scores every track that has the needed analyses.</p></header>
+<h2 id="path">From labels to scores</h2>
+<div class="demo"><ol class="sequence">
+<li><b>Analyze</b> the library in DJTS. SONARA is required; add the ML models you want the classifier to learn from. <a href="analysis.html">Analysis</a></li>
+<li><b>Create a profile:</b> one question, such as “Is there a voice?”.</li>
+<li><b>Label</b> tracks by ear, by default at least 100 for each answer.</li>
+<li><b>Train</b>, compare sets of models with a <a href="#benchmark">benchmark</a> and <b>calibrate</b> the best <a href="#variants">variant</a>.</li>
+<li><b>Review candidates</b>, correct your labels, then train and calibrate again. Each round can improve the result.</li>
+<li><b>Promote</b> the model, then score the library in <a href="classifier.html">CLASSIFIER</a>.</li></ol></div>
+<p>Rhythm Lab works from saved analysis and never changes your audio files. In the library it changes only likes, when you press a heart.</p>
+
+<h2 id="open">Open and close</h2>
+<p>Press <b>RHYTHM LAB</b> in the top bar of DJTS. It opens in a new browser tab with the library you have open. If you open another library in DJTS later, press the button again to switch Rhythm Lab too. You can also use <b>Change library</b> inside it.</p>
+<p>The power icon stops Rhythm Lab at once, without asking; a training in progress is lost. Stopping DJTS stops it too, if DJTS started it. Labels are saved as you click.</p>
+
+<h2 id="profile">Create a profile</h2>
+<p>Press <b>New profile</b>. Each profile has its own labels and models.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Field</th><th>What to enter</th></tr></thead><tbody>
+<tr><td>Name, Key</td><td>The name you will see, and a permanent identifier such as <code>vocal_presence</code>. Keys use small Latin letters, digits and <code>_</code>, and start with a letter</td></tr>
+<tr><td>Type</td><td><b>Binary</b> answers yes or no. <b>Multiclass</b> sorts tracks into two or more groups</td></tr>
+<tr><td>Positive, Negative</td><td>For Binary: tracks that have the quality, and tracks that do not. The score in DJTS is for Positive</td></tr>
+<tr><td>Review</td><td>An optional third label for doubtful tracks. It is not used in training</td></tr>
+<tr><td>Minimum labels per class for training</td><td>How many tracks each class needs before you can train. The default is 100</td></tr>
+<tr><td>New labels per class before retraining</td><td>A note to yourself about when to train again. Rhythm Lab does not act on it</td></tr>
+</tbody></table></div>
+<div class="doc-notice"><span class="sb-chip warn">Choose Binary for DJTS</span><span>A Multiclass profile can be trained and reviewed here, but cannot be calibrated, so <b>Promote</b> stays gray. Type and classes cannot be changed later. If you want several qualities in DJTS, make a Binary profile for each and label them separately: “dark” against “not dark”, and so on.</span></div>
+<p><b>Profile settings</b> changes the name, thresholds and label keys. After you rename a label key, train again: saved models still use the old key. Leave <b>Artifact prefix</b>, the start of the model file names, as it is once you have trained, or your saved models disappear from the list.</p>
+
+<h2 id="label">Label tracks</h2>
+<p>Open <b>Library</b>, play a track and press the label you hear. Labels are stored in Rhythm Lab, not in the library. Copies of the same recording share one label, and it is there in any other library that contains that recording.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Key</th><th>What it does</th></tr></thead><tbody>
+<tr><td>↑ ↓</td><td>Move between tracks. Click a row first, or the keys do nothing</td></tr>
+<tr><td>Space</td><td>Play or pause</td></tr>
+<tr><td>1 to 9</td><td>Set the label with that number</td></tr>
+<tr><td>0</td><td>Clear the label</td></tr>
+</tbody></table></div>
+<ul><li>Filter by <b>Unlabeled</b> and choose <b>Random order</b>, so the examples are not all from one artist or folder.</li>
+<li>Label both classes in similar numbers, and include difficult cases, not only obvious ones.</li>
+<li>If you cannot decide, use Review or leave the track unlabeled. Wrong labels teach the wrong thing.</li>
+<li>To label a list you picked in DJTS, save it in <a href="export.html">EXPORT</a> as a <b>Collection</b>, then open the <b>Collection</b> tab here.</li>
+<li><b>Liked</b> shows the same likes as DJTS. A like is not a label.</li></ul>
+<p><b>Trained</b> beside a track means your last training could use its label; <b>Not trained</b> means it has no training label, or got one later. The ✓ after a title means it has every analysis the current recipe needs.</p>
+
+<h2 id="models">Choose the models</h2>
+<p>Open <b>Training</b>. <b>Training recipe</b> lists the models whose analysis is stored in this library. The checked ones form the recipe: the classifier learns from their data together. At first all of them are checked. At least one must stay checked.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Model</th><th>What the classifier gets from it</th></tr></thead><tbody>
+<tr><td>SONARA</td><td>Measured values: tempo, loudness, rhythm, timbre, harmony</td></tr>
+<tr><td>MAEST</td><td>A sound profile from a model trained on music styles</td></tr>
+<tr><td>MERT-v2</td><td>A sound profile: key, timbre, rhythm, groove</td></tr>
+<tr><td>SHEETSAGE-v2</td><td>A sound profile tied to beats, sections, harmony and melody</td></tr>
+<tr><td>MuQ</td><td>A sound profile: transients, instruments, vocals</td></tr>
+<tr><td>MuLan, CLAP</td><td>Sound profiles from models that link sound with words</td></tr>
+</tbody></table></div>
+<p>These are only hints about where to start. Which models suit your labels is what the <a href="#benchmark">benchmark</a> measures.</p>
+<p><b>Layers.</b> MAEST, MERT-v2, SHEETSAGE-v2 and MuQ have a layer menu. A layer is an inner step of the model: each one describes the same track differently. The last layer is the default. Some layers carry a hint, such as “instruments” or “key”, taken from published tests; it is no promise for your labels. A recipe uses one layer of each model.</p>
+<div class="doc-notice"><span class="sb-chip">The recipe also filters lists</span><span><b>Library</b>, <b>Candidates</b>, <b>Collection</b> and <b>Liked</b> show only tracks that have every analysis in the recipe. Fewer models usually means more tracks.</span></div>
+
+<h2 id="train">Train</h2>
+<p>The numbered steps show what is ready and, under <b>Details</b>, what is missing. Training uses only the labeled tracks that are in the open library; the total across libraries is shown separately.</p>
+<p><b>Train</b> teaches one classifier with the current recipe, saves it as a variant and refreshes <b>Candidates</b>. Use it for a first result, and later each time you have added or corrected labels.</p>
+<p>Training and benchmarks cannot be paused. Wait for one to finish before starting another or changing the library.</p>
+
+<h2 id="benchmark">Compare recipes with a benchmark</h2>
+<p>A benchmark trains many recipes on the same labeled tracks and ranks them. It needs the same minimum of labels as <b>Train</b>, and uses only tracks that have every analysis stored in the library. Choose a <b>Strategy</b> in step 3; the number of runs is shown beside <b>Description</b>.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Strategy</th><th>What it compares</th><th style="width:28%">Runs with all 7 models</th></tr></thead><tbody>
+<tr><td>One model at a time</td><td>Each model alone</td><td>7</td></tr>
+<tr><td>One at a time + all</td><td>Each model alone, then all together. The default and the best start</td><td>8</td></tr>
+<tr><td>Greedy selection</td><td>Starts from the best single model and adds one more while the result improves. A good second step</td><td>Up to 28</td></tr>
+<tr><td>Full grid</td><td>Every combination. Slow</td><td>127</td></tr>
+<tr><td>Model layers</td><td>Every stored layer alone, to find the best layer of each model</td><td>74</td></tr>
+<tr><td>Model layers + others</td><td>Every layer alone, and again together with all other models</td><td>148</td></tr>
+<tr><td>Custom list</td><td>Only your recipes. Set one up in <b>Training recipe</b>, press <b>Add current recipe</b>, repeat</td><td>As many as you add</td></tr>
+</tbody></table></div>
+<p>Only the two layer strategies and your own list try layers other than the default.</p>
+<h3>Read the results</h3>
+<p>Open <b>Benchmark results</b> under step 3. The best recipe is first. <code>muq@4</code> means layer 4 of MuQ; a name without a number means the default layer.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">On screen</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Macro-F1 (%)</td><td>How well the recipe sorted labeled tracks it had not learned from, with equal weight for each class. 100 is perfect. The number after ± shows how much it varied between checks</td></tr>
+<tr><td>vs all models</td><td>The difference from the recipe with every model. It is empty if that recipe was not in the run</td></tr>
+<tr><td>Within noise of the best</td><td>The recipes above this line are too close to call. Prefer the one with fewer models: every track you want to score needs all of them</td></tr>
+<tr><td>Use this recipe</td><td>Checks these models and layers in <b>Training recipe</b>. It does not train, and does not select the variant</td></tr>
+</tbody></table></div>
+<p>The table is gone after you reload the page, but every trained recipe stays in <b>Saved variants</b>. A benchmark does not refresh <b>Candidates</b>.</p>
+
+<h2 id="variants">Choose a saved variant</h2>
+<p>A recipe is a list of models; a variant is a classifier already trained with that recipe. <b>Saved variants</b> has one row for each recipe, from <b>Train</b> and from benchmarks, with the highest F1 first. Click a recipe name to select it.</p>
+<div class="tw"><table><thead><tr><th style="width:30%">Button</th><th>What it works on</th></tr></thead><tbody>
+<tr><td>Train</td><td>The checked <b>Training recipe</b></td></tr>
+<tr><td>Calibrate, Refresh candidates, Promote</td><td>The <b>Selected variant</b></td></tr>
+</tbody></table></div>
+<div class="doc-notice"><span class="sb-chip">Check both</span><span>Changing one does not change the other. After a benchmark, press <b>Use this recipe</b> on your choice, then click the same recipe in <b>Saved variants</b>. There is no need to train it again.</span></div>
+<p><b>Selected variant</b> shows its F1 and <b>Recall</b>: the share of Positive tracks it found. High F1 with low recall means it misses many of them. It also says which library it was trained on and whether this library has the analyses it needs.</p>
+<p>Compare F1 only within one profile, and best within one benchmark: with other labels the number means something else. When two variants are close, refresh candidates with each and listen.</p>
+<p><b>Model contribution</b> balances models of different size; it does not show which one matters most. <b>Current promoted model</b> is the one DJTS uses now. Its F1 is measured another way, so do not compare it with the list. There, higher is better for F1, ROC-AUC and Avg precision, lower for Brier and ECE10.</p>
+
+<h2 id="calibrate">Calibrate</h2>
+<p>Calibration makes a score behave more like a probability: of the tracks scored near 0.80, about 80% should have the quality. DJTS accepts only calibrated models from this page.</p>
+<p>Select a variant and press <b>Calibrate</b>. It trains that recipe again on all current labels. You need a Binary profile with at least 100 labeled tracks in both classes together, 20 or more in each, all with the needed analyses. The default training minimum, 100 in each class, is more than enough. If you lower it under 50, you may be able to train but not calibrate.</p>
+<div class="doc-notice"><span class="sb-chip warn">Training again removes it</span><span>Each recipe keeps its newest version in the list. After <b>Train</b> or a benchmark of the same recipe, calibrate it again before promoting. A model already promoted keeps working in DJTS.</span></div>
+
+<h2 id="review">Review candidates</h2>
+<p>Candidates are the model’s guesses for your library. <b>Train</b> refreshes them for you; after <b>Calibrate</b>, press <b>Refresh candidates</b> yourself. Each refresh replaces the previous list. Then open <b>Candidates</b> and set the label filter to <b>Unlabeled</b>, because labeled tracks are listed too.</p>
+<div class="tw"><table><thead><tr><th style="width:30%">Order</th><th>What it is good for</th></tr></thead><tbody>
+<tr><td>Highest P(Positive)</td><td>Checking the tracks the model is surest have the quality. The menu shows your own label name</td></tr>
+<tr><td>Highest P(Negative)</td><td>The same for tracks without it</td></tr>
+<tr><td>Uncertain first</td><td>Tracks the model cannot decide on. Labeling these usually teaches it most</td></tr>
+</tbody></table></div>
+<p>You can also show one <b>Predicted</b> label only, or set <b>Min score</b>: the lowest score for Positive to list. In a Multiclass profile the score is the model’s confidence, and the orders are <b>Highest confidence</b> and <b>Lowest confidence</b>.</p>
+<p><b>Predicted</b> is the model’s guess and <b>Your label</b> is yours; a guess never becomes a label by itself. Label what you hear, then train, calibrate and refresh again. Stop when new rounds no longer improve what you hear at the top of the list.</p>
+
+<h2 id="promote">Promote to DJTS</h2>
+<div class="demo"><ol class="sequence">
+<li>Select the calibrated variant and press <b>Promote</b>.</li>
+<li>In DJTS, open <a href="classifier.html">CLASSIFIER</a>. If the tab was already open, open another tab and come back.</li>
+<li>Press the play button on its card to score the library.</li></ol></div>
+<p>Promoting again replaces the profile’s earlier model. The scores already in DJTS still come from the old model until you press play again, in each library. Later training here changes nothing in DJTS until you promote.</p>
+
+<h2 id="delete">What deleting removes</h2>
+<div class="tw"><table><thead><tr><th style="width:24%">What you delete</th><th>What goes</th><th style="width:36%">What stays</th></tr></thead><tbody>
+<tr><td>Saved variant</td><td>All saved versions of that recipe and their results</td><td>Labels, candidates and the promoted model</td></tr>
+<tr><td>Collection</td><td>The list</td><td>Tracks and labels</td></tr>
+<tr><td>Profile</td><td>Its labels, candidates and trained models. You must type its name to confirm</td><td>The promoted model and its scores in DJTS</td></tr>
+</tbody></table></div>
+<div class="doc-notice"><span class="sb-chip warn">No undo</span><span>Deleting a profile removes its labels for all libraries. Before you do it, <a href="safety.html#backup">copy the Rhythm Lab folder</a>: that copy is the only way to get them back.</span></div>
+
+<h2 id="help">If something looks wrong</h2>
+<div class="doc-folds doc-help">
+<details><summary>Some tracks are not in the list</summary><p>Reset the filters first. Lists of tracks show only those that have every analysis in the current recipe, and the first recipe uses every model stored in the library. Run the missing <a href="analysis.html">analyses</a> in DJTS, or uncheck that model in <b>Training</b>.</p></details>
+<details><summary>Train is gray</summary><p>Open <b>Details</b> in steps 1 and 2. Either a class has too few labels in this library, or an analysis is missing. Label more tracks, open the library where you labeled them, or lower the minimum in <b>Profile settings</b>.</p></details>
+<details><summary>Calibrate is gray</summary><p>The profile is Multiclass, there are too few labels, no variant is selected, or the selected one is already calibrated. Point at the button to see the reason.</p></details>
+<details><summary>Promote is gray</summary><p>Calibrate the selected variant. If you have calibrated it before, you have probably trained that recipe again since. If the message says the variant does not match, train it again, then calibrate.</p></details>
+<details><summary>Candidates is empty</summary><p>Reset the filters, then press <b>Refresh candidates</b> in <b>Training</b>. If you changed the recipe, tracks without its analyses are hidden.</p></details>
+<details><summary>DJTS says the library was not switched</summary><p>Training or another operation is running in Rhythm Lab. Wait for it to finish and press <b>RHYTHM LAB</b> again.</p></details>
+<details><summary>A model is missing from the recipe</summary><p>No track in this library has that analysis. Run it in DJTS, then press the folder icon and load the library again.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script>docHeader();</script></body></html>

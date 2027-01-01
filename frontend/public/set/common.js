@@ -12,7 +12,7 @@ document.documentElement.dataset.theme = store.get("dj-track-similarity-theme") 
 const GUIDE = [
   ["Start", [["overview.html", "Overview", "book-open"]]],
   ["Library", [["import.html", "Database and import", "database"], ["analysis.html", "Analysis", "audio-lines"], ["library.html", "Library and player", "headphones"], ["track.html", "Track details", "info"]]],
-  ["Search", [["reference.html", "REFERENCE", "search"], ["map.html", "Results map", "chart-scatter"], ["prompt.html", "PROMPT", "message-square-text"], ["classifier.html", "CLASSIFIER", "tags"]]],
+  ["Search", [["reference.html", "REFERENCE", "search"], ["map.html", "Results map", "chart-scatter"], ["prompt.html", "PROMPT", "message-square-text"], ["classifier.html", "CLASSIFIER", "tags"], ["lab.html", "RHYTHM LAB", "flask-conical"]]],
   ["Set", [["build.html", "Build a set", "list-music"], ["fields.html", "SONARA fields", "activity"], ["genres.html", "Genres", "tags"], ["export.html", "EXPORT", "download"]]],
   ["Maintenance", [["tools.html", "Tools", "wrench"], ["dedup.html", "Audio Dedup", "copy"], ["safety.html", "Safety and fixes", "shield-check"]]],
   ["How SET BUILDER works", [["design.html", "Design system", "sliders-horizontal"], ["models.html", "Model integration", "link"], ["plan.html", "Rollout plan", "list-checks"]]],

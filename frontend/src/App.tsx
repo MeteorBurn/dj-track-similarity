@@ -3,7 +3,7 @@ import { useEmbeddingLayers } from "./useEmbeddingLayers";
 import { useTextSearch } from "./useTextSearch";
 import { useJobState } from "./useJobState";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AudioLines, Moon, Power, RefreshCcw, ScrollText, Square, Sun } from "lucide-react";
+import { AudioLines, BookOpen, ChartSpline, ListMusic, Moon, Power, RefreshCcw, ScrollText, Square, Sun } from "lucide-react";
 import { PlayerDock } from "./PlayerDock";
 import { PlaylistExportPanel, saveTargetLabels, type SaveTarget } from "./PlaylistExportPanel";
 import {
@@ -1462,14 +1462,14 @@ export function App() {
       <header className="topbar">
         <div>
           <h1>
-            <AudioLines className="brand-wave" size={34} aria-hidden="true" />
+            <AudioLines className="brand-wave" size={36} aria-hidden="true" />
             DJ Track Similarity
           </h1>
         </div>
         <nav className="workbench-nav" aria-label="Workspace">
-          <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}>LIBRARY</button>
-          <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}>SET</button>
-          <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}>GUIDE</button>
+          <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}><ListMusic size={17} aria-hidden="true" />LIBRARY</button>
+          <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}><ChartSpline size={17} aria-hidden="true" />SET</button>
+          <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}><BookOpen size={17} aria-hidden="true" />GUIDE</button>
         </nav>
         <div className="topbar-actions">
           <button

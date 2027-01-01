@@ -85,6 +85,15 @@ def test_export_tracks_writes_m3u_and_csv_without_saved_playlist_storage(
     assert (first_path.read_bytes(), second_path.read_bytes()) == source_bytes
 
 
+def test_export_keeps_cyrillic_names_so_sets_do_not_overwrite_each_other(
+    tmp_path: Path,
+) -> None:
+    paths = [export_tracks(name, [], tmp_path, "m3u") for name in ("Мой сет", "Летний")]
+
+    assert [path.name for path in paths] == ["Мой_сет.m3u", "Летний.m3u"]
+    assert all(path.exists() for path in paths)
+
+
 def test_export_endpoint_writes_current_track_list_without_saving_playlist(
     tmp_path: Path,
 ) -> None:

@@ -72,5 +72,5 @@ def _write_csv(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
 
 
 def _safe_filename(value: str) -> str:
-    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", value.strip())
+    safe = re.sub(r"[^\w.-]+", "_", value.strip())
     return safe.strip("_") or "playlist"

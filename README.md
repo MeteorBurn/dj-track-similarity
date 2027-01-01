@@ -221,7 +221,7 @@ The builder reads stored SONARA measurements only, so tracks without SONARA anal
 
 ### 4. 🌊 Curate the current set
 
-Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: reloading the page, opening a database, or clearing it empties the set, and a track removed from the catalog leaves it. Files with the same name are replaced, and a name without Latin letters or digits is saved as `playlist`. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
+Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: reloading the page, opening a database, or clearing it empties the set, and a track removed from the catalog leaves it. Files with the same name are replaced. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
 
 ### 5. 💬 Search by text
 

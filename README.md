@@ -71,8 +71,8 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 
 ### 🚀 Install the project
 
-1. Put the SONARA wheel named in [pyproject.toml](pyproject.toml) into `libs/wheels/`. It is not in the repository, and the installer accepts only the exact build recorded in [uv.lock](uv.lock).
-2. Open the [dev branch on GitHub](https://github.com/MeteorBurn/dj-track-similarity/tree/dev), choose **Code → Download ZIP**, and extract the archive.
+1. Open the [dev branch on GitHub](https://github.com/MeteorBurn/dj-track-similarity/tree/dev), choose **Code → Download ZIP**, and extract the archive.
+2. Put the SONARA wheel named in [pyproject.toml](pyproject.toml) into `libs/wheels/`. It is not in the repository, and the installer accepts only the exact build recorded in [uv.lock](uv.lock).
 3. Close running application or server windows. Open the project folder in **PowerShell 7** and run **[install.ps1](install.ps1)**.
 4. Wait for installation to finish, then open **[run_server.cmd](run_server.cmd)** for the Web UI.
 

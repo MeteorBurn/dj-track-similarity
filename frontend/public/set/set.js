@@ -344,20 +344,19 @@ const AXES = [["cent", "Brightness", (t) => `${Math.round(t.cent)} Hz`], ["crest
 function radar(t, goal) {
   const P = (i, v) => { const a = (i / 5) * 2 * Math.PI - Math.PI / 2, r = 8 + (v / 100) * 62; return `${(105 + Math.cos(a) * r).toFixed(1)},${(88 + Math.sin(a) * r).toFixed(1)}`; }, poly = (f, c) => `<polygon class="${c}" points="${AXES.map(([k], i) => P(i, f(k))).join(" ")}"/>`, full = AXES.every(([k]) => goal[k] != null);
   const complete = AXES.every(([k]) => t.pct[k] != null);
-  return `<div class="sb-radar">${complete ? `<svg viewBox="-14 -7 238 177" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const [x, y] = P(i, 122).split(",").map(Number), side = i === 1 || i === 4; return `<text text-anchor="${side ? (i === 1 ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${x}" y="${i ? (side ? y : y + 2) : y - 4}">${n}</tspan><tspan class="value" x="${x}" dy="10.5">${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
+  return `<div class="sb-radar">${complete ? `<svg viewBox="-14 4 238 148" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const right = i < 3, [x, y] = P(i, i === 1 || i === 4 ? 122 : 100).split(",").map(Number), at = x + (i === 2 ? 10 : i === 3 ? -10 : 0), two = `x="${at}" dy="10.5"`; return `<text text-anchor="${i ? (right ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${at}" y="${i ? (i === 1 || i === 4 ? y : y - 6) : y - 5}">${n}</tspan><tspan class="value" ${i ? two : 'dx="4"'}>${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
 }
 /* Тональность с соседями и громкость. Пиковые LUFS повторяют средний (0,91–0,96), поэтому их здесь нет. */
 function facts(t, i) {
   const cell = (name, value, unit, hint) => `<div title="${hint}"><dt>${name}</dt><dd>${value == null ? "—" : `${value}${unit ? ` <small>${unit}</small>` : ""}`}</dd></div>`;
-  const near = (from, to, word) => (from?.key && to?.key ? `<li><span>${word}</span><b>${from.key} → ${to.key}</b><span>${keyMove(from.key, to.key)}</span></li>` : "");
+  const near = (from, to, word) => (from?.key && to?.key ? `<span title="${keyMove(from.key, to.key)}">${word} <b>${from.key} → ${to.key}</b>${S.set.keys ? ` ${keyMove(from.key, to.key)}` : ""}</span>` : "");
   // Вход уже описан в «Why this track», когда тональность участвует в подборе.
   const moves = (S.set.keys ? "" : near(T(S.set.items[i - 1]), t, "In")) + near(t, T(S.set.items[i + 1]), "Out");
-  return `<h3>Key and loudness</h3><dl class="sb-facts">
+  return `<h3>Key and loudness${moves ? ` <small class="sb-moves">${moves}</small>` : ""}</h3><dl class="sb-facts">
     ${cell("Key", t.key && `<b class="sb-key" data-key="${t.key}">${t.key}</b>`, "", "Camelot key. Neighboring codes mix without clashing notes")}
     ${cell("Loudness", num(t.lufs), "LUFS", `Average over the track. Library position: ${t.pct.lufs} of 100`)}
     ${cell("Range", t.lra == null ? null : num(t.lra), "LU", "Gap between quiet and loud parts. Low: the track runs evenly. High: a deep break or a long build-up")}
-    ${cell("True peak", t.tp == null ? null : signed(t.tp), "dBTP", "The highest peak. Above 0 it may distort on playback: leave headroom")}</dl>
-  ${moves ? `<ul class="sb-moves">${moves}</ul>` : ""}`;
+    ${cell("True peak", t.tp == null ? null : signed(t.tp), "dBTP", "The highest peak. Above 0 it may distort on playback: leave headroom")}</dl>`;
 }
 function trackTab() {
   const set = S.set, i = S.slot, id = set.items[i], t = T(id);

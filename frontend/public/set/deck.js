@@ -92,7 +92,7 @@ const Deck = {
     // Тёмная тема: пройденная часть от бирюзы к синему, как у плеера библиотеки. В светлой --signal нет.
     const played = signal && s.createLinearGradient(0, 0, Math.max(1, (now / long) * w), 0);
     if (played) { played.addColorStop(0, color("--brand-start")); played.addColorStop(1, signal); }
-    for (let x = 0; x < w; x += 2) { const i = Math.min(n - 1, Math.floor((x / w) * n)); if (i < 0) break; const a = Math.max(1, Math.max(v(i, 0), v(i, 1)) * h); const past = x / w <= now / long; s.globalAlpha = past ? 1 : 0.38; s.fillStyle = played ? (past ? played : color("--text-muted")) : bands[v(i, 0) >= v(i, 1) ? 0 : 1]; s.fillRect(x, h - a, 1.4, a); }
+    for (let x = 0; x < w; x += 2) { const i = Math.min(n - 1, Math.floor((x / w) * n)); if (i < 0) break; const a = Math.max(1, Math.max(v(i, 0), v(i, 1)) * h); const past = x / w <= now / long; s.globalAlpha = past ? 1 : played ? 0.38 : 0.65; s.fillStyle = played ? (past ? played : color("--text-muted")) : bands[v(i, 0) >= v(i, 1) ? 0 : 1]; s.fillRect(x, h - a, 1.4, a); }
     s.globalAlpha = 1; s.fillStyle = color(signal ? "--text-strong" : "--danger-text"); s.shadowColor = signal; s.shadowBlur = signal ? 6 : 0; s.fillRect((now / long) * w - 1, 0, 2, h); s.shadowBlur = 0;
     const bar = $(".deck-over input", this.root); bar.max = long; if (this.drag == null) bar.value = now;
     // Длина перехода неизвестна, пока он готовится. Добор до ширины длины: иначе на 10:00 волна сжимается.

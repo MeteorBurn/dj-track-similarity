@@ -1153,23 +1153,8 @@ h2 {
   color: var(--blue-text);
 }
 
-.library-tools-row .rhythm-lab-button svg {
-  color: var(--modifier-accent);
-}
-
 .library-tools-row .audio-dedup-button svg {
   color: var(--danger-text);
-}
-
-.library-tools-row .rhythm-lab-button.active,
-.library-tools-row .rhythm-lab-button.active:hover:not(:disabled),
-.library-tools-row .rhythm-lab-button.active:focus:not(:disabled) {
-  background: var(--accent-muted-bg);
-  border-color: var(--accent-border);
-}
-
-.library-tools-row .rhythm-lab-button.active svg {
-  color: var(--accent-active-text);
 }
 
 .folder-picker {
@@ -5639,7 +5624,9 @@ button.dedup-play-button[data-playing] {
 .workbench-nav { display: flex; align-self: stretch; align-items: stretch; gap: 30px; margin-right: auto; }
 .workbench-nav button { background: transparent; border: 0; border-radius: 0; color: var(--text); gap: 8px; min-height: 0; padding: 0; position: relative; font-size: 13px; font-weight: 550; letter-spacing: .07em; transition: color 140ms; }
 .workbench-nav svg { color: var(--text-muted); stroke-width: 1.75; transition: color 140ms; }
-.workbench-nav button:is(:hover, [aria-pressed='true']), .workbench-nav button:is(:hover, [aria-pressed='true']) svg { color: var(--accent); }
+.workbench-nav button:is(:hover, [aria-pressed='true']), .workbench-nav button:is(:hover, [aria-pressed='true'], .running) svg { color: var(--accent); }
+/* Every short request makes the app busy; a fading tab would flicker. */
+.workbench-nav button:disabled { cursor: progress; opacity: 1; }
 .workbench-nav button[aria-pressed='true']::after { background: var(--accent); border-radius: 1px; bottom: -1px; content: ""; height: 2px; inset-inline: 0; position: absolute; }
 .topbar-actions { gap: 7px; }
 .topbar .notice { font-size: 11px; }
@@ -5821,8 +5808,11 @@ button.dedup-play-button[data-playing] {
 @media (max-width: 600px) {
   .topbar-actions { flex-wrap: wrap; }
   .topbar { align-items: stretch; gap: 8px; }
+  .workbench-nav { gap: 14px; }
+  .workbench-nav button { font-size: 12px; letter-spacing: .03em; gap: 6px; }
   .library-range-status { font-size: 11px; }
 }
+@media (max-width: 440px) { .workbench-nav svg { display: none; } }
 
 /* On short screens the workspace scrolls between the header and the entire dock. */
 @media (max-width: 1050px) and (max-height: 575px) {

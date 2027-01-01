@@ -1,4 +1,4 @@
-import { CopyX, Database, FlaskConical, FolderOpen, Minus, Plus, RefreshCcw, Save, Settings2, ShieldCheck, Trash2, Zap } from "lucide-react";
+import { CopyX, Database, FolderOpen, Minus, Plus, RefreshCcw, Save, Settings2, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { AnalysisModel } from "./api";
 import { analysisModelDisplayLabel, mlAnalysisModelOrder, type AnalysisSelection, type StageSelection } from "./analysisSelection";
 
@@ -50,8 +50,6 @@ export function LibraryPanel({
   onClearDatabase,
   onValidateDatabase,
   onOpenAudioDedup,
-  rhythmLabRunning,
-  onLaunchRhythmLab,
   analysisCounts,
   selectedStages,
   onToggleStage,
@@ -78,8 +76,6 @@ export function LibraryPanel({
   onClearDatabase: () => void;
   onValidateDatabase: () => void;
   onOpenAudioDedup: () => void;
-  rhythmLabRunning: boolean;
-  onLaunchRhythmLab: () => void;
   analysisCounts: Record<AnalysisSelection, number>;
   selectedStages: StageSelection[];
   onToggleStage: (stage: StageSelection) => void;
@@ -190,7 +186,6 @@ export function LibraryPanel({
           <button className="icon-button refresh-tags-button" disabled={stagesDisabled || !hasTracks} title="Refresh tags" aria-label="Refresh tags" onClick={onRefreshTags} type="button"><RefreshCcw size={16} />Refresh Tags</button>
           <button className="icon-button genre-save-button" disabled={stagesDisabled || !maestGenreTrackCount} title="Save genres" aria-label="Save genres" onClick={onWriteMaestGenres} type="button"><Save size={16} />Save Genres</button>
           <button className="icon-button database-validation-button" disabled={stagesDisabled || !hasTracks} title="Validate the database" aria-label="Validate the database" onClick={onValidateDatabase} type="button"><ShieldCheck size={16} />Validate DB</button>
-          <button className={`icon-button rhythm-lab-button ${rhythmLabRunning ? "active" : ""}`} disabled={busy} title={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-label={rhythmLabRunning ? "Open Rhythm Lab" : "Start Rhythm Lab"} aria-pressed={rhythmLabRunning} onClick={onLaunchRhythmLab} type="button"><FlaskConical size={16} />Rhythm Lab</button>
           <button className={`icon-button audio-dedup-button ${audioDedupRunning ? "active" : ""}`} disabled={audioDedupDisabled} title="Find and review duplicates" aria-label="Find and review duplicates" onClick={onOpenAudioDedup} type="button"><CopyX size={16} />Audio Dedup</button>
         </div>
 

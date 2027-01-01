@@ -3,7 +3,7 @@ import { useEmbeddingLayers } from "./useEmbeddingLayers";
 import { useTextSearch } from "./useTextSearch";
 import { useJobState } from "./useJobState";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AudioLines, BookOpen, ChartSpline, ListMusic, Moon, Power, RefreshCcw, ScrollText, Square, Sun } from "lucide-react";
+import { AudioLines, BookOpen, ChartSpline, FlaskConical, ListMusic, Moon, Power, RefreshCcw, ScrollText, Square, Sun } from "lucide-react";
 import { PlayerDock } from "./PlayerDock";
 import { PlaylistExportPanel, saveTargetLabels, type SaveTarget } from "./PlaylistExportPanel";
 import {
@@ -1469,6 +1469,7 @@ export function App() {
         <nav className="workbench-nav" aria-label="Workspace">
           <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}><ListMusic size={17} aria-hidden="true" />LIBRARY</button>
           <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}><ChartSpline size={17} aria-hidden="true" />SET</button>
+          <button type="button" className={rhythmLabRunning ? "running" : undefined} disabled={busy} title={`${rhythmLabRunning ? "Open" : "Start"} Rhythm Lab in a new tab`} onClick={() => void handleLaunchRhythmLab()}><FlaskConical size={17} aria-hidden="true" />RHYTHM LAB</button>
           <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}><BookOpen size={17} aria-hidden="true" />GUIDE</button>
         </nav>
         <div className="topbar-actions">
@@ -1554,8 +1555,6 @@ export function App() {
           }}
           onValidateDatabase={() => void handleValidateDatabase()}
           onOpenAudioDedup={() => setAudioDedupOpen(true)}
-          rhythmLabRunning={rhythmLabRunning}
-          onLaunchRhythmLab={() => void handleLaunchRhythmLab()}
           analysisCounts={analysisModelCounts}
           selectedStages={selectedStages}
           onToggleStage={toggleStage}

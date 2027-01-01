@@ -177,7 +177,7 @@ Press **Enter** or **1** for Local only. Choose **2** only when other devices on
 
 <p align="center"><img src="img/rhythm-lab-hero.png" alt="Rhythm Lab — label, train, promote" width="100%"></p>
 
-Prefer the **Rhythm Lab** button in the main interface. It opens the lab for the selected library at [http://127.0.0.1:8777/](http://127.0.0.1:8777/) as a background process whose log appears in the main server's console. The lab's interface is in English.
+Prefer the **RHYTHM LAB** button in the top bar. It opens the lab for the selected library at [http://127.0.0.1:8777/](http://127.0.0.1:8777/) as a background process whose log appears in the main server's console. The lab's interface is in English.
 
 For an independent session, open **[run_rhythm-lab.cmd](run_rhythm-lab.cmd)** and select an existing library; this launcher never creates one. If the main application is already running, the launcher hands the request to it. Close an independent lab session before starting the main application, then reopen the lab with its button.
 
@@ -199,7 +199,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. **RHYTHM LAB** starts the lab in a new browser tab. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 
@@ -263,7 +263,7 @@ Analysis uses upstream projects and downloaded checkpoints: [SONARA](https://git
 
 ## 🧰 Maintenance tools
 
-The analysis panel's Tools row holds **Refresh Tags**, **Save Genres**, **Validate DB**, **Rhythm Lab**, and **Audio Dedup**.
+The analysis panel's Tools row holds **Refresh Tags**, **Save Genres**, **Validate DB**, and **Audio Dedup**.
 
 - **🔍 Audio Dedup** finds duplicates across the library from stored SONARA fingerprints alone. **Fingerprints**, the default mode, compares tracks of similar duration. **Fingerprints + LSH** is faster and can match copies of different length, but may miss some pairs. An optional spectrogram analysis, off by default, flags suspected transcodes. Review the report folder by folder, mark copies singly or in bulk, keep a different copy than suggested, and download the report as XLSX. Deletion asks for confirmation, stays inside the folder filter you reviewed, uses the recycle bin by default, rechecks each file, keeps at least one copy per group, and removes deleted copies from the library together with their likes, analysis, and Rhythm Lab labels. See [Audio Dedup](docs/dj-track-similarity/tools-and-scripts/audio-dedup.md).
 - **✅ Validate DB** checks SQLite integrity, track identities and files, SONARA Core, fingerprint, and embedding rows, ML embeddings, and each stored SheetSage2 analysis (its timeline, the features derived from it, and all 24 layers) without changing the library. It skips SONARA timelines, MAEST genres, and classifier scores, and checks only the default layer of MAEST (13), MERT-v2 (24), and MuQ (13).

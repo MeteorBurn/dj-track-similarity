@@ -4,11 +4,11 @@
 <a href="#refresh">Refresh Tags</a>
 <a href="#genres">Save Genres</a>
 <a href="#check">Validate DB and optimization</a>
-<a href="#windows">Rhythm Lab and Audio Dedup</a>
+<a href="#windows">Audio Dedup</a>
 <a href="#move">Move the library</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Tools</h1>
-<p class="lead">Five buttons in panel <b>1. Database and analysis</b> that work on the whole library.</p></header>
+<p class="lead">Four buttons in panel <b>1. Database and analysis</b> that work on the whole library.</p></header>
 <h2 id="refresh">Refresh Tags</h2>
 <p><b>Refresh Tags</b> starts at once and reads every track’s tags and file details again. It never changes your files. A track whose file is gone is marked missing: it leaves the list and searches, but its analysis and like are kept.</p>
 <p>Press it after you edit tags in another program. Analysis and likes stay. If the log warns that the length of a track changed, the file probably holds another recording: its analysis still describes the old one. <a href="track.html">Delete the track</a> from the database, then import and analyze it again.</p>
@@ -30,8 +30,8 @@
 <ul><li>Free two to three times the database size on its drive.</li><li>Allow several minutes. It cannot be stopped.</li></ul>
 <p>A temporary backup is deleted when the final check passes. If that check fails, the backup stays and the message says where.</p>
 
-<h2 id="windows">Rhythm Lab and Audio Dedup</h2>
-<p><b>Rhythm Lab</b> starts the separate tool where classifiers are trained and opens it in a new tab. <b>Audio Dedup</b> finds copies of the same recording: see <a href="dedup.html">its page</a>.</p>
+<h2 id="windows">Audio Dedup</h2>
+<p><b>Audio Dedup</b> finds copies of the same recording: see <a href="dedup.html">its page</a>.</p>
 
 <h2 id="move">Move the library</h2>
 <p>After moving your music to another folder or disk, do not press <b>Refresh Tags</b> and do not import the new folder first. Keep the same subfolders. Stop DJTS, open PowerShell in its folder and run this with your paths: <code>.\.venv\Scripts\dj-sim.exe relocate-library "D:\Music" "E:\Music" --db "database\database.sqlite"</code>. This only previews the move. Check that <code>tracks_matched</code> is the number you expect, and that <code>missing_files</code> and <code>conflicts</code> are both 0. Tracks already marked missing count too: put back any file it names. Then run the same line with <code>--apply</code> at the end. Analysis and likes stay.</p>

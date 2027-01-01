@@ -256,6 +256,9 @@
     const tonal = prev ? 1 - 0.7 * (Math.max(prev.pct.perc ?? 50, t.pct.perc ?? 50) / 100) : 1;
     return Math.max(0, jump - 1) * T.keyJump * tonal + off * T.keyPlan;
   }
+  const arcHeights = (r) => Array.from({ length: r.count }, (_, i) => sample(r.points, i, r.count));
+  /* Почти ровную арку темп не повторяет: идёт от начала к концу. */
+  const followsArc = (r) => { const h = arcHeights(r); return r.bpmMode === "line" && Math.max(...h) - Math.min(...h) >= 8; };
   function plan(db, r, places = new Map()) {
     const guides = r.refs.filter((x) => x.role === "guide").map((x) => db.byId.get(x.id)), color = COLORS[r.color];
     const at = guides.length ? [] : r.refs.map((x) => [[...places].find(([, id]) => id === x.id)?.[0], db.byId.get(x.id)]).filter(([i]) => i != null).sort((x, y) => x[0] - y[0]);
@@ -268,11 +271,11 @@
       const [h, a] = at[right - 1]; if (a.pct[k] == null || b.pct[k] == null) return null;
       return a.pct[k] + (b.pct[k] - a.pct[k]) * ((i - h) / (j - h));
     };
-    const heights = Array.from({ length: r.count }, (_, i) => sample(r.points, i, r.count)), low = Math.min(...heights), span = Math.max(...heights) - low, along = r.bpmMode === "line" && span >= 8;
+    const heights = arcHeights(r), low = Math.min(...heights), span = Math.max(...heights) - low, along = followsArc(r);
     return Array.from({ length: r.count }, (_, i) => {
       const f = r.count < 2 ? 0 : i / (r.count - 1), target = Object.fromEntries(KIN.map((k) => [k, kinAt(i, k)]));
       if (color.key) target[color.key] = clamp((kinAt(i, color.key) ?? 50 - color.by / 2) + color.by * f, 5, 95);
-      return { i, line: sample(r.points, i, r.count), bpm: r.bpmFrom + (r.bpmTo - r.bpmFrom) * (along ? (heights[i] - low) / span : f), kin: target };
+      return { i, line: heights[i], bpm: r.bpmFrom + (r.bpmTo - r.bpmFrom) * (along ? (heights[i] - low) / span : f), kin: target };
     });
   }
   /* Громкость и частота атак не связаны (ρ ≈ 0), поэтому не усредняются: трек должен попасть в линию по обеим. */
@@ -281,8 +284,9 @@
   const tempoOff = (t, s) => { let r = t.bpm / s.bpm; if (r > 1.41) r /= 2; else if (r < 0.71) r *= 2; return Math.abs(r - 1) * 100; };
   const usable = (t) => t.bpm != null && t.lufs != null && t.ons != null && t.dur != null && !(t.ready && !t.lc.length);
   const KINW = { free: 0.35, mid: 0.8, tight: 1.6 };
+  /* Без опор выбор Stay close не виден, поэтому вес средний. */
   function fit(t, s, r) {
-    const line = lineOff(t, s) / T.line, kin = (kinOff(t, s) / T.kin) * KINW[r.kinship], tempo = (tempoOff(t, s) / r.step) * 0.7;
+    const line = lineOff(t, s) / T.line, kin = (kinOff(t, s) / T.kin) * KINW[r.refs.length ? r.kinship : "mid"], tempo = (tempoOff(t, s) / r.step) * 0.7;
     return { line, kin, tempo, total: line + kin + tempo };
   }
   const SEAM_COST = { good: 0, ok: 0.5, unsure: 1.6, bad: 3 };
@@ -374,5 +378,5 @@
     return { slot: s, track: t, line: lineOff(t, s), kin: kinOff(t, s), kinRank: Math.round((all.filter((x) => kinOff(x, s) > kinOff(t, s)).length / all.length) * 100),
       tempo: tempoOff(t, s), want: set.keys?.[i] ?? null, jump: prev && set.keys ? keyDistance(prev.key, t.key) : null, prevKey: prev?.key ?? null, funnel: [["Available tracks", all.length], ["Tempo fits", tempo.length], ["On the curve", line.length], ["Similar character", kin.length], ["Mix with both neighbors", seams.length], ...(set.keys && prev ? [["Of those, close in key", seams.filter((x) => (keyDistance(prev.key, x.key) ?? 9) <= 1).length]] : [])], alternatives, pinned: set.fixed.includes(i) };
   }
-  root.Engine = { T, KIN, SHAPES, COLORS, load, fromLibrary, attach, shortlist, whyIds, loud, seam, build, buildNow, why, plan, gridTrust, exits, keyDistance, keyPlan, inside, median, usable, clamp };
+  root.Engine = { T, KIN, SHAPES, COLORS, load, fromLibrary, attach, shortlist, whyIds, loud, seam, build, buildNow, why, plan, followsArc, gridTrust, exits, keyDistance, keyPlan, inside, median, usable, clamp };
 })(typeof window === "undefined" ? globalThis : window);

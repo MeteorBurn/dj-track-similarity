@@ -31,15 +31,11 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 .sb-shapes button:not(.active) span { color: var(--text); }
 .sb-shapes svg { width: 100%; height: 26px; }
 .sb-shapes path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sb-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
-.sb-field .segmented { grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); grid-template-columns: none; gap: 5px; }
-.sb-field .segmented button { min-height: 32px; padding: 4px; font-size: 12px; }
-.sb-pair input, .sb-field .stepper input { min-height: 32px; width: 100%; text-align: center; font-size: 13px; color: var(--text); padding: 3px; }
-.sb-field .stepper button { min-height: 32px; padding: 0; }
-.sb-more > summary { padding: 11px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-strong); display: flex; align-items: center; gap: 6px; list-style: none; }
+.sb-more > summary { padding: 16px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-strong); display: flex; align-items: center; gap: 6px; list-style: none; }
 .sb-more > summary .sb-icon { transition: transform 140ms; }
 .sb-more[open] > summary .sb-icon { transform: rotate(180deg); }
-.sb-more .sb-field { padding: 8px 0 12px; }
+.sb-more > summary span { margin-left: auto; color: var(--text-muted); font-size: 12px; font-weight: 400; text-align: right; }
+.sb-more .sb-setting { padding-bottom: 16px; }
 .sb-check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--text); line-height: 1.4; }
 .sb-check input { accent-color: var(--accent); margin: 2px 0 0; }
 .sb-foot { padding-top: 10px; display: grid; gap: 7px; }

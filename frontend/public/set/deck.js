@@ -17,10 +17,11 @@ const Deck = {
     this.root.className = "deck"; this.root.hidden = true; this.root.setAttribute("aria-label", "Player");
     this.root.innerHTML = `<div class="deck-in">
       <button type="button" class="platter" data-deck="play" aria-label="Play"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/></svg><span></span></button>
-      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Previous track" aria-label="Previous track">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Next track" aria-label="Next track">${icon("skip-forward", "fill")}</button><label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label></div></div>
+      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Previous track" aria-label="Previous track">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Next track" aria-label="Next track">${icon("skip-forward", "fill")}</button></div></div>
       <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Position"></div></div>
       <div class="deck-read"><b data-k="time">0:00</b><small data-k="left"></small></div>
       <div class="deck-read deck-bpm"><b data-k="bpm">—</b><small>BPM</small></div>
+      <label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label>
       <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button></div>`;
     document.body.append(this.root);
     this.root.addEventListener("click", (e) => {

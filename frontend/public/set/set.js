@@ -73,7 +73,7 @@ async function setView(v) {
 function modes() {
   const v = { empty: "Blank set", ready: "Example: finished set", calc: "Example: building", nodata: "Example: missing data", low: "Example: low confidence", error: "Example: error" };
   return `<div class="sb-mode"><select id="demo" aria-label="Load an example or reset the set" ${S.loading || !db.tracks.length ? "disabled" : ""}><option selected disabled>Examples</option>${Object.entries(v).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>
-  <div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}">SONARA only</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Show examples only. The build still uses SONARA.">Model preview</button></div></div>`;
+  <div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}" title="The set and every value on screen come from SONARA">SONARA</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Adds made-up examples of what models could show. The build still uses SONARA.">Preview</button></div></div>`;
 }
 function steps() {
   const r = S.recipe, n = S.set ? S.set.items.length - 1 : 0, open = S.set ? Array.from({ length: n }, (_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]).length : 0;
@@ -106,29 +106,38 @@ function keyMove(a, b) {
 }
 const ROLE = { start: "Opens the set", in: "In the set", end: "Closes the set", guide: "Guide only" };
 const outline = (p) => { const l = p.map((v, i) => `${(i / (p.length - 1)) * 96 + 2},${100 - v}`).join(" L"); return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${l}"/></svg>`; };
-const seg = (key, options, cur) => `<div class="segmented" role="group">${options.map(([v, n, t]) => `<button type="button" data-act="opt" data-key="${key}" data-v2="${v}" class="${String(cur) === String(v) ? "active" : ""}" aria-pressed="${String(cur) === String(v)}" title="${t || ""}">${n}</button>`).join("")}</div>`;
+const seg = (key, options, cur, label) => `<div class="segmented" role="group" aria-label="${label}">${options.map(([v, n, t]) => `<button type="button" data-act="opt" data-key="${key}" data-v2="${v}" class="${String(cur) === String(v) ? "active" : ""}" aria-pressed="${String(cur) === String(v)}" title="${t || ""}">${n}</button>`).join("")}</div>`;
+const setting = (name, control, hint = "") => `<div class="sb-setting" title="${hint}"><span>${name}</span>${control}</div>`;
+function tempoLabels() {
+  const names = Engine.followsArc(S.recipe) ? [["Lowest", "Tempo at the bottom of the curve"], ["Peak", "Tempo at the peak"]] : [["Start", "Tempo at the start"], ["End", "Tempo at the end"]];
+  ["bpmFrom", "bpmTo"].forEach((id, i) => { const field = $("#" + id); field.previousElementSibling.textContent = names[i][0]; field.setAttribute("aria-label", names[i][1]); });
+}
 function recipe() {
   const r = S.recipe, scroll = $("#recipe .sb-body")?.scrollTop || 0;
   $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2></div><div class="sb-body">
   <section class="sb-field" id="line-field"><header><b>Set arc</b><span>${SHAPES[r.shape]?.hint || "Custom shape"}</span></header>
     <div class="sb-shapes" role="group" aria-label="Set shape">${Object.entries(SHAPES).map(([k, s]) => `<button type="button" data-act="shape" data-v2="${k}" class="${r.shape === k ? "active" : ""}" aria-pressed="${r.shape === k}" title="${s.hint}">${outline(s.points)}<span>${s.name}</span></button>`).join("")}</div>
-    <div class="sb-tempo"><span>BPM</span><input id="bpmFrom" type="number" min="60" max="200" step="0.5" value="${r.bpmFrom}" aria-label="${r.bpmMode === "line" ? "Tempo at the bottom of the curve" : "Tempo at the start"}">${icon("arrow-right")}<input id="bpmTo" type="number" min="60" max="200" step="0.5" value="${r.bpmTo}" aria-label="${r.bpmMode === "line" ? "Tempo at the peak" : "Tempo at the end"}"></div>
-    ${seg("bpmMode", [["even", "Linear", "Tempo moves evenly from the first number to the second, whatever the arc shape"], ["line", "Follow arc", "Tempo follows the arc: the first number at the bottom, the second at the peak, then back down"]], r.bpmMode)}</section>
-  <section class="sb-field"><header><b>Key</b><span>Camelot</span></header><div class="segmented" role="group" aria-label="Key">${[["off", "Off", "Key is ignored when picking tracks"], ["auto", "Auto", "Key follows the curve: a rise moves up the Camelot wheel, a fall moves back, a flat curve holds one key. Anchor tracks keep their own keys"], ["range", "Range", "Choose the first and last key. Choose the same one twice to keep the whole set in one key"]].map(([v, n, h]) => `<button type="button" data-act="key" data-v2="${v}" class="${r.key.mode === v ? "active" : ""}" aria-pressed="${r.key.mode === v}" title="${h}">${n}</button>`).join("")}</div>
-    ${r.key.mode === "range" ? `<div class="sb-pair">${["from", "to"].map((k) => `<select data-keyend="${k}" aria-label="Key ${k === "from" ? "at the start" : "at the end"}">${KEYS.map((x) => `<option ${x === r.key[k] ? "selected" : ""}>${x}</option>`).join("")}</select>`).join(icon("arrow-right"))}</div>` : ""}${keyHint(r)}</section>
+    ${setting("Number of tracks", `<div class="stepper"><button type="button" data-act="count" data-v2="-1" aria-label="Fewer tracks">−</button><input id="count" type="number" min="4" max="24" value="${r.count}" aria-label="Number of tracks"><button type="button" data-act="count" data-v2="1" aria-label="More tracks">+</button></div>`)}</section>
   <section class="sb-field"><header><b>Anchor tracks</b><span>${r.refs.length || "Optional"}</span></header>
     ${r.refs.map((x, i) => { const t = T(x.id); return `<div class="sb-anchor">${playButton(`b${t.id}`, t.name, "Full track", "sb-small")}<strong title="${esc(t.name)}">${esc(t.name)}</strong><button type="button" class="icon-button sb-small sb-bare" data-act="unref" data-i="${i}" title="Remove from anchors" aria-label="Remove from anchors: ${esc(t.name)}">${icon("x")}</button><select data-role="${i}" aria-label="Role of ${esc(t.name)}" title="Choose what the track does in the set. “Guide only” shapes the character but stays out of the set.">${Object.entries(ROLE).map(([k, n]) => `<option value="${k}" ${k === x.role ? "selected" : ""}>${n}</option>`).join("")}</select></div>`; }).join("") || '<p class="sb-hint">The first anchor sets the starting tempo and character.</p>'}
-    ${browseAnchors() ? `<button type="button" class="sb-pick" data-act="step" data-go="recipe">${icon("search")}Find anchors</button>` : searchBox()}</section>
-  <section class="sb-field"><header><b>Length</b><span>tracks</span></header><div class="stepper"><button type="button" data-act="count" data-v2="-1" aria-label="Fewer tracks">−</button><input id="count" type="number" min="4" max="24" value="${r.count}" aria-label="Number of tracks"><button type="button" data-act="count" data-v2="1" aria-label="More tracks">+</button></div></section>
-  <section class="sb-field"><header><b>Stay close to anchors</b></header>${seg("kinship", [["free", "Loose", "The character can move far from the anchors"], ["mid", "Medium", "The character stays close, with some variety"], ["tight", "Tight", "Choose this to keep one character through the whole set. Fewer tracks will qualify"]], r.kinship)}<p class="sb-hint">How closely brightness, low end, punch, percussion and width match. The character shifts gradually from one anchor to the next.</p></section>
-  <details class="sb-more" ${S.more ? "open" : ""}><summary>Advanced ${icon("chevron-down")}</summary>
-    <section class="sb-field"><header><b>What else changes by the end</b></header><select data-key="color" aria-label="What else changes by the end">${Object.entries(COLORS).map(([k, c]) => `<option value="${k}" ${k === r.color ? "selected" : ""}>${c.name}</option>`).join("")}</select></section>
-    <section class="sb-field"><header><b>Transition length</b><span>bars</span></header>${seg("bars", [[8, "8"], [16, "16"], [32, "32"]], r.bars)}</section>
-    <section class="sb-field"><header><b>Tempo tolerance</b><span>max</span></header>${seg("step", [[2, "2%"], [3, "3%"], [5, "5%"]], r.step)}</section>
-    <section class="sb-field"><header><b>Priority</b></header>${seg("strict", [[0.5, "Curve", "Keeps closer to the shape and accepts more transitions that are only workable"], [1, "Balanced"], [2, "Transitions", "Clean transitions come first, and the shape may drift"]], r.strict)}</section>
+    ${browseAnchors() ? `<button type="button" class="sb-pick" data-act="step" data-go="recipe">${icon("search")}Find anchors</button>` : searchBox()}
+    ${r.refs.length ? setting("Stay close", seg("kinship", [["free", "Loose", "The character can move far from the anchors"], ["mid", "Medium", "The character stays close, with some variety"], ["tight", "Tight", "Choose this to keep one character through the whole set. Fewer tracks will qualify"]], r.kinship, "Stay close to anchors"), "How closely brightness, low end, punch, percussion and width match. The character shifts gradually from one anchor to the next") : ""}</section>
+  <section class="sb-field"><header><b>Tempo</b><span>BPM</span></header>
+    <div class="sb-tempo-row"><div class="sb-tempo"><label><span></span><input id="bpmFrom" type="number" min="60" max="200" step="0.5" value="${r.bpmFrom}"></label>${icon("arrow-right")}<label><span></span><input id="bpmTo" type="number" min="60" max="200" step="0.5" value="${r.bpmTo}"></label></div>
+    ${setting("Tempo tolerance", seg("step", [[2, "±2%"], [3, "±3%"], [5, "±5%"]], r.step, "Tempo tolerance"), "How far a track's tempo may be from the plan. Tracks beyond it are not picked")}</div>
+    ${setting("Change", seg("bpmMode", [["even", "Linear", "Tempo moves evenly from the first number to the second, whatever the arc shape"], ["line", "Follow arc", "Tempo follows the arc: the first number at the bottom, the second at the peak, then back down"]], r.bpmMode, "Tempo change"))}</section>
+  <section class="sb-field"><header><b>Key</b><span>Camelot</span></header>
+    ${setting("Mode", `<div class="segmented" role="group" aria-label="Key">${[["off", "Off", "Key is ignored when picking tracks"], ["auto", "Auto", "Key follows the curve: a rise moves up the Camelot wheel, a fall moves back, a flat curve holds one key. Anchor tracks keep their own keys"], ["range", "Range", "Choose the first and last key. Choose the same one twice to keep the whole set in one key"]].map(([v, n, h]) => `<button type="button" data-act="key" data-v2="${v}" class="${r.key.mode === v ? "active" : ""}" aria-pressed="${r.key.mode === v}" title="${h}">${n}</button>`).join("")}</div>`)}
+    ${r.key.mode === "range" ? `<div class="sb-tempo sb-wide">${["from", "to"].map((k) => `<label>${k === "from" ? "Start" : "End"}<select data-keyend="${k}" aria-label="Key ${k === "from" ? "at the start" : "at the end"}">${KEYS.map((x) => `<option ${x === r.key[k] ? "selected" : ""}>${x}</option>`).join("")}</select></label>`).join(icon("arrow-right"))}</div>` : ""}
+    ${r.key.mode === "off" ? "" : setting("Key path", keyHint(r))}</section>
+  <details class="sb-more" ${S.more ? "open" : ""}><summary>Advanced ${icon("chevron-down")}<span>${r.bars} bars, ${{ 0.5: "curve first", 1: "balanced", 2: "transitions first" }[r.strict]}${r.color === "none" ? "" : `, ${COLORS[r.color].name.toLowerCase()}`}</span></summary>
+    <div class="sb-duo">${setting("Transition length, bars", seg("bars", [[8, "8"], [16, "16"], [32, "32"]], r.bars, "Transition length"))}
+    ${setting("Also changes", `<select data-key="color" aria-label="Also changes by the end">${Object.entries(COLORS).map(([k, c]) => `<option value="${k}" ${k === r.color ? "selected" : ""}>${c.name}</option>`).join("")}</select>`, "What else shifts gradually by the end of the set")}</div>
+    ${setting("Priority", seg("strict", [[0.5, "Curve", "Keeps closer to the shape and accepts more transitions that are only workable"], [1, "Balanced"], [2, "Transitions", "Clean transitions come first, and the shape may drift"]], r.strict, "Priority"))}
   </details>
   ${S.models ? `<section class="sb-example"><div class="sb-row"><b>Coming with models</b>${EX}</div><p>Theme in words: “dry minimal, no vocals” <br><small>CLAP and MuLan</small></p><p>Anchors matched by sound instead of five numbers <br><small>MuQ and MERT</small></p><p>A second curve: energy or mood <br><small>Rhythm Lab classifiers</small></p></section>` : ""}
   </div><div class="sb-foot"><span class="sb-stale" role="status" ${S.stale ? "" : "hidden"}>Recipe changed. Rebuild to apply it.</span><button type="button" class="stage-start-button" data-act="build" ${S.view === "calc" || S.loading || !db.tracks.length ? "disabled" : ""}>${icon("list-music")}${S.set ? "Rebuild set" : "Build set"}</button>${S.set ? `<div class="sb-row sb-version"><button type="button" class="icon-button sb-small" data-act="version" data-v2="-1" ${r.version === 1 || S.view === "calc" ? "disabled" : ""} title="Back to version ${Math.max(1, r.version - 1)}" aria-label="Previous version">${icon("chevron-left")}</button><span>Version ${r.version}</span><button type="button" data-act="version" data-v2="1" ${S.view === "calc" ? "disabled" : ""} title="Build a different set from the same recipe. Anchors and pinned tracks stay.">${icon("dices")}New version</button></div>` : ""}</div>`;
+  tempoLabels();
   $("#recipe .sb-body").scrollTop = scroll;
   // Не заменяем поля и кнопку сборки при потере фокуса, иначе первый клик теряется.
   for (const id of ["bpmFrom", "bpmTo", "count"]) {
@@ -143,6 +152,7 @@ function recipe() {
       if (id === "count") r.pins = r.pins.filter((p) => p.slot < next);
       S.stale = !!S.set;
       $(".sb-stale").hidden = !S.stale;
+      tempoLabels();
       if ($("#key-plan")) $("#key-plan").outerHTML = keyHint(r);
       hero();
       if (!S.set) detail();
@@ -207,6 +217,8 @@ function timeline() {
 }
 /* Градиент линии от бирюзы к синему; в тёмной теме его берут styles.css. Координаты свои: у ровной арки нет высоты. */
 const neonStroke = (id, x1, x2) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="${x2}"><stop style="stop-color:var(--brand-start)"/><stop offset="1" style="stop-color:var(--signal)"/></linearGradient></defs>`;
+/* Неон арки: бирюза, синий и фиолетовый медленно текут вдоль линии. Сдвиг начала держит ход при перерисовке. */
+const arcStroke = (x, w) => `<defs><linearGradient id="arc-stroke" gradientUnits="userSpaceOnUse" spreadMethod="reflect" x1="${x}" x2="${x + w / 2}"><stop style="stop-color:var(--brand-start)"/><stop offset=".5" style="stop-color:var(--signal)"/><stop offset="1" style="stop-color:var(--arc-violet)"/>${matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0" to="${w}" dur="9s" begin="-${((performance.now() / 1000) % 9).toFixed(2)}s" repeatCount="indefinite"/>`}</linearGradient></defs>`;
 function hero() {
   const el = $("#hero"), set = S.set, r = S.recipe, show = set && set.items.length === r.count && S.view !== "calc", n = r.count, line = show ? timeline() : null, tally = { good: 0, ok: 0, unsure: 0, bad: 0 };
   if (show) for (let i = 0; i < n - 1; i++) tally[seamOf(i).verdict]++;
@@ -215,16 +227,16 @@ function hero() {
     ${show ? `<span class="sb-stat"><b>${n}</b> tracks</span><span class="sb-stat"><b>${mmss(line.total)}</b> min</span><span class="sb-stat"><b>${known.length ? Math.round(known[0]) + " → " + Math.round(known.at(-1)) : "—"}</b> BPM</span>
     <span class="sb-tally">${Object.entries(tally).filter(([, c]) => c).map(([k, c]) => `<span data-v="${k}" title="${VERDICT[k][1]}" aria-label="${c} · ${VERDICT[k][1]}">${icon(VERDICT[k][0])}${c}</span>`).join("")}</span>` :
     `<span class="sb-stat"><b>${n}</b> tracks</span><span class="sb-stat">${S.loading ? "Reading library…" : S.offline ? "Library unavailable" : `<b>${db.tracks.length.toLocaleString("en")}</b> of ${db.total.toLocaleString("en")} analyzed with SONARA`}</span>`}
-    <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div>${modes()}</div><div id="chart"></div>
-    <div class="sb-legend">${show ? `<span><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4.5"/></svg>Loudness</span><span><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span>` : ""}<span><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span><span><svg viewBox="0 0 16 10"><path class="sb-tempo-line" d="M0,5 H16"/></svg>Tempo, BPM</span>${show && S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>`;
+    <div class="sb-legend">${show ? `<span data-mark="loud" title="How loud each track is within your library, 0 to 100"><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4.5"/></svg>Loudness</span><span data-mark="ons" title="How often sounds start in each track, 0 to 100 within your library"><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span>` : ""}<span data-mark="target" title="Your arc: where loudness and onset density should land. Drag its points to change it"><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span><span data-mark="tempo" title="Planned tempo of each slot. Its scale is on the right"><svg viewBox="0 0 16 10"><path class="sb-tempo-line" d="M0,5 H16"/></svg>Tempo, BPM</span>${show && S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>
+    <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div>${modes()}</div><div id="chart"></div>`;
   steps();
   $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
   const compact = matchMedia("(min-width: 1241px) and (max-height: 780px)").matches;
-  const box = $("#chart"), W = Math.max(n * 21 + 30, box.clientWidth), H = compact ? 116 : 148;
-  const L = 28, R = 32, w = W - L - R, top = 12, tall = compact ? 44 : 58, mid = compact ? 79 : 101, half = compact ? 16 : 24, y = (v) => top + ((100 - v) / 100) * tall;
+  const box = $("#chart"), W = Math.max(n * 21 + 30, box.clientWidth), H = compact ? 120 : 214, base = H - (compact ? 8 : 11);
+  const L = 28, R = 32, w = W - L - R, top = compact ? 12 : 22, tall = compact ? 44 : 84, mid = compact ? 79 : 152, half = compact ? 16 : 29, y = (v) => top + ((100 - v) / 100) * tall;
   const X = show ? (s) => L + (s / line.total) * w : null, cx = Array.from({ length: n }, (_, i) => { if (!show) return L + (w / n) * (i + 0.5); const q = line.rows[i]; return (X(q.at + q.head) + X(q.at + q.out - q.into)) / 2; });
   const at = (f) => { const i = Math.min(n - 2, Math.floor(f)); return cx[i] + (cx[i + 1] - cx[i]) * (f - i); }, tx = (k) => at((k / (r.points.length - 1)) * (n - 1)), slots = Engine.plan(db, r);
-  let s = `<svg class="ribbon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Set timeline: tracks, transitions and the arc curve">${neonStroke("arc-stroke", L, W - R)}`;
+  let s = `<svg class="ribbon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Set timeline: tracks, transitions and the arc curve">${arcStroke(L, w)}`;
   for (const v of [0, 50, 100]) s += `<line class="sb-gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   s += `<path class="sb-band" d="M${r.points.map((v, k) => `${tx(k)},${y(Math.min(100, v + 12))}`).join(" L")} L${r.points.map((v, k) => `${tx(k)},${y(Math.max(0, v - 12))}`).reverse().join(" L")} Z"/>`;
   // Темп по плану на своей шкале справа: внизу наименьший, вверху наибольший.
@@ -249,16 +261,17 @@ function hero() {
     line.rows.forEach(({ t, i }) => {
       if (t.bpm == null) s += `<text class="num" x="${cx[i]}" y="${y(slots[i].line) + 4}" text-anchor="middle">?</text>`;
       else { const a = y(t.pct.lufs), b = y(t.pct.ons); s += `<line class="sb-stem" x1="${cx[i]}" x2="${cx[i]}" y1="${a}" y2="${b}"/><circle class="sb-loud" cx="${cx[i]}" cy="${a}" r="8.5"/><rect class="sb-ons" x="${cx[i] - 4.5}" y="${b - 4.5}" width="9" height="9" transform="rotate(45 ${cx[i]} ${b})"/>`; }
-      s += `<text x="${cx[i]}" y="${H - 4}" text-anchor="middle"><tspan class="num">${i + 1}</tspan>${w / n > 62 ? `<tspan dx="6">${t.bpm == null ? "—" : Math.round(t.bpm)}${set.keys && t.key ? ` · ${t.key}` : ""}</tspan>` : ""}</text>`;
+      s += `<text x="${cx[i]}" y="${base}" text-anchor="middle"><tspan class="num">${i + 1}</tspan>${w / n > 62 ? `<tspan dx="6">${t.bpm == null ? "—" : Math.round(t.bpm)}${set.keys && t.key ? ` · ${t.key}` : ""}</tspan>` : ""}</text>`;
     });
   } else {
-    s += `<text x="${L - 6}" y="${mid + 4}" text-anchor="end">#</text><text x="${L - 3}" y="${H - 5}" text-anchor="end">BPM</text>`;
+    s += `<text x="${L - 6}" y="${mid + 4}" text-anchor="end">#</text><text x="${L - 3}" y="${base}" text-anchor="end">BPM</text>`;
     slots.forEach((q, i) => {
       s += `<g class="slot ${i % 2 ? "b" : "a"}"><rect x="${cx[i] - w/n/2 + 3}" y="${mid - 17}" width="${w/n - 6}" height="34" rx="5"/>
-        <text class="num" x="${cx[i]}" y="${mid + 4}" text-anchor="middle">${i + 1}</text><text x="${cx[i]}" y="${H - 5}" text-anchor="middle">${w / n < 40 ? Math.round(q.bpm) : num(q.bpm)}</text></g>`;
+        <text class="num" x="${cx[i]}" y="${mid + 4}" text-anchor="middle">${i + 1}</text><text x="${cx[i]}" y="${base}" text-anchor="middle">${w / n < 40 ? Math.round(q.bpm) : num(q.bpm)}</text></g>`;
     });
   }
-  s += `<path class="sb-target" d="M${r.points.map((v, k) => `${tx(k)},${y(v)}`).join(" L")}"/>`;
+  const arc = () => `M${r.points.map((v, k) => `${tx(k)},${y(v)}`).join(" L")}`;
+  s += `<path class="sb-glow" d="${arc()}"/><path class="sb-target" d="${arc()}"/>`;
   if (S.models && show) s += `<path class="sb-example-line" d="M${set.items.map((id, i) => `${cx[i]},${y(Engine.clamp(slots[i].line + fake(id, 1, -16, 16), 4, 96))}`).join(" L")}"/>`;
   r.points.forEach((v, k) => { s += `<circle class="sb-handle" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Curve point ${k + 1}" aria-valuemin="5" aria-valuemax="95" aria-valuenow="${Math.round(v)}" data-h="${k}" cx="${tx(k)}" cy="${y(v)}" r="7"><title>${Math.round(v)}: drag up or down</title></circle>`; });
   if (show) for (let i = 0; i < n - 1; i++) { const q = seamOf(i), on = S.tab === "seam" && S.seam === i, b = line.rows[i + 1]; s += `<g class="sb-seammark ${on ? "on" : ""}" data-v="${q.verdict}" data-act="seam" data-i="${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="Transition ${i + 1} to ${i + 2}: ${VERDICT[q.verdict][1]}" transform="translate(${X(b.at + b.head / 2)} ${mid})"><title>Transition ${i + 1} → ${i + 2}: ${VERDICT[q.verdict][1]}</title><circle r="10"/><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${window.ICONS[VERDICT[q.verdict][0]]}</svg></g>`; }
@@ -267,7 +280,7 @@ function hero() {
     const k = +h.dataset.h, put = (v) => { r.points[k] = Engine.clamp(Math.round(v), 5, 95); r.shape = "own"; };
     h.onpointerdown = (e) => {
       e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); const rect = $("svg", box).getBoundingClientRect(), scale = H / rect.height;
-      const move = (ev) => { put(100 - (((ev.clientY - rect.top) * scale - top) / tall) * 100); h.setAttribute("cy", y(r.points[k])); $(".sb-target", box).setAttribute("d", `M${r.points.map((v, q) => `${tx(q)},${y(v)}`).join(" L")}`); };
+      const move = (ev) => { put(100 - (((ev.clientY - rect.top) * scale - top) / tall) * 100); h.setAttribute("cy", y(r.points[k])); $$(".sb-target, .sb-glow", box).forEach((p) => p.setAttribute("d", arc())); };
       const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); changed(); };
       addEventListener("pointermove", move); addEventListener("pointerup", up); h.onpointercancel = up;
     };

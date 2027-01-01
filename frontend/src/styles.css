@@ -6521,6 +6521,7 @@ th.cluster-map-number { text-align: right; }
   --accent-deep-bg: #1c7bff;
   --accent-deep-hover: #3d93ff;
   --signal: #1c7bff;
+  --arc-violet: #a855f7;
   --signal-fill: linear-gradient(100deg, #19b0ff, #1c7bff 50%, #2456f0);
   --on-signal: #ffffff;
   --signal-text: #3ea6ff;
@@ -6592,7 +6593,6 @@ th.cluster-map-number { text-align: right; }
 :root[data-theme="dark"] :is(.segmented, .sb-shapes) button.active, :root[data-theme="dark"] button.active:is(.library-playback-shuffle-button, .library-sort-direction-button, .audio-dedup-button, .result-seed-button, .model-search-tab, .reference-compare-verdict-button, .intent-relevant),
 :root[data-theme="dark"] :is(.scan-import-format-chip.selected, .seed-chip, .seed-chip button.icon-button, .dedup-toggle[aria-checked="true"], .dedup-play-button[data-playing], .dedup-role, .dedup-primary-button, .cluster-map-play-button[data-playing], details[open] .step-no),
 :root[data-theme="dark"] .cluster-map-sort button[aria-pressed="true"] { background: var(--signal); border-color: transparent; color: var(--on-signal); }
-:root[data-theme="dark"] .sb-mode .segmented button.active { background: var(--surface); color: var(--text-strong); }
 :root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .scan-import-ok-button, .sonara-settings-ok-button, .ml-settings-ok-button, .player-play):not(:disabled):hover { background: var(--signal); color: var(--on-signal); filter: brightness(1.12); }
 /* The logo matches the player slider: its six bars step from cyan to blue, with a soft glow. */
 :root[data-theme="dark"] .brand-wave { color: var(--signal); overflow: visible; stroke-width: 2.4; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--signal) 85%, transparent)); }
@@ -6676,11 +6676,12 @@ th.cluster-map-number { text-align: right; }
 :root[data-theme="dark"] .sb-card .sb-spark .cue { stroke: var(--text-strong); }
 /* The track outline on the Character chart glows like the player slider. The fill is faint, or its shadow would hide the grid. */
 :root[data-theme="dark"] .sb-radar .me { stroke: url(#radar-stroke) var(--signal-text); fill-opacity: .07; filter: drop-shadow(0 0 2px var(--signal)) drop-shadow(0 0 7px var(--signal)); }
-/* The arc on the timeline glows too, and its glow slowly breathes. */
-:root[data-theme="dark"] .ribbon .sb-target { stroke: url(#arc-stroke) var(--signal-text); filter: drop-shadow(0 0 2px var(--signal-text)) drop-shadow(0 0 5px var(--signal)) drop-shadow(0 0 9px var(--signal)); }
-@keyframes arc-glow { 50% { filter: drop-shadow(0 0 2px transparent) drop-shadow(0 0 5px transparent) drop-shadow(0 0 9px transparent); } }
+/* The arc on the timeline is a neon tube: bright dashes over a wide glow. Its colours flow (set.js) and the glow breathes. */
+:root[data-theme="dark"] .ribbon .sb-target { stroke: url(#arc-stroke) var(--signal-text); stroke-width: 2.5; stroke-linecap: round; filter: brightness(1.35) drop-shadow(0 0 3px var(--signal)); }
+:root[data-theme="dark"] .ribbon .sb-glow { display: inline; stroke: url(#arc-stroke) var(--signal); stroke-width: 9; stroke-linejoin: round; filter: blur(6px); }
+@keyframes arc-glow { 50% { opacity: .5; } }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-theme="dark"] .ribbon .sb-target { animation: arc-glow 4s ease-in-out infinite; }
+  :root[data-theme="dark"] .ribbon .sb-glow { animation: arc-glow 3.6s ease-in-out infinite; }
 }
 /* The player of SET BUILDER matches the library player: a plain card and a solid blue play disc. */
 :root[data-theme="dark"] .deck { background: var(--surface-subtle); border: 1px solid var(--border); }

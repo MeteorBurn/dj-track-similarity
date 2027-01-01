@@ -6614,6 +6614,9 @@ th.cluster-map-number { text-align: right; }
 :root[data-theme="dark"] .brand-wave path:nth-child(3) { stroke: color-mix(in srgb, var(--brand-start) 60%, var(--signal)); }
 :root[data-theme="dark"] .brand-wave path:nth-child(4) { stroke: color-mix(in srgb, var(--brand-start) 40%, var(--signal)); }
 :root[data-theme="dark"] .brand-wave path:nth-child(5) { stroke: color-mix(in srgb, var(--brand-start) 20%, var(--signal)); }
+/* Lighter than the stage card below them, like the other buttons; the stronger edge keeps them apart from it. */
+:root[data-theme="dark"] .stage-settings-button { background: var(--button-bg); border-color: var(--border-strong); }
+:root[data-theme="dark"] .stage-settings-button:hover:not(:disabled) { background: var(--blue-bg-hover); border-color: var(--accent-border-hover); }
 /* Thin letters lose the blue, so the tabs have white text and blue icons, and the open view a blue line. */
 :root[data-theme="dark"] .workbench-nav button[aria-pressed="true"] { color: var(--text-strong); }
 :root[data-theme="dark"] .workbench-nav button svg { color: var(--signal-text); }

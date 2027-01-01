@@ -15,7 +15,8 @@ async function api(path, body) {
 const Library = {
   db: Engine.load({ tracks: [], total: 0 }), stamp: "", catalog: "",
   /* true, если состав базы изменился с прошлого раза. */
-  async refresh() {
+  refresh() { return this.reading ??= this.read().finally(() => { this.reading = null; }); },
+  async read() {
     const p = await (await api(`/api/set/library?known=${encodeURIComponent(this.stamp)}`)).json();
     if (p.unchanged) return false;
     const old = this.db, same = this.catalog === p.catalog_uuid;
@@ -26,17 +27,23 @@ const Library = {
     return true;
   },
   missing(ids) { return [...new Set(ids)].filter((id) => { const t = this.db.byId.get(id); return t && !t.ready && !t.example; }); },
+  /* Кривые, которые уже в пути, второй раз не запрашиваются: их ждут все, кому они нужны. */
+  loading: new Map(), queue: [], busy: 0,
   async curves(ids, step = () => {}) {
-    const need = this.missing(ids), db = this.db, all = need.length; let done = 0;
-    const next = async () => {
-      while (need.length) {
-        const part = need.splice(0, 120), tracks = Object.fromEntries(part.map((id) => [id, db.byId.get(id).uuid]));
-        const got = await (await api("/api/set/curves", { catalog_uuid: this.catalog, tracks })).json();
-        for (const id of part) Engine.attach(db.byId.get(id), got[id]);
-        step((done += part.length), all);
-      }
-    };
-    await Promise.all([next(), next()]);
+    const need = this.missing(ids).map((id) => this.db.byId.get(id)), fresh = need.filter((t) => !this.loading.has(t)), jobs = new Map(); let done = 0;
+    while (fresh.length) {
+      const part = fresh.splice(0, 120), job = new Promise((ok, fail) => { this.queue.push(() => this.ask(part).then(ok, fail)); }).finally(() => part.forEach((t) => this.loading.delete(t)));
+      for (const t of part) this.loading.set(t, job);
+    }
+    for (const t of need) jobs.set(this.loading.get(t), (jobs.get(this.loading.get(t)) || 0) + 1);
+    this.pump();
+    await Promise.all([...jobs].map(([job, n]) => job.then(() => step((done += n), need.length))));
+  },
+  /* Не больше двух запросов сразу: соединений у браузера шесть, и звук ждал бы в той же очереди. Последний выбранный трек идёт первым. */
+  pump() { while (this.busy < 2 && this.queue.length) { this.busy++; this.queue.pop()().finally(() => { this.busy--; this.pump(); }); } },
+  async ask(part) {
+    const got = await (await api("/api/set/curves", { catalog_uuid: this.catalog, tracks: Object.fromEntries(part.map((t) => [t.id, t.uuid])) })).json();
+    for (const t of part) Engine.attach(t, got[t.id]);
   },
 };
 /* Откуда берётся звук: b — трек целиком, s — стык двух треков, x — отрывок для сравнения. */

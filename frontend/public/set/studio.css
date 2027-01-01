@@ -99,14 +99,15 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 #recipe .segmented button:not(.active):hover { color: var(--text-strong); }
 #recipe .segmented button.active { border-color: color-mix(in srgb, var(--text-strong) 45%, var(--surface)); background: color-mix(in srgb, var(--text-strong) 20%, var(--surface)); color: var(--text-strong); font-weight: 700; }
 .sb-tempo-row { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 14px; }
-.sb-tempo { display: grid; grid-template-columns: 60px auto 60px; gap: 6px; align-items: end; color: var(--sb-muted); }
+.sb-tempo { display: grid; grid-template-columns: 74px auto 74px; gap: 6px; align-items: end; color: var(--sb-muted); }
 .sb-wide { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
 .sb-tempo label { display: grid; gap: 6px; font-size: 12px; line-height: 1.2; }
 .sb-tempo > .sb-icon { margin-bottom: 9px; }
 #recipe :is(.sb-tempo input, .stepper) { border: 1px solid var(--button-border); border-radius: 7px; background: var(--surface); }
 #recipe :is(.sb-tempo, .stepper) input { width: 100%; min-width: 0; padding: 2px 8px; text-align: center; color: var(--text-strong); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-#recipe .sb-tempo input { padding-inline: 4px; appearance: textfield; }
-#recipe .sb-tempo input::-webkit-inner-spin-button { display: none; }
+#recipe .sb-tempo input { padding-inline: 8px 4px; }
+/* Стрелочки видны всегда, а не только под курсором. */
+#recipe .sb-tempo input::-webkit-inner-spin-button { opacity: 1; height: 24px; }
 #recipe .sb-tempo select { padding: 2px 8px; color: var(--text-strong); font-size: 14px; font-weight: 600; }
 #recipe .stepper { gap: 0; }
 #recipe .stepper input { min-height: 32px; border: 0; background: transparent; }
@@ -180,7 +181,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .sb-tabs { background: var(--surface-muted); padding: 3px; border-radius: 10px; gap: 3px; } .sb-tabs .model-search-tab { border-color: transparent; background: transparent; border-radius: 8px; } .sb-tabs .model-search-tab.active { background: var(--accent-active-bg); border-color: transparent; color: var(--accent-active-text); }
 .sb-head { grid-template-columns: 46px minmax(0,1fr); gap: 12px; } .sb-head .sb-play { width: 46px; height: 46px; min-height: 46px; border-radius: 50%; } .sb-head strong { font-size: 15px; letter-spacing: -.01em; }
 .sb-radar { display: grid; gap: 12px; }
-.sb-radar svg { width: 100%; max-width: 340px; margin: auto; overflow: visible; } .sb-radar .value { fill: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; } .sb-radar .ring { fill: none; stroke: var(--border); } .sb-radar .me { fill: var(--accent); fill-opacity: .24; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; } .sb-radar .goal { fill: none; stroke: var(--text-strong); stroke-width: 1.5; stroke-dasharray: 4 3; } .sb-radar text { font-size: 11px; fill: var(--text-muted); }
+.sb-radar svg { width: 100%; max-width: 440px; margin: auto; overflow: visible; } .sb-radar .value { fill: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; } .sb-radar .ring { fill: none; stroke: var(--border); stroke-width: .7; } .sb-radar .me { fill: var(--accent); fill-opacity: .24; stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; } .sb-radar .goal { fill: none; stroke: var(--text-strong); stroke-width: 1; stroke-dasharray: 3 2; } .sb-radar text { font-size: 8px; fill: var(--text-muted); }
 .sb-radar dl { margin: 0; display: grid; gap: 7px; font-size: 12px; } .sb-radar dl div { display: flex; justify-content: space-between; gap: 8px; } .sb-radar dt { color: var(--text-muted); } .sb-radar dd { margin: 0; color: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-funnel i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--deck-a), var(--accent)); }
 .sb-facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); }

@@ -207,11 +207,15 @@ Search by path, tags (title, artist, album, label, and others), or MAEST genre (
 
 ### 2. 🎯 Start from a reference track
 
+<p align="center"><img src="img/reference-map.png" alt="Reference map — why a track matches" width="100%"></p>
+
 The REFERENCE tab ranks candidates in one model space per search. SONARA uses measured Core features with a manual mixer of five sliders and four directional modifiers. Every model takes up to five seeds. MAEST, MERT-v2, SheetSage2, MuQ, MuQ-MuLan, and CLAP each search their own embedding space; for MAEST, MERT-v2, SheetSage2, and MuQ you pick one of their stored layers (13, 24, 24, and 13 layers; each family's last layer is the default). MAEST also offers L13+L12, which scores a track by the mean of its similarity in both layers and ranks only tracks stored at both. See [Search with seeds](docs/dj-track-similarity/user-guide/search-with-seeds.md).
 
 In the REFERENCE tab, with an embedding model selected, the scatter-chart button next to **Search** opens the reference map: the candidates that **Search** returns for the current references, model, layer, and limit, placed by SONARA measurements alone at their distance from the references across seven facets (rhythm and groove, dynamics, spectrum and texture, timbre, harmony and mode, pitch class, and tempo). Select a candidate to see which facets it keeps or loses, its values beside the references and the library, curves across the whole track, and optional band curves read from the audio, read-only and outside the distance. Another tab summarizes which facets the whole output keeps compared with random library tracks, whether deeper ranks keep them too, and any consistent shift of the output. Model scores never enter the distance, and SONARA's heuristic mood, perceptual, aggression, and vocalness outputs are not read; mood appears only as a labelled reading of measured features. The first map after the server starts, or after the library or its SONARA data changes, calibrates on a library sample, which can take up to a minute. A map stays in browser memory until the library, model, layer, references, or limit change.
 
 ### 3. 📈 Draft a set
+
+<p align="center"><img src="img/set-builder.png" alt="SET BUILDER — arc, tracks, and transitions" width="100%"></p>
 
 The SET BUILDER view builds one ordered set draft from a recipe. Choose one of eight arcs: Accel, Arch (the default), Summits, Loop, Plateau, Stairs, Descent, or Steady, or drag the points of the curve on the timeline. The curve sets the loudness and onset density of every slot on a 0 to 100 scale within your library. Tempo has its own start and end, and either moves evenly or follows the arc. Key is ignored by default; it can follow the curve around the Camelot wheel or run between two keys you pick.
 

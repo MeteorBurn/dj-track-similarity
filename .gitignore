@@ -120,9 +120,12 @@ graphify-out/????-??-??/
 /.agents/
 /.workspace/
 
-# img/ ships only what README renders: the two hero boards. The .html sources
+# img/ ships only what README renders: the two hero boards and two
+# interface screenshots. The .html sources
 # that render them stay local, together with the Rhythm Lab workspace captures
 # the hero is composed from.
 img/*
 !img/dj-track-similarity-hero.png
 !img/rhythm-lab-hero.png
+!img/reference-map.png
+!img/set-builder.png

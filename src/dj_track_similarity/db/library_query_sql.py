@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sqlite3
 from collections.abc import Mapping, Sequence
 
@@ -25,30 +26,25 @@ _HUMAN_FTS_COLUMNS = (
 )
 
 
+def _fts_columns_query(quoted: str) -> str:
+    return f"{{{' '.join(_HUMAN_FTS_COLUMNS)}}} : ({quoted})"
+
+
+def _fts_phrase(term: str) -> str:
+    return f'"{term.replace(chr(34), chr(34) * 2)}"'
+
+
 def _fts_query(raw: str) -> str:
-    terms = [term for term in raw.split() if term]
-    if not terms:
-        return ""
-    quoted = " AND ".join(f'"{term.replace(chr(34), chr(34) * 2)}"' for term in terms)
-    columns = " ".join(_HUMAN_FTS_COLUMNS)
-    return f"{{{columns}}} : ({quoted})"
+    # The index keeps no punctuation, so a lone dash or "&" would match nothing.
+    terms = [term for term in raw.split() if re.search(r"[^\W_]", term)] or raw.split()
+    return _fts_columns_query(" AND ".join(_fts_phrase(term) for term in terms))
 
 
-def _genre_fts_query(raw: str) -> str:
-    """Reach MAEST genres through the index rather than by scanning every row.
+def _like_terms(raw: str) -> list[str]:
+    """Words of a LIKE query without the punctuation around them."""
 
-    Substring matching against ``maest_genres.genres_json`` costs a JSON parse
-    per track: 78 ms against 14 ms on a 20k library, growing linearly. The
-    index answers the same question in microseconds. Terms are prefix matched
-    so partial typing still narrows the list, which is what LIKE mode promises;
-    it stops short of matching inside a token.
-    """
-
-    terms = [term for term in raw.split() if term]
-    if not terms:
-        return ""
-    quoted = " AND ".join(f'"{term.replace(chr(34), chr(34) * 2)}"*' for term in terms)
-    return f"{{maest_genres}} : ({quoted})"
+    terms = [re.sub(r"^[\W_]+|[\W_]+$", "", word) for word in raw.split()]
+    return [term for term in terms if term] or raw.split()
 
 
 def _like_pattern(raw: str) -> str:
@@ -120,29 +116,31 @@ def _filter_sql(
             )
             params.append(_fts_query(cleaned_query))
         elif search_mode == "like":
-            pattern = _like_pattern(cleaned_query)
-            conditions.append(
-                """
-                (
-                    t.file_path LIKE ? ESCAPE '\\'
-                    OR ft.title LIKE ? ESCAPE '\\'
-                    OR ft.artist LIKE ? ESCAPE '\\'
-                    OR ft.album LIKE ? ESCAPE '\\'
-                    OR ft.comment LIKE ? ESCAPE '\\'
-                    OR ft.label LIKE ? ESCAPE '\\'
-                    OR ft.country LIKE ? ESCAPE '\\'
-                    OR CAST(ft.year AS TEXT) LIKE ? ESCAPE '\\'
-                    OR ft.track_number LIKE ? ESCAPE '\\'
-                    OR t.track_id IN (
-                        SELECT rowid
-                        FROM track_search_fts
-                        WHERE track_search_fts MATCH ?
+            # Every word may sit in its own field. The index adds what LIKE cannot
+            # see: MAEST genres, and words typed without their accents.
+            for term in _like_terms(cleaned_query):
+                conditions.append(
+                    """
+                    (
+                        t.file_path LIKE ? ESCAPE '\\'
+                        OR ft.title LIKE ? ESCAPE '\\'
+                        OR ft.artist LIKE ? ESCAPE '\\'
+                        OR ft.album LIKE ? ESCAPE '\\'
+                        OR ft.comment LIKE ? ESCAPE '\\'
+                        OR ft.label LIKE ? ESCAPE '\\'
+                        OR ft.country LIKE ? ESCAPE '\\'
+                        OR CAST(ft.year AS TEXT) LIKE ? ESCAPE '\\'
+                        OR ft.track_number LIKE ? ESCAPE '\\'
+                        OR t.track_id IN (
+                            SELECT rowid
+                            FROM track_search_fts
+                            WHERE track_search_fts MATCH ?
+                        )
                     )
+                    """
                 )
-                """
-            )
-            params.extend([pattern] * 9)
-            params.append(_genre_fts_query(cleaned_query))
+                params.extend([_like_pattern(term)] * 9)
+                params.append(_fts_columns_query(f"{_fts_phrase(term)}*"))
         else:
             raise ValueError("search_mode must be 'like' or 'fts'")
 

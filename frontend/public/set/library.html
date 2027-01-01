@@ -13,7 +13,7 @@
 <h2 id="search">Search</h2>
 <p>Results appear as you type. Both modes look in the file path, tags and MAEST genres, but not in the genre tag of the file.</p>
 <div class="tw"><table><thead><tr><th style="width:14%">Mode</th><th style="width:43%">Use it for</th><th>Keep in mind</th></tr></thead><tbody>
-<tr><td><b>LIKE</b></td><td>Part of a name or folder: <code>hous</code> finds House. On by default</td><td>The text must match as one piece. Accents matter, and so do capitals in non-Latin text</td></tr>
+<tr><td><b>LIKE</b></td><td>Part of a name or folder: <code>hous</code> finds House. On by default</td><td>Every word must match, in any order and in any field. Punctuation around words is ignored. Accents and capitals do not matter when you type a word from its beginning. For a piece from the middle of a word, accents and non-Latin capitals must match</td></tr>
 <tr><td><b>FTS</b></td><td>Several words in any order, accents, Cyrillic</td><td>Words must be whole: <code>hous</code> does not find House</td></tr>
 </tbody></table></div>
 <h2 id="filters">Filters and order</h2>

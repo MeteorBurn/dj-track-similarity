@@ -104,23 +104,27 @@ export function useLibraryState({
     previousDatabaseScopeRef.current = nextDatabaseKey;
   }, []);
 
+  // Called only when a filter really changes: the request follows after a short
+  // typing pause, and until then the panel says "Loading…", not "No matching tracks".
   function clearVisibleLibraryResult() {
     setTracks([]);
     setLibraryTotal(0);
     setLibraryOffset(0);
+    setLibraryLoading(databaseSelected);
     setLibraryError(null);
   }
 
-  function cancelBeforeStateChange<T>(setter: Dispatch<SetStateAction<T>>): Dispatch<SetStateAction<T>> {
-    return (next) => {
+  function cancelBeforeStateChange<T>(current: T, setter: Dispatch<SetStateAction<T>>) {
+    return (next: T) => {
+      if (next === current) return;
       cancelLibraryLoad();
       clearVisibleLibraryResult();
       setter(next);
     };
   }
 
-  const setQuery = cancelBeforeStateChange(setQueryState);
-  const setSearchMode = cancelBeforeStateChange(setSearchModeState);
+  const setQuery = cancelBeforeStateChange(queryState, setQueryState);
+  const setSearchMode = cancelBeforeStateChange(searchModeState, setSearchModeState);
   const setClassifierMinScores: Dispatch<SetStateAction<Record<string, number>>> = (next) => {
     const current = classifierMinScoresRef.current;
     const resolved = typeof next === "function" ? next(current) : next;

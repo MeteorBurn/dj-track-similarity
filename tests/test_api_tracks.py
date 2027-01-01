@@ -361,6 +361,17 @@ def test_tracks_endpoint_keeps_like_default_and_supports_fts(
         params={"q": "drum n bass", "search_mode": "fts"},
     ).json()
     like_file_genre = client.get("/api/tracks", params={"q": "House"}).json()
+    accented = _add_track(
+        database,
+        tmp_path / "accented.wav",
+        artist="Pablo Aristimu\u00f1o",
+        title="Lumbar (Original Mix)",
+    )
+
+    def found(query: str, mode: str = "like") -> list[int]:
+        response = client.get("/api/tracks", params={"q": query, "search_mode": mode})
+        assert response.status_code == 200, query
+        return [item["track_id"] for item in response.json()["items"]]
 
     assert [item["track_id"] for item in like_payload["items"]] == [
         substring.track_id
@@ -373,6 +384,14 @@ def test_tracks_endpoint_keeps_like_default_and_supports_fts(
     assert [item["track_id"] for item in like_file_genre["items"]] == [
         token.track_id
     ]
+    # Words may come from different fields, in any order, with any punctuation around them.
+    for query in ("lumbar aristimu\u00f1o", "Aristimu\u00f1o \u2013 Lumbar original mi", "aristimuno - lumbar"):
+        assert found(query) == [accented.track_id], query
+    for query in ("Aristimu\u00f1o - Lumbar", "lumbar & aristimuno"):
+        assert found(query, "fts") == [accented.track_id], query
+    for query in ("-", '"', "&"):
+        found(query)
+        found(query, "fts")
 
 
 def test_tracks_endpoint_liked_mutation_uses_composite_cas(

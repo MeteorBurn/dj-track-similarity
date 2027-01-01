@@ -1468,7 +1468,7 @@ export function App() {
         </div>
         <nav className="workbench-nav" aria-label="Workspace">
           <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}><ListMusic size={17} aria-hidden="true" />LIBRARY</button>
-          <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}><ChartSpline size={17} aria-hidden="true" />SET</button>
+          <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}><ChartSpline size={17} aria-hidden="true" />SET BUILDER</button>
           <button type="button" className={rhythmLabRunning ? "running" : undefined} disabled={busy} title={`${rhythmLabRunning ? "Open" : "Start"} Rhythm Lab in a new tab`} onClick={() => void handleLaunchRhythmLab()}><FlaskConical size={17} aria-hidden="true" />RHYTHM LAB</button>
           <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}><BookOpen size={17} aria-hidden="true" />GUIDE</button>
         </nav>
@@ -1838,7 +1838,7 @@ export function App() {
         catalogUuid={databaseCatalogUuid}
         playlist={playlist}
         guidePage={guidePage}
-        onGuide={setGuidePage}
+        onGuideClose={() => setGuidePage(null)}
         onGuidePage={(page) => { lastGuidePage.current = page; }}
         onOpen={() => setSetOpen(true)}
         onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}

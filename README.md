@@ -41,7 +41,7 @@ DJTS doesn't try to replace a DJ's intuition, taste, or creativity. It gives you
 
 **Your library is more than a collection of tracks. It's a world of possibilities waiting to be explored.**
 
-The app proposes, and you decide by ear. You seed a search, preview the candidates, add one to the set, seed the next search from it, and shape the story by listening rather than by score. The SET view can draft a whole ordered set, but the draft is a proposal to listen through: its tracks join your set only when you add them. Model outputs are stored separately per model so you can inspect them. The author claims no ML or music-information-retrieval expertise; the background lives in the [project idea](docs/dj-track-similarity/concepts/project-idea.md) page.
+The app proposes, and you decide by ear. You seed a search, preview the candidates, add one to the set, seed the next search from it, and shape the story by listening rather than by score. The SET BUILDER view can draft a whole ordered set, but the draft is a proposal to listen through: its tracks join your set only when you add them. Model outputs are stored separately per model so you can inspect them. The author claims no ML or music-information-retrieval expertise; the background lives in the [project idea](docs/dj-track-similarity/concepts/project-idea.md) page.
 
 ---
 
@@ -51,7 +51,7 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 - **🎧 Find similar tracks.** Analyze tracks with SONARA, MAEST, MERT-v2, SheetSage2-Refined (shown as SHEETSAGE-v2), MuQ, MuQ-MuLan, and CLAP, and search from seed tracks with any of those seven models.
 - **💬 Search by text.** Search from prompt presets with CLAP or MuQ-MuLan, or compare both side by side.
 - **🧪 Train personal classifiers.** Use Rhythm Lab to label, train, benchmark, and promote classifiers, then filter the library by their scores in the CLASSIFIER tab.
-- **📈 Draft a set.** Let the SET view propose an ordered set from an arc, optional anchor tracks, and stored SONARA analysis.
+- **📈 Draft a set.** Let the SET BUILDER view propose an ordered set from an arc, optional anchor tracks, and stored SONARA analysis.
 - **🎚️ Build a set.** Keep a manual current set and export it as M3U or CSV.
 - **🧰 Maintain the library.** Check or compact the selected database, and review duplicates found by SONARA fingerprints (see [Maintenance tools](#-maintenance-tools)).
 
@@ -199,7 +199,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. **RHYTHM LAB** starts the lab in a new browser tab. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET BUILDER** opens the set builder. **RHYTHM LAB** starts the lab in a new browser tab. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 
@@ -213,15 +213,15 @@ In the REFERENCE tab, with an embedding model selected, the scatter-chart button
 
 ### 3. 📈 Draft a set
 
-The SET view builds one ordered set draft from a recipe. Choose one of eight arcs: Accel, Arch (the default), Summits, Loop, Plateau, Stairs, Descent, or Steady, or drag the points of the curve on the timeline. The curve sets the loudness and onset density of every slot on a 0 to 100 scale within your library. Tempo has its own start and end, and either moves evenly or follows the arc. Key is ignored by default; it can follow the curve around the Camelot wheel or run between two keys you pick.
+The SET BUILDER view builds one ordered set draft from a recipe. Choose one of eight arcs: Accel, Arch (the default), Summits, Loop, Plateau, Stairs, Descent, or Steady, or drag the points of the curve on the timeline. The curve sets the loudness and onset density of every slot on a 0 to 100 scale within your library. Tempo has its own start and end, and either moves evenly or follows the arc. Key is ignored by default; it can follow the curve around the Camelot wheel or run between two keys you pick.
 
 Anchor tracks are optional. An anchor can open the set, close it, take a slot the builder picks, or only guide the character and stay out of the set. A set holds 4 to 24 tracks, you can pin a track to its slot or exclude it, and **New version** builds a different set from the same recipe.
 
-The builder reads stored SONARA measurements only, so tracks without SONARA analysis are left out. It explains every pick, rates each transition on tempo, loudness, onsets, and beat, and plays tracks and transitions in place. A build writes nothing to the library. Tracks join the current set only when you add them, one at a time or all together. The **Guide** button in the Recipe panel opens the guide at **Build a set**.
+The builder reads stored SONARA measurements only, so tracks without SONARA analysis are left out. It explains every pick, rates each transition on tempo, loudness, onsets, and beat, and plays tracks and transitions in place. A build writes nothing to the library. Tracks join the current set only when you add them, one at a time or all together.
 
 ### 4. 🌊 Curate the current set
 
-Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: reloading the page, opening a database, or clearing it empties the set, and a track removed from the catalog leaves it. Files with the same name are replaced. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
+Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET BUILDER draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: reloading the page, opening a database, or clearing it empties the set, and a track removed from the catalog leaves it. Files with the same name are replaced. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
 
 ### 5. 💬 Search by text
 

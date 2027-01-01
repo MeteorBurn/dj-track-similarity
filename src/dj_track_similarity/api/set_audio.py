@@ -1,4 +1,4 @@
-"""Audio the SET pages listen to: a track's waveform, one seam, one comparison.
+"""Audio the SET BUILDER pages listen to: a track's waveform, one seam, one comparison.
 
 Everything is decoded read-only from the source file through the preview
 decoder, answered from memory and never written or cached.

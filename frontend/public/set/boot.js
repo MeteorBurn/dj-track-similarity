@@ -1,4 +1,4 @@
-/* Стили приложения берутся у него самого, своей копии у страниц SET нет. Подключается в <head> до builder.css. */
+/* Стили приложения берутся у него самого, своей копии у страниц SET BUILDER нет. Подключается в <head> до builder.css. */
 "use strict";
 (() => {
   const add = (node) => document.head.append(document.importNode(node, true));

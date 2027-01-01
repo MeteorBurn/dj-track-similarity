@@ -233,31 +233,9 @@
 }
 
 :root[data-theme="dark"] {
-  --app-bg: #05070b;
-  --app-text: #e6f0ff;
-  --accent: #38bdf8;
-  --accent-hover: #67e8f9;
-  --accent-border: #0ea5e9;
-  --accent-border-hover: #22d3ee;
-  --accent-strong-bg: #0b2a3a;
-  --accent-soft-bg: #0b2230;
-  --accent-muted-bg: #071b2a;
-  --accent-soft-border: #155e75;
-  --accent-muted-border: #164e63;
-  --accent-deep-bg: #0369a1;
-  --accent-deep-hover: #0284c7;
-  --accent-active-bg: #0e3a56;
-  --accent-active-border: #38bdf8;
-  --accent-active-text: #bae6fd;
-  --preset-selected-bg: #0b2f24;
-  --preset-selected-border: #2f7d5f;
-  --preset-selected-text: #86efac;
   --preset-rhythm-bg: #361719;
   --preset-rhythm-border: #b84646;
   --preset-rhythm-text: #ff7373;
-  --preset-groove-bg: #0b2d70;
-  --preset-groove-border: #147cff;
-  --preset-groove-text: #3fa4ff;
   --preset-percussion-bg: #102f1b;
   --preset-percussion-border: #369653;
   --preset-percussion-text: #62d98a;
@@ -268,34 +246,9 @@
   --preset-texture-border: #8170a4;
   --preset-texture-text: #d2bff0;
   --modifier-accent: #c4b5fd;
-  --button-bg: #0d1320;
-  --button-border: #263448;
-  --button-text: #e5edf7;
-  --border: #253244;
-  --border-strong: #334155;
-  --border-soft: #1f2a3a;
-  --border-muted: #273548;
-  --border-dashed: #475569;
-  --surface: #0b1018;
-  --surface-muted: #111827;
-  --surface-subtle: #0f172a;
-  --surface-raised: #162033;
-  --surface-disabled: #101722;
-  --surface-disabled-border: #2a3648;
   --scan-import-format-off-bg: #232323;
   --scan-import-format-off-border: #585858;
   --scan-import-format-off-text: #c8c8c8;
-  --text-strong: #f1f7ff;
-  --text: #d8e5f3;
-  --text-track: #c7d7ea;
-  --text-muted: #94a3b8;
-  --text-soft: #7f8ea3;
-  --text-faint: #64748b;
-  --text-disabled: #7b8797;
-  --text-chip: #b7c6d8;
-  --meta-label: #8fa2bb;
-  --process-idle: #8292a8;
-  --body-copy: #cbd5e1;
   --inverse-text: #ffffff;
   --warning-bg: #3b2a12;
   --warning-bg-hover: #4b3516;
@@ -306,30 +259,9 @@
   --warning-text: #f1c16d;
   --warning-text-hover: #ffd489;
   --warning-muted-text: #d2a95c;
-  --danger-bg: #3a2018;
-  --danger-soft-bg: #44241b;
-  --danger-muted-bg: #33201b;
-  --danger-border: #9f624b;
-  --danger-soft-border: #b77259;
-  --danger-muted-border: #815444;
-  --danger-border-hover: #d28162;
-  --danger-text: #f0a183;
-  --danger-soft-text: #e28d6d;
-  --danger-text-hover: #ffb092;
   --danger-deep-text: #ffc0a6;
   --notice-error-bg: #3c2814;
   --notice-error-border: #9a7132;
-  --notice-ok-bg: #082f49;
-  --notice-ok-border: #0ea5e9;
-  --blue-bg: #152935;
-  --blue-bg-hover: #1a3544;
-  --blue-bg-active: #203f50;
-  --blue-border: #4b7f98;
-  --blue-border-hover: #629bb8;
-  --blue-border-active: #75aecb;
-  --blue-text: #a7d4e9;
-  --blue-text-hover: #bce5f6;
-  --blue-text-active: #d2f0fb;
   --pink-bg: #361d27;
   --pink-bg-hover: #452431;
   --pink-bg-active: #522a39;
@@ -339,7 +271,6 @@
   --pink-text: #f0a6bd;
   --pink-text-hover: #ffc0d1;
   --pink-text-active: #ffd2de;
-  --focus-ring: #38bdf8;
   --brand-start: #38bdf8;
   --brand-end: #2563eb;
   --shadow-soft: rgba(0, 0, 0, 0.28);
@@ -348,10 +279,6 @@
   --shadow-dialog-deeper: rgba(0, 0, 0, 0.52);
   --shadow-tooltip: rgba(0, 0, 0, 0.45);
   --inset-highlight: rgba(255, 255, 255, 0.05);
-  --overlay: rgba(3, 6, 12, 0.58);
-  --overlay-strong: rgba(3, 6, 12, 0.68);
-  --overlay-deeper: rgba(3, 6, 12, 0.74);
-  --tooltip-bg: rgba(5, 8, 13, 0.96);
   color-scheme: dark;
 }
 
@@ -5588,27 +5515,6 @@ button.dedup-play-button[data-playing] {
 
 /* Reference workbench: near-black surfaces, cyan controls and a fixed transport. */
 :root[data-theme="dark"] {
-  --app-bg: #060b0f;
-  --surface: #090f15;
-  --surface-muted: #0c151e;
-  --surface-subtle: #0b1b25;
-  --surface-raised: #10202c;
-  --button-bg: #0b131c;
-  --border: #243a49;
-  --border-soft: #162832;
-  --border-muted: #1a2b36;
-  --button-border: #273d4e;
-  --accent: #20d5ef;
-  --accent-hover: #79edff;
-  --accent-border: #069cc4;
-  --accent-deep-bg: #008cb7;
-  --accent-deep-hover: #00a1cc;
-  --accent-soft-bg: #062536;
-  --accent-active-bg: #063247;
-  --accent-active-text: #70e7fb;
-  --text-strong: #edf3f7;
-  --text: #c7d5df;
-  --text-muted: #8c9fad;
   --brand-start: #20d5ef;
   --brand-end: #00a2c7;
   --preset-texture-bg: #30203e;
@@ -5630,7 +5536,7 @@ button.dedup-play-button[data-playing] {
 .workbench-nav button[aria-pressed='true']::after { background: var(--accent); border-radius: 1px; bottom: -1px; content: ""; height: 2px; inset-inline: 0; position: absolute; }
 .topbar-actions { gap: 7px; }
 .topbar .notice { font-size: 11px; }
-.workspace { max-width: none; height: calc(100dvh - 168px); grid-template-columns: minmax(280px, 28fr) minmax(400px, 41fr) minmax(330px, 30fr); gap: 12px; }
+.workspace { max-width: none; height: calc(100dvh - 168px); grid-template-columns: minmax(280px, 25fr) minmax(400px, 47fr) minmax(330px, 28fr); gap: 12px; }
 .panel { border-radius: 7px; padding: 13px; }
 .panel-title { flex: none; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft); margin-bottom: 12px; }
 .panel-title h2 { font-size: 16px; font-weight: 600; }
@@ -5745,7 +5651,7 @@ button.dedup-play-button[data-playing] {
   .topbar h1 { font-size: 23px; }
   .brand-wave { width: 34px; height: 34px; }
   .workbench-nav { gap: 24px; }
-  .workspace { grid-template-columns: minmax(270px, 28fr) minmax(360px, 41fr) minmax(310px, 31fr); }
+  .workspace { grid-template-columns: minmax(270px, 27fr) minmax(360px, 44fr) minmax(310px, 29fr); }
   .player-track-info { width: 300px; }
 }
 @media (min-width: 1181px) and (max-width: 1300px) {
@@ -5848,21 +5754,9 @@ button.dedup-play-button[data-playing] {
   --workbench-dialog-shadow: 0 16px 48px var(--shadow-dialog-strong);
 }
 :root[data-theme="dark"] {
-  --border-strong: #355364;
-  --accent-soft-border: #17556a;
-  --accent-muted-border: #204858;
-  --accent-muted-bg: #091c27;
-  --accent-active-border: #20bfdc;
-  --focus-ring: #20d5ef;
-  --preset-selected-bg: #102c28;
-  --preset-selected-border: #327d70;
-  --preset-selected-text: #89dcc6;
   --preset-percussion-bg: #102f1b;
   --preset-percussion-border: #369653;
   --preset-percussion-text: #62d98a;
-  --blue-bg-active: #092c3b;
-  --blue-border-active: #168fb1;
-  --blue-text-active: #78daee;
   --warning-soft-bg: #302613;
   --warning-soft-border: #977024;
   --warning-text: #e9b34d;
@@ -5937,9 +5831,6 @@ button.dedup-play-button[data-playing] {
   border: 1px solid var(--accent-border);
   border-radius: var(--workbench-radius);
   color: var(--inverse-text);
-}
-:root[data-theme="dark"] .workspace :is(.stage-start-button, .embedding-search-button, .text-search-button) {
-  color: var(--app-bg);
 }
 .text-preset-menu {
   border-color: var(--accent-soft-border);
@@ -6154,8 +6045,6 @@ button.dedup-play-button[data-playing] {
   --cluster-candidate: #7cc4ea;
   --cluster-selected: #f07a9e;
   --cluster-reference: #f1f7ff;
-  --cluster-library: #1a2433;
-  --cluster-library-iqr: #2a3a50;
 }
 
 .embedding-search-row {
@@ -6584,4 +6473,198 @@ th.cluster-map-number { text-align: right; }
 @media (max-width: 600px) {
   .cluster-map-backdrop { padding: 0; }
   .cluster-map-dialog { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+}
+
+/* Dark theme palette: neutral greys, one flat blue. --accent is white here,
+   because it colours button text and icons; fills and marks take --signal. */
+:root[data-theme="dark"] {
+  --app-bg: #171717;
+  --surface: #1d1d1d;
+  --surface-muted: #272727;
+  --surface-subtle: #222222;
+  --surface-raised: #2c2c2c;
+  --surface-disabled: #1d1d1d;
+  --surface-disabled-border: rgba(255, 255, 255, 0.06);
+  --button-bg: rgba(255, 255, 255, 0.08);
+  --button-border: rgba(255, 255, 255, 0.09);
+  --button-text: #ffffff;
+  --border: rgba(255, 255, 255, 0.13);
+  --border-soft: rgba(255, 255, 255, 0.07);
+  --border-muted: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --border-dashed: rgba(255, 255, 255, 0.22);
+  --app-text: #f2f2f2;
+  --text-strong: #ffffff;
+  --text: #f2f2f2;
+  --text-track: #f2f2f2;
+  --body-copy: #f2f2f2;
+  --text-chip: #f2f2f2;
+  --text-muted: #adadad;
+  --meta-label: #adadad;
+  --text-soft: #999999;
+  --text-faint: #999999;
+  --text-disabled: #999999;
+  --process-idle: #999999;
+  --accent: #ffffff;
+  --accent-hover: #ffffff;
+  --accent-border: rgba(255, 255, 255, 0.18);
+  --accent-border-hover: rgba(255, 255, 255, 0.4);
+  --accent-strong-bg: #1c7bff;
+  --accent-soft-bg: rgba(20, 121, 255, 0.24);
+  --accent-muted-bg: rgba(255, 255, 255, 0.1);
+  --accent-soft-border: transparent;
+  --accent-muted-border: rgba(255, 255, 255, 0.07);
+  --accent-active-bg: #1c7bff;
+  --accent-active-border: #1c7bff;
+  --accent-active-text: #ffffff;
+  --focus-ring: #3a8dff;
+  --accent-deep-bg: #1c7bff;
+  --accent-deep-hover: #3d93ff;
+  --signal: #1c7bff;
+  --signal-fill: linear-gradient(100deg, #19b0ff, #1c7bff 50%, #2456f0);
+  --on-signal: #ffffff;
+  --signal-text: #3ea6ff;
+  --signal-border: #3a8dff;
+  --blue-bg: rgba(255, 255, 255, 0.08);
+  --blue-bg-hover: rgba(255, 255, 255, 0.14);
+  --blue-bg-active: #1c7bff;
+  --blue-border: transparent;
+  --blue-border-hover: rgba(255, 255, 255, 0.22);
+  --blue-border-active: #1c7bff;
+  --blue-text: #ffffff;
+  --blue-text-hover: #ffffff;
+  --blue-text-active: #ffffff;
+  --preset-selected-bg: rgba(20, 121, 255, 0.24);
+  --preset-selected-border: #1c7bff;
+  --preset-selected-text: #8cc4ff;
+  --player-glow-opacity: 0;
+  --notice-ok-bg: rgba(255, 255, 255, 0.08);
+  --notice-ok-border: transparent;
+  --danger-bg: rgba(255, 107, 107, 0.1);
+  --danger-soft-bg: rgba(255, 107, 107, 0.14);
+  --danger-muted-bg: rgba(255, 107, 107, 0.1);
+  --danger-border: transparent;
+  --danger-soft-border: transparent;
+  --danger-muted-border: transparent;
+  --danger-border-hover: #ff6b6b;
+  --danger-text: #ff9d98;
+  --danger-soft-text: #ff9d98;
+  --danger-text-hover: #ffc1bd;
+  --preset-groove-bg: #2c3440;
+  --preset-groove-border: #7189ad;
+  --preset-groove-text: #b9cbe6;
+  --overlay: rgba(0,0,0,.55);
+  --overlay-strong: rgba(0,0,0,.66);
+  --overlay-deeper: rgba(0,0,0,.72);
+  --tooltip-bg: #303030;
+  --cluster-library: #303030;
+  --cluster-library-iqr: #444444;
+}
+:root[data-theme="dark"] [data-key="1A"] { --key: #6ef5e3; }
+:root[data-theme="dark"] [data-key="2A"] { --key: #8bf3b3; }
+:root[data-theme="dark"] [data-key="3A"] { --key: #b7f796; }
+:root[data-theme="dark"] [data-key="4A"] { --key: #ffe092; }
+:root[data-theme="dark"] [data-key="5A"] { --key: #ffc7b1; }
+:root[data-theme="dark"] [data-key="6A"] { --key: #feb7bd; }
+:root[data-theme="dark"] [data-key="7A"] { --key: #feb3d1; }
+:root[data-theme="dark"] [data-key="8A"] { --key: #f3b3e8; }
+:root[data-theme="dark"] [data-key="9A"] { --key: #e1bbff; }
+:root[data-theme="dark"] [data-key="10A"] { --key: #c4d4fc; }
+:root[data-theme="dark"] [data-key="11A"] { --key: #99e9f9; }
+:root[data-theme="dark"] [data-key="12A"] { --key: #6bf4f3; }
+:root[data-theme="dark"] [data-key="1B"] { --key: #0eecc8; }
+:root[data-theme="dark"] [data-key="2B"] { --key: #41ed81; }
+:root[data-theme="dark"] [data-key="3B"] { --key: #88f34f; }
+:root[data-theme="dark"] [data-key="4B"] { --key: #ffcc47; }
+:root[data-theme="dark"] [data-key="5B"] { --key: #fea679; }
+:root[data-theme="dark"] [data-key="6B"] { --key: #ff8995; }
+:root[data-theme="dark"] [data-key="7B"] { --key: #ff80b4; }
+:root[data-theme="dark"] [data-key="8B"] { --key: #ed84da; }
+:root[data-theme="dark"] [data-key="9B"] { --key: #cd90fd; }
+:root[data-theme="dark"] [data-key="10B"] { --key: #a0b7fd; }
+:root[data-theme="dark"] [data-key="11B"] { --key: #56d9f8; }
+:root[data-theme="dark"] [data-key="12B"] { --key: #08ecea; }
+:root[data-theme="dark"] :is(.library-track-key, .player-key strong)[data-key] { background: var(--key); color: var(--app-bg); font-weight: 600; border-radius: 4px; }
+:root[data-theme="dark"] .player-key strong[data-key] { padding: 0 8px; }
+:root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .scan-import-ok-button, .sonara-settings-ok-button, .ml-settings-ok-button, .player-play) { background: var(--signal); color: var(--on-signal); border-color: transparent; box-shadow: none; }
+:root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .player-play):disabled { opacity: 1; filter: saturate(.45); }
+/* Everything filled with the accent carries the same white text. */
+:root[data-theme="dark"] :is(.segmented, .sb-shapes) button.active, :root[data-theme="dark"] button.active:is(.library-playback-shuffle-button, .library-sort-direction-button, .audio-dedup-button, .result-seed-button, .model-search-tab, .reference-compare-verdict-button, .intent-relevant),
+:root[data-theme="dark"] :is(.scan-import-format-chip.selected, .seed-chip, .seed-chip button.icon-button, .dedup-toggle[aria-checked="true"], .dedup-play-button[data-playing], .dedup-role, .dedup-primary-button, .cluster-map-play-button[data-playing], details[open] .step-no),
+:root[data-theme="dark"] .cluster-map-sort button[aria-pressed="true"] { background: var(--signal); border-color: transparent; color: var(--on-signal); }
+:root[data-theme="dark"] .sb-mode .segmented button.active { background: var(--surface); color: var(--text-strong); }
+:root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .scan-import-ok-button, .sonara-settings-ok-button, .ml-settings-ok-button, .player-play):not(:disabled):hover { background: var(--signal); color: var(--on-signal); filter: brightness(1.12); }
+/* The logo matches the player slider: its six bars step from cyan to blue, with a soft glow. */
+:root[data-theme="dark"] .brand-wave { color: var(--signal); overflow: visible; stroke-width: 2.4; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--signal) 85%, transparent)); }
+:root[data-theme="dark"] .brand-wave path:nth-child(1) { stroke: color-mix(in srgb, var(--brand-start) 100%, var(--signal)); }
+:root[data-theme="dark"] .brand-wave path:nth-child(2) { stroke: color-mix(in srgb, var(--brand-start) 80%, var(--signal)); }
+:root[data-theme="dark"] .brand-wave path:nth-child(3) { stroke: color-mix(in srgb, var(--brand-start) 60%, var(--signal)); }
+:root[data-theme="dark"] .brand-wave path:nth-child(4) { stroke: color-mix(in srgb, var(--brand-start) 40%, var(--signal)); }
+:root[data-theme="dark"] .brand-wave path:nth-child(5) { stroke: color-mix(in srgb, var(--brand-start) 20%, var(--signal)); }
+/* Thin letters lose the blue, so the tabs have white text and blue icons, and the open view a blue line. */
+:root[data-theme="dark"] .workbench-nav button[aria-pressed="true"] { color: var(--text-strong); }
+:root[data-theme="dark"] .workbench-nav button svg { color: var(--signal-text); }
+:root[data-theme="dark"] .workbench-nav button[aria-pressed="true"]::after { background: var(--signal); height: 3px; inset-inline: -10px; }
+@media (max-width: 600px) { :root[data-theme="dark"] .workbench-nav button[aria-pressed="true"]::after { inset-inline: -5px; } }
+:root[data-theme="dark"] .panel-title > svg { color: var(--text-muted); }
+:root[data-theme="dark"] .search-tabs button.active, :root[data-theme="dark"] .track-panel .library-search-mode-toggle button.active { background: var(--signal); color: var(--on-signal); border-color: transparent; box-shadow: none; }
+:root[data-theme="dark"] input:is([type="range"], [type="checkbox"]) { accent-color: var(--signal-border); }
+:root[data-theme="dark"] .library-track-bpm { background: none; color: var(--text-strong); font-size: 13px; font-weight: 650; }
+:root[data-theme="dark"] :is(.library-track-key, .player-key strong):not([data-key]) { background: none; color: var(--text-muted); }
+:root[data-theme="dark"] .player-artwork { color: var(--text); background: var(--button-bg); border-color: transparent; }
+:root[data-theme="dark"] .workspace :is(input:not([type="range"]):not([type="checkbox"]), select, textarea) { background: var(--surface-muted); border-color: var(--border); }
+:root[data-theme="dark"] .stage-row .stop-button { border-color: transparent; }
+:root[data-theme="dark"] .player-dock { background: var(--surface-subtle); border: 1px solid var(--border-soft); animation: none; }
+:root[data-theme="dark"] .player-dock::before { display: none; }
+:root[data-theme="dark"] .player-dock::after { background: none; box-shadow: none; }
+:root[data-theme="dark"] .panel { border-color: var(--border-soft); box-shadow: none; }
+:root[data-theme="dark"] .track-list .track-row.is-playing { background: color-mix(in srgb, var(--signal) 20%, transparent); box-shadow: inset 0 0 0 1px var(--signal-border); }
+:root[data-theme="dark"] .track-list .is-playing .track-preview-button { background: var(--signal); color: var(--on-signal); border-color: transparent; }
+:root[data-theme="dark"] .scan-import-start-toast { background: var(--surface-raised); }
+/* The library and the player sit one shade above the side panels. */
+:root[data-theme="dark"] :is(.track-panel, .sb-workspace > .panel:nth-child(2)) { background: var(--surface-subtle); }
+/* A button is either solid blue or neutral, never a dim blue tint. */
+:root[data-theme="dark"] .sonara-control-bar button[aria-expanded="true"] { background: var(--signal); border-color: transparent; color: var(--on-signal); }
+:root[data-theme="dark"] .embedding-random-track-button:not(:hover) { background: var(--button-bg); border-color: transparent; }
+:root[data-theme="dark"] .track-list .track-row:not(:hover, .has-playback, .is-playing) { background: var(--app-bg); }
+:root[data-theme="dark"] .search-tabs button:not(.active) { color: var(--button-text); }
+:root[data-theme="dark"] .sonara-control-bar button[aria-expanded] span { color: inherit; }
+/* The guide follows the top bar: white text for the open page and section, blue icon and line. Links stay blue. */
+:root[data-theme="dark"] .toc-page:is(:hover, [aria-current]) .sb-icon, :root[data-theme="dark"] .doc a:not(.toc a) { color: var(--signal-text); }
+:root[data-theme="dark"] .toc-line { background: var(--signal); width: 3px; }
+:root[data-theme="dark"] .doc-intro [data-icon] { background: var(--signal-fill); color: var(--on-signal); }
+/* Notes are tinted by kind: blue for examples and proposals, amber for warnings, like the chip inside. */
+:root[data-theme="dark"] .doc-notice { background: color-mix(in srgb, var(--signal) 14%, transparent); border: 1px solid color-mix(in srgb, var(--signal-text) 40%, transparent); border-radius: 6px; }
+:root[data-theme="dark"] .doc-notice:has(.warn) { background: color-mix(in srgb, var(--warning-text) 10%, transparent); border-color: color-mix(in srgb, var(--warning-text) 40%, transparent); }
+:root[data-theme="dark"] :is(.sb-chip.example, .sb-example) { background: color-mix(in srgb, var(--signal) 14%, transparent); border-color: color-mix(in srgb, var(--signal-text) 55%, transparent); color: var(--text); }
+:root[data-theme="dark"] .compare div:nth-child(2) dt { color: var(--signal-text); }
+/* Marks, charts, progress and chosen states stay blue although --accent is white. */
+:root[data-theme="dark"] :is(.process-box progress, .sb-progress progress) { accent-color: var(--signal-border); }
+:root[data-theme="dark"] :is(.sb-band, .sb-col:hover, .sb-col.on, .ribbon .sb-col.playing, .sb-handle, .sb-seamsvg .over, .sb-radar .me) { fill: var(--signal-border); }
+:root[data-theme="dark"] :is(.sb-target, .sb-spark .cue, .sb-radar .me, .sheetsage-tempo-line, .sheetsage-note-vocal) { stroke: var(--signal-text); }
+:root[data-theme="dark"] :is(.sheetsage-legend span:first-child, .player-state[data-state="playing"], .player-dock > button.icon-button.player-repeat-button.active) { color: var(--signal-text); }
+:root[data-theme="dark"] :is(.sb-funnel i, .sb-scale .bar i, .trk .bar i) { background: var(--signal); }
+:root[data-theme="dark"] .cluster-map-button[data-ready]::after, :root[data-theme="dark"] .cluster-map-loading-progress::before { background: var(--signal); }
+:root[data-theme="dark"] :is(.log-levels [aria-pressed="true"], button.feature-badge[aria-pressed="true"], #found button[aria-pressed="true"], .trk.on .sb-play) { background: var(--signal); border-color: transparent; color: var(--on-signal); }
+/* Player sliders: a cyan-to-blue fill with a soft neon halo. --fill (0 to 1) comes from PlayerDock.
+   16px is the thumb, so the fill always ends at its centre. */
+:root[data-theme="dark"] .player-dock input[type="range"] { appearance: none; cursor: pointer; background: radial-gradient(closest-side, color-mix(in srgb, var(--signal) 50%, transparent), transparent) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat; }
+:root[data-theme="dark"] .player-dock input[type="range"]::-webkit-slider-runnable-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
+:root[data-theme="dark"] .player-dock input[type="range"]::-moz-range-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
+:root[data-theme="dark"] .player-dock input[type="range"]::-webkit-slider-thumb { appearance: none; margin-top: -5px; box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
+:root[data-theme="dark"] .player-dock input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
+:root[data-theme="dark"] .player-dock input[type="range"]:is(:hover, :active, :focus-visible):not(:disabled)::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 35%, transparent), 0 0 14px 2px var(--signal); }
+:root[data-theme="dark"] .player-dock input[type="range"]:disabled { background: none; cursor: not-allowed; }
+:root[data-theme="dark"] .player-dock input[type="range"]:disabled::-webkit-slider-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
+:root[data-theme="dark"] .player-dock input[type="range"]:disabled::-moz-range-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
+/* The logo bars move while a track plays and hold still on pause. Each bar has its own tempo, so they never line up. */
+@keyframes brand-wave-bar { 50% { transform: scaleY(.78); } }
+@media (prefers-reduced-motion: no-preference) {
+  .brand-wave path { transform-box: fill-box; transform-origin: center; animation: brand-wave-bar 3.2s ease-in-out infinite paused; }
+  .brand-wave path:nth-child(2) { animation-duration: 2.7s; }
+  .brand-wave path:nth-child(3) { animation-duration: 3.8s; }
+  .brand-wave path:nth-child(4) { animation-duration: 2.4s; }
+  .brand-wave path:nth-child(5) { animation-duration: 3.5s; }
+  .brand-wave path:nth-child(6) { animation-duration: 2.9s; }
+  .app-shell:has(.player-state[data-state="playing"]) .brand-wave path { animation-play-state: running; }
 }

@@ -1,4 +1,4 @@
-/* Связь страниц SET с сервером: треки всегда из выбранной базы, звук прямо из файлов.
+/* Связь страниц SET BUILDER с сервером: треки всегда из выбранной базы, звук прямо из файлов.
    Своих копий у страниц нет: перед каждой сборкой библиотека сверяется заново. */
 "use strict";
 async function api(path, body) {
@@ -7,7 +7,7 @@ async function api(path, body) {
   catch { throw new Error("The DJTS server is not responding."); }
   if (r.ok) return r;
   const detail = await r.json().then((x) => x.detail, () => "");
-  if (r.status === 404 && detail === "Not Found") throw new Error("The DJTS server was started before SET was added. Restart it.");
+  if (r.status === 404 && detail === "Not Found") throw new Error("The DJTS server was started before SET BUILDER was added. Restart it.");
   if (r.status === 400) throw new Error("No database selected. Choose one in LIBRARY, panel 1.");
   if (r.status === 502 || r.status === 500 && !detail) throw new Error("The DJTS server is not responding.");
   throw new Error(typeof detail === "string" && detail ? detail : `Server error ${r.status}`);
@@ -47,7 +47,7 @@ function clipSource(clip) {
   const [a, b, bars, option] = clip.slice(1).split("-").map(Number), x = db.byId.get(a), y = db.byId.get(b), q = Engine.seam(db, x, y, bars, option);
   return { url: `/api/set/seam?${new URLSearchParams({ first: a, second: b, leave: q.from, enter: q.into, seconds: q.seconds, ratio: q.tempo.ratio, first_lufs: x.lufs, second_lufs: y.lufs })}` };
 }
-/* Вкладка SET в приложении: текущий сет и плеер живут там. */
+/* Вкладка SET BUILDER в приложении: текущий сет и плеер живут там. */
 const Host = {
   embedded: parent !== window,
   send(type, data = {}) { if (this.embedded) parent.postMessage({ source: "djts-set", type, ...data }, location.origin); },

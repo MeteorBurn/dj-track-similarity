@@ -1,4 +1,4 @@
-/* Общие поверхности SET и лента двух дек. */
+/* Общие поверхности SET BUILDER и лента двух дек. */
 :root {
   --wave-low: var(--cluster-f0); --wave-mid: var(--cluster-f1); --wave-high: var(--text-strong);
   --deck-height: 66px;

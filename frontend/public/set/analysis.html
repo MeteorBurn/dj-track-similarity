@@ -9,7 +9,7 @@
 <a href="#reset">Reset</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Analysis</h1>
-<p class="lead">Analysis listens to each track once and stores what it finds, so search and SET can use it. Audio files are not changed.</p></header>
+<p class="lead">Analysis listens to each track once and stores what it finds, so search and SET BUILDER can use it. Audio files are not changed.</p></header>
 <h2 id="run">Run an analysis</h2>
 <div class="demo"><ol class="sequence">
 <li>Open <b>SONARA analysis settings</b> and choose the <b>BPM range</b>. The first run locks it.</li>
@@ -20,7 +20,7 @@
 <h2 id="models">What each model gives</h2>
 <p>SONARA is required, each ML model is optional.</p>
 <div class="tw"><table><thead><tr><th style="width:19%">Model</th><th style="width:38%">What it gives</th><th>What needs it</th></tr></thead><tbody>
-<tr><td>SONARA</td><td>BPM, key, loudness, rhythm, timbre, structure and an audio fingerprint</td><td>All ML models, SET, <b>Audio Dedup</b>, <b>REFERENCE</b> with SONARA, <b>Results map</b> (also needs an ML model)</td></tr>
+<tr><td>SONARA</td><td>BPM, key, loudness, rhythm, timbre, structure and an audio fingerprint</td><td>All ML models, SET BUILDER, <b>Audio Dedup</b>, <b>REFERENCE</b> with SONARA, <b>Results map</b> (also needs an ML model)</td></tr>
 <tr><td>MAEST</td><td>Up to three genres and a syncopated rhythm mark</td><td>Genre search in the library, the syncopated filter, <b>Save Genres</b>, <b>REFERENCE</b></td></tr>
 <tr><td>MERT-v2</td><td>A sound profile: key, timbre, rhythm, groove</td><td><b>REFERENCE</b></td></tr>
 <tr><td>SHEETSAGE-v2</td><td>Beats, sections, keys and melody</td><td>Its block in <a href="track.html">Track details</a>, <b>REFERENCE</b></td></tr>
@@ -60,6 +60,6 @@
 
 <h2 id="reset">Reset</h2>
 <p>The bin beside a model deletes its results for all tracks. Other models keep theirs.</p>
-<div class="doc-notice"><span class="sb-chip warn">Only a new analysis brings them back</span><span><b>Reset SONARA</b> also unlocks the BPM range, and SET, ML analysis and duplicate search wait for a new SONARA run. <b>Reset MAEST</b> removes genres from search, but not from your files.</span></div>
+<div class="doc-notice"><span class="sb-chip warn">Only a new analysis brings them back</span><span><b>Reset SONARA</b> also unlocks the BPM range, and SET BUILDER, ML analysis and duplicate search wait for a new SONARA run. <b>Reset MAEST</b> removes genres from search, but not from your files.</span></div>
 </article>
 </main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script>docHeader();</script></body></html>

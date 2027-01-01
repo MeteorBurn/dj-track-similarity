@@ -1,4 +1,4 @@
-/* Вкладка SET. Треки берутся из выбранной базы (library.js), сет считает engine.js; всё от моделей помечено «пример». */
+/* Вкладка SET BUILDER. Треки берутся из выбранной базы (library.js), сет считает engine.js; всё от моделей помечено «пример». */
 "use strict";
 let db = Library.db;
 const { SHAPES, COLORS } = Engine;
@@ -109,7 +109,7 @@ const outline = (p) => { const l = p.map((v, i) => `${(i / (p.length - 1)) * 96 
 const seg = (key, options, cur) => `<div class="segmented" role="group">${options.map(([v, n, t]) => `<button type="button" data-act="opt" data-key="${key}" data-v2="${v}" class="${String(cur) === String(v) ? "active" : ""}" aria-pressed="${String(cur) === String(v)}" title="${t || ""}">${n}</button>`).join("")}</div>`;
 function recipe() {
   const r = S.recipe, scroll = $("#recipe .sb-body")?.scrollTop || 0;
-  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2><button type="button" class="sb-try" data-act="guide" aria-haspopup="dialog" title="How to build a set, step by step">${icon("book-open")}Guide</button></div><div class="sb-body">
+  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2></div><div class="sb-body">
   <section class="sb-field" id="line-field"><header><b>Set arc</b><span>${SHAPES[r.shape]?.hint || "Custom shape"}</span></header>
     <div class="sb-shapes" role="group" aria-label="Set shape">${Object.entries(SHAPES).map(([k, s]) => `<button type="button" data-act="shape" data-v2="${k}" class="${r.shape === k ? "active" : ""}" aria-pressed="${r.shape === k}" title="${s.hint}">${outline(s.points)}<span>${s.name}</span></button>`).join("")}</div>
     <div class="sb-tempo"><span>BPM</span><input id="bpmFrom" type="number" min="60" max="200" step="0.5" value="${r.bpmFrom}" aria-label="${r.bpmMode === "line" ? "Tempo at the bottom of the curve" : "Tempo at the start"}">${icon("arrow-right")}<input id="bpmTo" type="number" min="60" max="200" step="0.5" value="${r.bpmTo}" aria-label="${r.bpmMode === "line" ? "Tempo at the peak" : "Tempo at the end"}"></div>
@@ -314,7 +314,7 @@ function setPanel() {
   else if (set) {
     body += set.items.map((id, i) => card(id, i) + (i < set.items.length - 1 ? link(i) : "")).join("");
     const todo = set.items.slice(1).map((_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]);
-    body += `<div class="sb-done" id="done"><div class="sb-row"><button type="button" class="stage-start-button" data-act="takeall" ${Host.embedded && added < tracks.length ? "" : "disabled"}>${icon(added === tracks.length ? "check" : "plus")}${added === tracks.length ? "All tracks added" : "Add all to the current set"}</button><span class="sb-hint">${added} of ${tracks.length} added. ${Host.embedded ? "To save the set, open LIBRARY and the EXPORT tab." : "To add tracks, open the SET tab in DJTS."}</span></div>${todo.length ? `<p class="sb-hint">Listen to these transitions before exporting: ${todo.map((i) => `${i + 1}→${i + 2}`).join(", ")}.</p>` : ""}</div>`;
+    body += `<div class="sb-done" id="done"><div class="sb-row"><button type="button" class="stage-start-button" data-act="takeall" ${Host.embedded && added < tracks.length ? "" : "disabled"}>${icon(added === tracks.length ? "check" : "plus")}${added === tracks.length ? "All tracks added" : "Add all to the current set"}</button><span class="sb-hint">${added} of ${tracks.length} added. ${Host.embedded ? "To save the set, open LIBRARY and the EXPORT tab." : "To add tracks, open the SET BUILDER tab in DJTS."}</span></div>${todo.length ? `<p class="sb-hint">Listen to these transitions before exporting: ${todo.map((i) => `${i + 1}→${i + 2}`).join(", ")}.</p>` : ""}</div>`;
   }
   el.innerHTML = `<div class="panel-title">${icon("list-music")}<h2>${browseAnchors() ? "Library" : "Tracks and transitions"}</h2>
     ${browseAnchors() ? `<button type="button" class="sb-try" data-act="example">${icon("dices")}Try example</button>` : set && S.view !== "calc" ? `<span class="sb-aside">${added} / ${tracks.length} added</span>` : ""}</div>
@@ -448,7 +448,6 @@ document.addEventListener("playersync", () => { $$(".ribbon .sb-col").forEach((c
 
 /* ---------- действия ---------- */
 const act = {
-  guide: () => { if (Host.embedded) Host.send("guide"); else location.href = "build.html"; },
   key: (d) => {
     const r = S.recipe, end = (role) => { const x = r.refs.find((y) => y.role === role); return x && T(x.id).key; };
     if (d.v2 === "range" && r.key.mode !== "range") Object.assign(r.key, { from: end("start") || r.key.from, to: end("end") || end("start") || r.key.to });
@@ -559,6 +558,5 @@ Host.on({
   playlist: (m) => { S.taken = new Set(m.ids); render(); },
   shown: () => { if (S.view !== "calc") load(); },
   hidden: () => Player.audio.pause(),
-  "guide-closed": () => $("[data-act=guide]").focus(),
 });
 load();

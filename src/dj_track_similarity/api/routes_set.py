@@ -1,4 +1,4 @@
-"""What the SET pages read: the current library's SONARA fields and audio. Nothing is written."""
+"""What the SET BUILDER pages read: the current library's SONARA fields and audio. Nothing is written."""
 
 from __future__ import annotations
 

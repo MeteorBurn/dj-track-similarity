@@ -5,11 +5,11 @@
 <a href="#questions">DJ questions</a>
 <a href="#roles">Model roles</a>
 <a href="#outro">Exit point example</a>
-<a href="#interface">Changes in SET</a></nav>
+<a href="#interface">Changes in SET BUILDER</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Model integration</h1>
-<p class="lead">SET works on SONARA data today. This page proposes how models could refine it.</p></header>
-<div class="doc-notice"><span class="sb-chip example">Proposal</span><span>No models are connected. For samples, switch on <b>Model preview</b> in <a href="index.html">SET</a>. The track order stays.</span></div>
+<p class="lead">SET BUILDER works on SONARA data today. This page proposes how models could refine it.</p></header>
+<div class="doc-notice"><span class="sb-chip example">Proposal</span><span>No models are connected. For samples, switch on <b>Model preview</b> in <a href="index.html">SET BUILDER</a>. The track order stays.</span></div>
 <h2 id="rules">Three rules</h2>
 <ol class="principles"><li><b>Scores of different models are never added.</b> Scales differ, and a sum hides the reason. Each model answers its own question on its own line.</li>
 <li><b>A model narrows the list before the build.</b> It adds no points to a transition, so you can see what removed a track.</li>
@@ -41,7 +41,7 @@
 <div><dt>Model</dt><dd>SheetSage2: where the melody and vocals are</dd></div>
 <div><dt>How to combine</dt><dd>Voices in both tracks within the overlap: <b>Workable</b> and a moved point</dd></div>
 <div><dt>If they disagree</dt><dd><b>SheetSage2</b></dd></div>
-<div><dt>Without the model</dt><dd>No check, as in SET now</dd></div>
+<div><dt>Without the model</dt><dd>No check, as in SET BUILDER now</dd></div>
 </dl></details>
 <details>
 <summary><strong>Does it sound like my anchor?</strong><span class="sb-chip">MuQ · MERT</span></summary>
@@ -50,7 +50,7 @@
 <div><dt>Model</dt><dd>MuQ: overall sound. MERT: a second opinion on the musical pattern</dd></div>
 <div><dt>How to combine</dt><dd>MuQ keeps the tracks closest to the anchor. SONARA axes order them</dd></div>
 <div><dt>If they disagree</dt><dd><b>MuQ</b> decides “similar”. SONARA explains how the track differs</dd></div>
-<div><dt>Without the model</dt><dd>Character on five axes, as in SET now</dd></div>
+<div><dt>Without the model</dt><dd>Character on five axes, as in SET BUILDER now</dd></div>
 </dl></details>
 <details>
 <summary><strong>Is it the right style?</strong><span class="sb-chip">MAEST</span></summary>
@@ -77,7 +77,7 @@
 <div><dt>Model</dt><dd>Rhythm Lab: energy</dd></div>
 <div><dt>How to combine</dt><dd>A third mark on the same chart. A setting chooses what leads: SONARA or energy</dd></div>
 <div><dt>If they disagree</dt><dd><b>You choose</b> which leads. A large gap gets the label “loud but calm”</dd></div>
-<div><dt>Without the model</dt><dd>The arc uses two fields, as in SET now</dd></div>
+<div><dt>Without the model</dt><dd>The arc uses two fields, as in SET BUILDER now</dd></div>
 </dl></details>
 <details>
 <summary><strong>What mood? Danceable? Too aggressive?</strong><span class="sb-chip">Rhythm Lab</span></summary>
@@ -95,7 +95,7 @@
 <div><dt>Model</dt><dd>SheetSage2: its own beats and bars</dd></div>
 <div><dt>How to combine</dt><dd>They match: the entry point is safer. They differ: <b>Check by ear</b> and both grids on the chart</dd></div>
 <div><dt>If they disagree</dt><dd><b>Neither</b>. Your ear settles it</dd></div>
-<div><dt>Without the model</dt><dd>Beatgrid checked against onsets, as in SET now</dd></div>
+<div><dt>Without the model</dt><dd>Beatgrid checked against onsets, as in SET BUILDER now</dd></div>
 </dl></details>
 <details>
 <summary><strong>Do the keys fit?</strong><span class="sb-chip">SONARA</span></summary>
@@ -119,7 +119,7 @@
 </tbody></table></div>
 <h2 id="outro">How the exit point is chosen now</h2>
 <div class="demo"><ol class="sequence"><li>SONARA gives the four-bar phrase starts in the last 64 s before the overlap.</li><li>Each is rated by loudness step and dip. Among similar ones the later wins.</li><li>The best point is checked for tempo, loudness, onsets and beatgrid.</li><li>The best: 5:58, 2 LU quieter than usual, 5 onsets per second <span class="sb-chip example">example</span>. Verdict: <b>Good</b>.</li><li>The strip above the curve shows which section the point is in. The <b>Bass</b> line suggests where to swap basses.</li></ol></div>
-<h2 id="interface">Where it would appear in SET</h2>
+<h2 id="interface">Where it would appear in SET BUILDER</h2>
 <div class="tw"><table><thead><tr><th>Place</th><th>What would be added</th><th>What stays</th></tr></thead><tbody>
 <tr><td>Recipe</td><td>A theme in words, a style, anchors matched by sound, what leads the arc</td><td>Anchors, arc, length, tempo</td></tr>
 <tr><td>Timeline</td><td>A third mark: energy or mood</td><td>Two SONARA marks</td></tr>

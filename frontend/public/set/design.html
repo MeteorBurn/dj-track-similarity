@@ -3,7 +3,7 @@
 <nav class="toc" aria-label="DJTS guide">
 <a href="#idea">Set timeline</a>
 <a href="#data">Showing data</a>
-<a href="#new">SET components</a>
+<a href="#new">SET BUILDER components</a>
 <a href="#reuse">DJTS components</a>
 <a href="#color">Colors and contrast</a>
 <a href="#space">Sizes and type</a>
@@ -11,24 +11,24 @@
 <a href="#text">Wording</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Design system</h1>
-<p class="lead">Two decks set the rhythm of SET. Tracks alternate between blue deck A and orange deck B, so the color links a place on the timeline, a track card and a slot in the plan.</p></header>
+<p class="lead">Two decks set the rhythm of SET BUILDER. Tracks alternate between blue deck A and orange deck B, so the color links a place on the timeline, a track card and a slot in the plan.</p></header>
 <h2 id="idea">Set timeline</h2>
 <p>The line shows how the set develops. After a build, track width on the timeline matches playing time. Click a track or a transition mark to open <b>Details</b>.</p>
 <div class="demo" id="d-line"></div>
 <h2 id="data">Data on screen</h2>
 <div class="tw"><table><thead><tr><th style="width:17%">Group</th><th style="width:17%">Form</th><th style="width:33%">Live example</th><th>Rule</th></tr></thead><tbody id="kinds"><tr><td colspan="4" role="status">Loading an example from the library…</td></tr></tbody></table></div>
-<h2 id="new">SET components</h2><div id="comps"></div>
+<h2 id="new">SET BUILDER components</h2><div id="comps"></div>
 <h2 id="reuse">What comes from DJTS</h2>
-<div class="tw"><table><thead><tr><th style="width:30%">From DJTS</th><th>Where in SET</th></tr></thead><tbody>
+<div class="tw"><table><thead><tr><th style="width:30%">From DJTS</th><th>Where in SET BUILDER</th></tr></thead><tbody>
 <tr><td><code>panel</code>, <code>panel-title</code></td><td>Three panels: <b>Recipe</b>, <b>Tracks and transitions</b>, <b>Details</b>. Before a build the center shows <b>Library</b> and the right side <b>Set plan</b></td></tr>
-<tr><td><code>workbench-nav</code></td><td>The <b>SET</b> button</td></tr>
+<tr><td><code>workbench-nav</code></td><td>The <b>SET BUILDER</b> button</td></tr>
 <tr><td><code>stage-start-button</code></td><td>One main action per panel: <b>Build set</b>, <b>Add all to the current set</b></td></tr>
 <tr><td><code>segmented</code>, <code>stepper</code></td><td>One of two or three options, set length</td></tr>
 <tr><td><code>model-search-tab</code></td><td>The <b>Track</b> and <b>Transition</b> tabs</td></tr>
 <tr><td><code>icon-button</code>, <code>lucide-react</code> icons</td><td>Play, pin, exclude, add</td></tr>
 <tr><td><code>empty-state</code></td><td>No tracks to choose from, no data</td></tr>
 <tr><td><code>player-dock</code></td><td>Its rainbow edge and place at the bottom. The content is new, see “Deck”</td></tr>
-<tr><td>Hints</td><td>SET uses system tooltips (<code>title</code>). <code>useGlobalTooltip</code> covers the rest of the app only</td></tr>
+<tr><td>Hints</td><td>SET BUILDER uses system tooltips (<code>title</code>). <code>useGlobalTooltip</code> covers the rest of the app only</td></tr>
 </tbody></table></div>
 <h2 id="color">Colors</h2>
 <p>Colors come from <code>frontend/src/styles.css</code>. Contrast is measured against the panel background in the current theme. The target is 4.5 to 1 for text and 3 to 1 for graphics.</p>

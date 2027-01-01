@@ -8,7 +8,7 @@
 <a href="#decisions">Decisions</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Rollout plan</h1>
-<p class="lead">Eight steps with their own checks. The first six cover SONARA and SET: they work, but listening checks are open. The last two connect models and have not started.</p></header>
+<p class="lead">Eight steps with their own checks. The first six cover SONARA and SET BUILDER: they work, but listening checks are open. The last two connect models and have not started.</p></header>
 <h2 id="sonara">Building on SONARA data</h2>
 <div class="doc-folds rollout">
 <details open>
@@ -33,7 +33,7 @@
 <div><dt>Ready when</dt><dd>No more than one stranger per set</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">04</span><span><strong>Screen: recipe and set</strong><span class="fact">Built, your confirmation open</span><span class="step-body">SET view, arc chart, cards, all six <a href="design.html#states">states</a></span></span></summary>
+<summary><span class="step-no">04</span><span><strong>Screen: recipe and set</strong><span class="fact">Built, your confirmation open</span><span class="step-body">SET BUILDER view, arc chart, cards, all six <a href="design.html#states">states</a></span></span></summary>
 <dl class="compare">
 <div><dt>Calculated check</dt><dd>Type check, frontend build, keyboard, both themes, narrow window</dd></div>
 <div><dt>Reader check</dt><dd>Are the words in the recipe clear without hints</dd></div>
@@ -74,11 +74,11 @@
 <h2 id="evidence">Results and assumptions</h2>
 <div class="grid2"><div class="demo"><h3 style="margin-top:0"><span class="fact">Checked by calculation</span></h3><ul style="margin:0"><li>Links and spreads of fields: an old measurement on an earlier database of 10,000 tracks, before the new SONARA.</li><li>Phrase points, 1 January 2027: both points sit on a phrase start in 99.8% of 3000 random pairs (840 tracks), earlier 46% (488 tracks). Steps over 4 LU: 3.9%, earlier 4.3%. Basses overlap for at least half the transition in two pairs of three, and moving the point does not cure that.</li><li>All eight arcs build: 12 tracks, no repeats. Measured build time: 4–6 s for 10,000 tracks, about 10 s for 40,000.</li><li>Pinning, excluding, empty data, repeatable results.</li><li>2816 random pairs of similar tempo (earlier database, 9992 tracks, not recalculated): 39% <b>Good</b>, 49% <b>Workable</b>, 5% <b>Poor fit</b>, 7% <b>Check by ear</b>. Only listening can say whether the thresholds are right.</li></ul></div>
 <div class="demo"><h3 style="margin-top:0"><span class="guess">Assumptions</span></h3><ul style="margin:0"><li>All transition thresholds and arc tolerances.</li><li>That five character axes are enough without models. Probably not: in your September listening, bright strangers passed on SONARA timbre.</li><li>That 16 bars suit as the default.</li><li>That the “one” is right. SONARA reports about 0.72 on the labeled RWC-P set; not measured on your music.</li></ul></div></div>
-<h2 id="limits">Thresholds in SET</h2><p class="sb-hint">Provisional values, still to be checked by ear.</p>
+<h2 id="limits">Thresholds in SET BUILDER</h2><p class="sb-hint">Provisional values, still to be checked by ear.</p>
 <div class="tw"><table id="thr"></table></div>
 <h2 id="decisions">Interface and selection decisions</h2>
 <div class="tw"><table><thead><tr><th style="width:34%">Decision</th><th>Why</th></tr></thead><tbody>
-<tr><td>A separate SET view, not a tab in the search panel</td><td>The arc chart and a transition are unreadable in a narrow column</td></tr>
+<tr><td>A separate SET BUILDER view, not a tab in the search panel</td><td>The arc chart and a transition are unreadable in a narrow column</td></tr>
 <tr><td>A full-width timeline on top; recipe, tracks and details below</td><td>The timeline shows the shape, track lengths, overlaps and weak transitions at once. A transition needs more room, so it opens large in <b>Details</b>. Picking track by track hides where the set is heading</td></tr>
 <tr><td>Loudness and onset density shown apart</td><td>They are unrelated, so one “energy” number would mislead. The word “energy” is left to the classifier</td></tr>
 <tr><td>The worst check decides a transition</td><td>A sum of points would hide a dip behind a good tempo</td></tr>

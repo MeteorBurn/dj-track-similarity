@@ -15,7 +15,7 @@ const GUIDE = [
   ["Search", [["reference.html", "REFERENCE", "search"], ["map.html", "Results map", "chart-scatter"], ["prompt.html", "PROMPT", "message-square-text"], ["classifier.html", "CLASSIFIER", "tags"]]],
   ["Set", [["build.html", "Build a set", "list-music"], ["fields.html", "SONARA fields", "activity"], ["export.html", "EXPORT", "download"]]],
   ["Maintenance", [["tools.html", "Tools", "wrench"], ["dedup.html", "Audio Dedup", "copy"], ["safety.html", "Safety and fixes", "shield-check"]]],
-  ["How SET works", [["design.html", "Design system", "sliders-horizontal"], ["models.html", "Model integration", "link"], ["plan.html", "Rollout plan", "list-checks"]]],
+  ["How SET BUILDER works", [["design.html", "Design system", "sliders-horizontal"], ["models.html", "Model integration", "link"], ["plan.html", "Rollout plan", "list-checks"]]],
 ];
 
 /* Страница справки: слева список страниц, под открытой — её разделы. */
@@ -68,7 +68,7 @@ function docHeader() {
   addEventListener("resize", mark);
   mark();
   if (!Host.embedded) return;
-  // Из окна справки ссылка на построитель открывает вид SET в самом приложении.
+  // Из окна справки ссылка на построитель открывает вид SET BUILDER в самом приложении.
   document.addEventListener("click", (e) => {
     const href = e.target.closest?.("a")?.getAttribute("href");
     if (!/^[a-z]+\.html(#.*)?$/.test(href) || e.ctrlKey || e.shiftKey || e.metaKey) return;

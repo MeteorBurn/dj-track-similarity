@@ -84,9 +84,9 @@ the blocker.
   timestamps, or a previous session. Ask only if the target remains unknown.
 - State the model layer before changing shared model/search files. Keep family
   evidence separate and production logic in its owning layer; a request for one
-  layer does not authorize extending another. The SET view is
+  layer does not authorize extending another. The SET BUILDER view is
   the only set builder: self-contained pages
-  in `frontend/public/set/` that the SET button opens in a frame. They read
+  in `frontend/public/set/` that the SET BUILDER button opens in a frame. They read
   every track from the selected library through `/api/set/*` (SONARA only,
   nothing written, no copies of library data in the repository) and hand tracks
   over to the current set; keep its interface in those pages, not in the app.

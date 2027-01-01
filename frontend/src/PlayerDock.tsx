@@ -1,5 +1,5 @@
 import { AudioLines, Heart, LoaderCircle, Pause, Play, Repeat1, Search, SkipBack, SkipForward, Tags, Volume2 } from "lucide-react";
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect, useState } from "react";
 import type { Track } from "./api";
 import { readPreviewPosition, usePreviewTimeline } from "./previewPosition";
@@ -98,7 +98,7 @@ export function PlayerDock({
         <SkipForward size={20} fill="currentColor" />
       </button>
       <div className="player-timeline">
-        <input {...slider} name="player-position" aria-label="Playback position" />
+        <input {...slider} style={{ "--fill": Number(slider.value) / Number(slider.max) } as CSSProperties} name="player-position" aria-label="Playback position" />
         <span>{timeLabel}</span>
       </div>
       <button
@@ -144,8 +144,8 @@ export function PlayerDock({
         <Search size={21} />
       </button>
       <div className="player-bpm"><strong>{track?.sonara_bpm?.toFixed(2) ?? "—"}</strong><span>BPM</span></div>
-      <div className="player-key"><strong>{track?.sonara_key_camelot || "—"}</strong><span>KEY</span></div>
-      <label className="player-volume"><Volume2 size={19} /><input name="player-volume" type="range" aria-label="Volume" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
+      <div className="player-key"><strong data-key={track?.sonara_key_camelot || undefined}>{track?.sonara_key_camelot || "—"}</strong><span>KEY</span></div>
+      <label className="player-volume"><Volume2 size={19} /><input style={{ "--fill": volume } as CSSProperties} name="player-volume" type="range" aria-label="Volume" min={0} max={1} step={0.01} value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
     </footer>
   );
 }

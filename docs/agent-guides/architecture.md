@@ -39,7 +39,7 @@ Python packages under `src/dj_track_similarity/` follow responsibility boundarie
 | `db/` | Repositories, connections, schema, stored formats, queries, migration and maintenance |
 | `classifier/` | Promoted manifests/artifacts, feature requirements, scoring and jobs |
 | `search/` | Ranking engines, vector index, SONARA similarity and reference comparison |
-| `set_builder/` | SET view: read-only SONARA fields and curves behind `/api/set/*`; the set itself is built in the browser |
+| `set_builder/` | SET BUILDER view: read-only SONARA fields and curves behind `/api/set/*`; the set itself is built in the browser |
 | `evaluation/` | Evaluation datasets, experiments, metrics and reports |
 
 Keep shared domain contracts such as `analysis_models.py`, `track_models.py` and
@@ -70,7 +70,7 @@ entries refer to `frontend/src/`. Verify definitions and callers before edits.
 | `analysis_models` contracts | Shared family/output/reset types; changes affect backend, tests, and UI |
 | `frontend App` | Main UI controller for database, jobs, search, preview, and export |
 | `frontend api` | High-centrality client used by the UI; keep backend types aligned |
-| `frontend/public/set/engine.js` | SET arcs, track choice, ordering and transition checks; `set.js` is the builder page, the other pages are its guide |
+| `frontend/public/set/engine.js` | SET BUILDER arcs, track choice, ordering and transition checks; `set.js` is the builder page, the other pages are its guide |
 
 ## CHANGE ROUTING
 

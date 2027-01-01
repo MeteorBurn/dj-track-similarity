@@ -86,7 +86,7 @@ export function TrackList({
             </div>
             <span className="library-track-duration">{track.audio_duration_seconds != null ? formatPlaybackTime(track.audio_duration_seconds) : "—"}</span>
             <span className="library-track-bpm">{track.sonara_bpm?.toFixed(2) ?? "—"}</span>
-            <span className="library-track-key">{track.sonara_key_camelot || "—"}</span>
+            <span className="library-track-key" data-key={track.sonara_key_camelot || undefined}>{track.sonara_key_camelot || "—"}</span>
             {onToggleLiked && (
               <button
                 className={`icon-button track-liked-button ${track.liked ? "active intent-liked" : ""}`}

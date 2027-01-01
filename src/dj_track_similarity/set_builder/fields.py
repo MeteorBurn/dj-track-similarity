@@ -1,4 +1,4 @@
-"""The SONARA fields the SET tab works from, read without writing to the library.
+"""The SONARA fields the SET BUILDER tab works from, read without writing to the library.
 
 Scalars come with their place in the library, 0 (lowest) to 100 (highest), so
 that fields in different units compare. A missing value stays NaN and has no

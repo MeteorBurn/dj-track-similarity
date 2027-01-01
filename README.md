@@ -64,16 +64,17 @@ The app proposes, and you decide by ear. You seed a search, preview the candidat
 
 > [!WARNING]
 > **🎮 GPU analysis needs a compatible NVIDIA GPU and driver.** The selected PyTorch binaries include the **CUDA 13.2 runtime**, so you do not need to install a separate CUDA Toolkit or cuDNN. The installer checks CUDA availability but does not install a graphics driver. See the [NVIDIA CUDA guide for Windows](https://docs.nvidia.com/cuda/archive/13.2.2/cuda-installation-guide-microsoft-windows/index.html), [driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/minor-version-compatibility.html), and [PyTorch binary guidance](https://discuss.pytorch.org/t/should-i-install-the-extra-cudatoolkit-and-cudnn/194528). CPU inference is available. CUDA is recommended for full-library ML analysis.
-> Have an internet connection and enough free space for **about 11.1 GB of model assets**, plus the Python environment, tools, download caches, and your library database.
+> Have an internet connection and enough free space for **about 13.6 GB of model assets**, plus the Python environment, tools, download caches, and your library database.
 
 > [!TIP]
 > **🤖 Installation help:** If installation fails, keep the installer output and ask **Codex or Claude Code** to inspect it together with [AGENTS.md](AGENTS.md), [install.ps1](install.ps1), and the dependency files. Include your OS version, GPU, and driver version so the agent can distinguish a download failure from a runtime or hardware problem.
 
 ### 🚀 Install the project
 
-1. Open the [dev branch on GitHub](https://github.com/MeteorBurn/dj-track-similarity/tree/dev), choose **Code → Download ZIP**, and extract the archive.
-2. Close running application or server windows. Open the project folder in **PowerShell 7** and run **[install.ps1](install.ps1)**.
-3. Wait for installation to finish, then open **[run_server.cmd](run_server.cmd)** for the Web UI.
+1. Put the SONARA wheel named in [pyproject.toml](pyproject.toml) into `libs/wheels/`. It is not in the repository, and the installer accepts only the exact build recorded in [uv.lock](uv.lock).
+2. Open the [dev branch on GitHub](https://github.com/MeteorBurn/dj-track-similarity/tree/dev), choose **Code → Download ZIP**, and extract the archive.
+3. Close running application or server windows. Open the project folder in **PowerShell 7** and run **[install.ps1](install.ps1)**.
+4. Wait for installation to finish, then open **[run_server.cmd](run_server.cmd)** for the Web UI.
 
 If PowerShell refuses to run `install.ps1` because it is not digitally signed, Windows has marked the download as coming from the internet. Open the ZIP file's **Properties**, select **Unblock**, and extract it again.
 
@@ -135,7 +136,7 @@ Package versions and sources follow [pyproject.toml](pyproject.toml), [uv.lock](
 
 SONARA engine extracts audio features such as BPM, key, energy, rhythm, timbre, together with an acoustic fingerprint. CPU analysis provides the track data required before ML processing.
 
-The installer includes **SONARA 0.3.8.dev1**, a pre-release build of the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara) shipped in `libs/wheels/`. The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, measures loudness by EBU R128 on the source channels, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
+The installer uses **SONARA 0.3.8**, a build of the [MeteorBurn/sonara fork](https://github.com/MeteorBurn/sonara). Its wheel is not in this repository (see the installation steps above). The fork changes tempo and beat tracking, so BPM is the tempo of the tracked beats, measures loudness by EBU R128 on the source channels, and carries decoder patches (RIFF-chunk padding). It is installed as a Python package and needs no separate model checkpoint download.
 
 > **📚 Citation:** original [SONARA project by kkollsga](https://github.com/kkollsga/sonara).
 
@@ -176,7 +177,7 @@ Press **Enter** or **1** for Local only. Choose **2** only when other devices on
 
 <p align="center"><img src="img/rhythm-lab-hero.png" alt="Rhythm Lab — label, train, promote" width="100%"></p>
 
-Prefer the **Rhythm-Lab** button in the main interface. It opens the lab for the selected library at [http://127.0.0.1:8777/](http://127.0.0.1:8777/) as a background process whose log appears in the main server's console. The lab's interface is in English.
+Prefer the **Rhythm Lab** button in the main interface. It opens the lab for the selected library at [http://127.0.0.1:8777/](http://127.0.0.1:8777/) as a background process whose log appears in the main server's console. The lab's interface is in English.
 
 For an independent session, open **[run_rhythm-lab.cmd](run_rhythm-lab.cmd)** and select an existing library; this launcher never creates one. If the main application is already running, the launcher hands the request to it. Close an independent lab session before starting the main application, then reopen the lab with its button.
 
@@ -187,7 +188,7 @@ For an independent session, open **[run_rhythm-lab.cmd](run_rhythm-lab.cmd)** an
 The analysis panel holds three stage cards: **DATABASE** (scan), **SONARA**, and **ML models**. Check a stage, set the shared **Track limit** (0 means every track), and press **Start**. Each run processes one stage and skips results that already exist. The job status and the log report individual file failures.
 
 1. **Scan.** The DATABASE card's import settings choose the music folder, file formats, and duration bounds.
-2. **SONARA.** Before the first run, pick the BPM range in its settings: Rekordbox 70–180, **Mixed In Key 79–192** (the default), a custom range spanning an octave (upper bound + 1 at least twice the lower one, as in Rekordbox's 68–135), or none. SONARA chooses each track's tempo without the range; a tempo outside it is folded in by octaves, and the beats follow the folded tempo. The first run locks the choice to the library; changing it later requires resetting SONARA analysis.
+2. **SONARA.** Before the first run, pick the BPM range in its settings: **Rekordbox 70–180** (the default), Mixed In Key 79–192, a custom range spanning an octave (upper bound + 1 at least twice the lower one, as in Rekordbox's 68–135), or none. SONARA chooses each track's tempo without the range; a tempo outside it is folded in by octaves, and the beats follow the folded tempo. The first run locks the choice to the library; changing it later requires resetting SONARA analysis.
 3. **ML models.** Tick models on the ML models card once SONARA results exist; tracks without SONARA are skipped. The ML settings dialog holds the device (AUTO, CPU, or CUDA), file reading, and the batch sizes.
 
 Both settings dialogs have a file reading section with two choices: **Direct** reads the original files in place, and **Staged** can help with slow disks by analyzing temporary copies in a folder you choose. The original audio is unchanged. The music and staging folders are not remembered, so choose them again after each page reload.
@@ -198,15 +199,15 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. It also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface is in English; the SET guide pages are in Russian. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET** opens the set builder. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 
-Search by path, title, artist, or genre (LIKE or FTS), show liked tracks, filter by the stored MAEST syncopated-rhythm flag or by classifier scores, and open a track's tags, genres, and analysis. The dialog's Features block switches between SONARA and SheetSage2: SheetSage2 shows rhythm, harmony, structure, and melody summaries and a timeline of structure, tempo, rhythm, melody, and key that follows the preview, and a click on the timeline moves the preview to that point. Rows show SONARA BPM and Camelot key. The library has no filter by analysis coverage; the analysis panel shows per-model counts. The player dock streams a preview with seeking, a like button, a repeat toggle, and the track's BPM and key. When a track ends, it repeats or moves on within the current library page. See [Browse library](docs/dj-track-similarity/user-guide/browse-library.md).
+Search by path, tags (title, artist, album, label, and others), or MAEST genre (LIKE or FTS), show liked tracks, filter by the stored MAEST syncopated-rhythm flag or by classifier scores, and open a track's tags, genres, and analysis. The dialog's Features block switches between SONARA and SheetSage2: SheetSage2 shows rhythm, harmony, structure, and melody summaries and a timeline of structure, tempo, rhythm, melody, and key that follows the preview, and a click on the timeline moves the preview to that point. Rows show SONARA BPM and Camelot key. The library has no filter by analysis coverage; the analysis panel shows per-model counts. The player dock streams a preview with seeking, a like button, a repeat toggle, and the track's BPM and key. When a track ends, it repeats or moves on through the list you started from: the library page, search results, or the current set. See [Browse library](docs/dj-track-similarity/user-guide/browse-library.md).
 
 ### 2. 🎯 Start from a reference track
 
-The REFERENCE tab ranks candidates in one model space per search. SONARA uses measured Core features with a manual mixer of five sliders and nine directional modifiers, and takes up to five seeds. MAEST, MERT-v2, SheetSage2, MuQ, MuQ-MuLan, and CLAP each search their own embedding space; for MAEST, MERT-v2, SheetSage2, and MuQ you pick one of their stored layers (13, 24, 24, and 13 layers; each family's last layer is the default). MAEST also offers L13+L12, which scores a track by the mean of its similarity in both layers and ranks only tracks stored at both. See [Search with seeds](docs/dj-track-similarity/user-guide/search-with-seeds.md).
+The REFERENCE tab ranks candidates in one model space per search. SONARA uses measured Core features with a manual mixer of five sliders and four directional modifiers. Every model takes up to five seeds. MAEST, MERT-v2, SheetSage2, MuQ, MuQ-MuLan, and CLAP each search their own embedding space; for MAEST, MERT-v2, SheetSage2, and MuQ you pick one of their stored layers (13, 24, 24, and 13 layers; each family's last layer is the default). MAEST also offers L13+L12, which scores a track by the mean of its similarity in both layers and ranks only tracks stored at both. See [Search with seeds](docs/dj-track-similarity/user-guide/search-with-seeds.md).
 
 In the REFERENCE tab, with an embedding model selected, the scatter-chart button next to **Search** opens the reference map: the candidates that **Search** returns for the current references, model, layer, and limit, placed by SONARA measurements alone at their distance from the references across seven facets (rhythm and groove, dynamics, spectrum and texture, timbre, harmony and mode, pitch class, and tempo). Select a candidate to see which facets it keeps or loses, its values beside the references and the library, curves across the whole track, and optional band curves read from the audio, read-only and outside the distance. Another tab summarizes which facets the whole output keeps compared with random library tracks, whether deeper ranks keep them too, and any consistent shift of the output. Model scores never enter the distance, and SONARA's heuristic mood, perceptual, aggression, and vocalness outputs are not read; mood appears only as a labelled reading of measured features. The first map after the server starts, or after the library or its SONARA data changes, calibrates on a library sample, which can take up to a minute. A map stays in browser memory until the library, model, layer, references, or limit change.
 
@@ -216,11 +217,11 @@ The SET view builds one ordered set draft from a recipe. Choose one of eight arc
 
 Anchor tracks are optional. An anchor can open the set, close it, take a slot the builder picks, or only guide the character and stay out of the set. A set holds 4 to 24 tracks, you can pin a track to its slot or exclude it, and **New version** builds a different set from the same recipe.
 
-The builder reads stored SONARA measurements only, so tracks without SONARA analysis are left out. It explains every pick, rates each transition on tempo, loudness, onsets, and beat, and plays tracks and transitions in place. A build writes nothing to the library. Tracks join the current set only when you add them, one at a time or all together. The **Guide** button in the Recipe panel opens the reference pages.
+The builder reads stored SONARA measurements only, so tracks without SONARA analysis are left out. It explains every pick, rates each transition on tempo, loudness, onsets, and beat, and plays tracks and transitions in place. A build writes nothing to the library. Tracks join the current set only when you add them, one at a time or all together. The **Guide** button in the Recipe panel opens the guide at **Build a set**.
 
 ### 4. 🌊 Curate the current set
 
-Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: switching databases clears it, and a track removed from the catalog leaves it. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
+Add results one row at a time, or in bulk from the current library page, every shown REFERENCE or PROMPT candidate, or a SET draft. The EXPORT tab previews and removes set tracks, saves the list as a Rhythm Lab collection, and exports M3U or CSV. The set is in-memory browser state: reloading the page, opening a database, or clearing it empties the set, and a track removed from the catalog leaves it. Files with the same name are replaced, and a name without Latin letters or digits is saved as `playlist`. Tracks stay in the order you add them, and nothing re-sequences the set. See [Export playlists](docs/dj-track-similarity/user-guide/export-playlists.md).
 
 ### 5. 💬 Search by text
 
@@ -262,9 +263,9 @@ Analysis uses upstream projects and downloaded checkpoints: [SONARA](https://git
 
 ## 🧰 Maintenance tools
 
-The analysis panel's Tools row holds **Refresh Tags**, **Save Genres**, **Validate DB**, **Rhythm-Lab**, and **Audio Dedup**.
+The analysis panel's Tools row holds **Refresh Tags**, **Save Genres**, **Validate DB**, **Rhythm Lab**, and **Audio Dedup**.
 
-- **🔍 Audio Dedup** finds duplicates across the library from stored SONARA fingerprints alone. **Fingerprints**, the default mode, compares tracks of similar duration. **Fingerprints + LSH** is faster and can match copies of different length, but may miss some pairs. An optional spectrogram analysis, off by default, flags suspected transcodes. Review the report folder by folder, mark copies singly or in bulk, keep a different copy than suggested, and download the report as XLSX. Deletion asks for confirmation, stays inside the folder filter you reviewed, uses the recycle bin by default, rechecks each file, keeps at least one copy per group, and removes deleted copies from the library. See [Audio Dedup](docs/dj-track-similarity/tools-and-scripts/audio-dedup.md).
+- **🔍 Audio Dedup** finds duplicates across the library from stored SONARA fingerprints alone. **Fingerprints**, the default mode, compares tracks of similar duration. **Fingerprints + LSH** is faster and can match copies of different length, but may miss some pairs. An optional spectrogram analysis, off by default, flags suspected transcodes. Review the report folder by folder, mark copies singly or in bulk, keep a different copy than suggested, and download the report as XLSX. Deletion asks for confirmation, stays inside the folder filter you reviewed, uses the recycle bin by default, rechecks each file, keeps at least one copy per group, and removes deleted copies from the library together with their likes, analysis, and Rhythm Lab labels. See [Audio Dedup](docs/dj-track-similarity/tools-and-scripts/audio-dedup.md).
 - **✅ Validate DB** checks SQLite integrity, track identities and files, SONARA Core, fingerprint, and embedding rows, ML embeddings, and each stored SheetSage2 analysis (its timeline, the features derived from it, and all 24 layers) without changing the library. It skips SONARA timelines, MAEST genres, and classifier scores, and checks only the default layer of MAEST (13), MERT-v2 (24), and MuQ (13).
 - **🗃️ Database optimization** is offered after validation reports zero errors. A verified backup protects the database during compaction and index maintenance; it is removed after a verified result and kept if verification fails. See [Optimize database](docs/dj-track-similarity/tools-and-scripts/optimize-database.md).
 
@@ -279,7 +280,7 @@ Normal workflows read source audio and never modify it. Scan, Refresh Tags, anal
 Only three workflows touch source audio:
 
 - **🏷️ Save Genres** writes the standard genre field of every track with stored MAEST genres. It asks for confirmation first, naming the number of files and that their current Genre value will be replaced.
-- **🩺 Audio Doctor**, a separate command-line tool, rewrites repairable files in place only when told to apply, with a verified backup by default.
+- **🩺 Audio Doctor**, a separate command-line tool, rewrites repairable files in place only when told to apply, with a temporary backup by default, deleted after a successful repair.
 - **🗑️ Audio Dedup deletion** removes the copies you marked after a confirmation.
 
 SQLite databases, logs, reports, and promoted classifier artifacts reveal library paths and listening decisions, so `.gitignore` excludes them. [Local-first safety](docs/dj-track-similarity/concepts/local-first-safety.md) holds the full write-path table.
@@ -288,7 +289,7 @@ SQLite databases, logs, reports, and promoted classifier artifacts reveal librar
 
 ## 📚 Documentation
 
-The docs site starts at the [project guide](docs/dj-track-similarity/project-guide.md). It is temporarily unmaintained and may describe older behavior. Use this README for current behavior. Reference pages cover [Configuration](docs/dj-track-similarity/reference/configuration.md), [Database](docs/dj-track-similarity/reference/database.md), [SONARA integration](docs/dj-track-similarity/reference/sonara-integration.md), and [Tools and scripts](docs/dj-track-similarity/tools-and-scripts/index.md).
+The **GUIDE** button in the app opens the current user guide. The docs site starts at the [project guide](docs/dj-track-similarity/project-guide.md). It is temporarily unmaintained and may describe older behavior. Use this README and the guide for current behavior. Reference pages cover [Configuration](docs/dj-track-similarity/reference/configuration.md), [Database](docs/dj-track-similarity/reference/database.md), [SONARA integration](docs/dj-track-similarity/reference/sonara-integration.md), and [Tools and scripts](docs/dj-track-similarity/tools-and-scripts/index.md).
 
 ---
 

@@ -359,6 +359,60 @@ def test_scan_job_manager_parallel_workers_share_thread_safe_repository(
         assert int(row["file_modified_ns"]) == stat.st_mtime_ns
 
 
+def test_tag_refresh_accepts_a_file_edited_after_the_scan_and_keeps_the_track(
+    tmp_path: Path,
+) -> None:
+    audio_path = tmp_path / "music" / "edited.wav"
+    _make_wav(audio_path)
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(audio_path.parent).added == 1
+    before = database.get_track_file_state(audio_path)
+    with database.connect() as connection:
+        connection.execute(
+            "INSERT INTO likes(track_id, liked_at) VALUES (?, '2027-01-01T00:00:00Z')",
+            (before.track_id,),
+        )
+        connection.commit()
+
+    tagged = WAVE(audio_path)
+    tagged.add_tags()
+    tagged.tags.add(TIT2(encoding=3, text="Edited elsewhere"))
+    tagged.save()
+    final = manager.run_tag_refresh_job(manager.create_tag_refresh_job())
+
+    assert (final.updated, final.failed) == (1, 0)
+    after = database.get_track_file_state(audio_path)
+    assert (after.track_id, after.track_uuid) == (before.track_id, before.track_uuid)
+    assert after.file_size_bytes == audio_path.stat().st_size != before.file_size_bytes
+    assert after.file_modified_ns == audio_path.stat().st_mtime_ns
+    with database.connect() as connection:
+        assert connection.execute("SELECT title FROM tags").fetchone()[0] == "Edited elsewhere"
+        assert connection.execute("SELECT COUNT(*) FROM likes").fetchone()[0] == 1
+    assert not [event for event in final.events if event.level == "warn"]
+
+
+def test_tag_refresh_warns_when_the_edited_file_has_another_length(
+    tmp_path: Path,
+) -> None:
+    audio_path = tmp_path / "music" / "replaced.wav"
+    _make_wav(audio_path)
+    manager = ScanJobManager(LibraryDatabase(tmp_path / "library.sqlite"))
+    assert manager.run_sync(audio_path.parent).added == 1
+
+    with wave.open(str(audio_path), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(44_100)
+        handle.writeframes(b"\x00\x00" * 44_100 * 3)
+    final = manager.run_tag_refresh_job(manager.create_tag_refresh_job())
+
+    assert final.updated == 1
+    assert [event.path for event in final.events if event.level == "warn"] == [
+        str(audio_path.resolve())
+    ]
+
+
 def test_parallel_tag_refresh_updates_tags_and_fts_without_generation_change(
     tmp_path: Path,
     monkeypatch,

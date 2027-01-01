@@ -785,22 +785,22 @@ class TrackRepository:
         technical_file: ScannedFile | None = None,
         tags_read_at: str | None = None,
     ) -> TrackIdentity:
-        """Refresh tags and technical facts for one unchanged source snapshot."""
+        """Record the tags read from one stable source snapshot.
+
+        *expected* is the stored row the job was queued for. The file itself may
+        have been edited since it was scanned: *technical_file* then carries its
+        new size and time, and the track keeps its identity and analysis.
+        """
 
         if not isinstance(expected, TrackFileState):
             raise TypeError("expected must be a TrackFileState")
         _validate_tags(tags)
         if technical_file is not None:
             _validate_file_facts(technical_file)
-            if (
-                resolved_file_path(technical_file.file_path)
-                != resolved_file_path(expected.file_path)
-                or int(technical_file.file_size_bytes) != expected.file_size_bytes
-                or int(technical_file.file_modified_ns) != expected.file_modified_ns
+            if resolved_file_path(technical_file.file_path) != resolved_file_path(
+                expected.file_path
             ):
-                raise ValueError(
-                    "technical_file must match the expected source file snapshot"
-                )
+                raise ValueError("technical_file must be the expected source file")
         timestamp = _timestamp_or_now(tags_read_at)
         source_path = Path(resolved_file_path(expected.file_path))
         with self._write_lock:
@@ -813,9 +813,10 @@ class TrackRepository:
                         int(before_stat.st_size),
                         int(before_stat.st_mtime_ns),
                     )
+                    read_from = technical_file or expected
                     expected_facts = (
-                        expected.file_size_bytes,
-                        expected.file_modified_ns,
+                        int(read_from.file_size_bytes),
+                        int(read_from.file_modified_ns),
                     )
                     if before_facts != expected_facts:
                         raise RuntimeError(
@@ -825,7 +826,9 @@ class TrackRepository:
                         connection.execute(
                             """
                             UPDATE tracks
-                            SET audio_format = ?,
+                            SET file_size_bytes = ?,
+                                file_modified_ns = ?,
+                                audio_format = ?,
                                 sample_rate_hz = ?,
                                 channel_count = ?,
                                 bit_rate_bps = ?,
@@ -836,6 +839,7 @@ class TrackRepository:
                             WHERE track_id = ?
                             """,
                             (
+                                *expected_facts,
                                 technical_file.audio_format,
                                 technical_file.sample_rate_hz,
                                 technical_file.channel_count,

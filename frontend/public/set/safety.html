@@ -48,7 +48,7 @@
 
 <h2 id="fixes">Messages and fixes</h2>
 <div class="doc-folds doc-help">
-<details open><summary><strong>Tags edited in another program, “Source file changed…”</strong></summary><p>A file edited after import is locked out: DJTS will not update, tag or delete it. The fix works track by track. Open <a href="track.html">Track details</a>, press <b>Delete from the database</b>, then import its folder and analyze the track again. Its like, scores and old analysis are lost.</p></details>
+<details open><summary><strong>Tags edited in another program, “Source file changed…”</strong></summary><p>DJTS does not write to or delete a file that changed since it last read it. Press <b>Refresh Tags</b> in <a href="tools.html">Tools</a>, then repeat the action. Analysis and likes stay.</p></details>
 <details><summary><strong>“Cannot … while jobs are running”</strong></summary><p>Something is still working, perhaps started in another browser tab. Wait or press the stop button. Optimization cannot be stopped.</p></details>
 <details><summary><strong>Tracks vanished from the list</strong></summary><p>Clear the search and filters in the <a href="library.html">library</a>. If DATABASE shows more tracks than the list, the rest are marked missing. <a href="tools.html">Bring them back</a>. <b>Validate DB</b> names files it cannot find.</p></details>
 <details><summary><strong>“Could not open the containing folder”</strong></summary><p>The file was moved or deleted, or its drive is off. Put it back.</p></details>

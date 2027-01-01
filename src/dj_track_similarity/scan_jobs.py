@@ -723,13 +723,15 @@ class ScanJobManager:
             note = metadata.pop(READER_NOTE_KEY, None)
             if note is not None:
                 self._append_event(job_id, "warn", str(note), path=str(path))
-            if (
-                int(stable_stat.st_size) != expected.file_size_bytes
-                or int(stable_stat.st_mtime_ns) != expected.file_modified_ns
-            ):
-                raise RuntimeError(
-                    "Source file changed after the tag refresh was queued"
-                )
+            edited = (int(stable_stat.st_size), int(stable_stat.st_mtime_ns)) != (
+                expected.file_size_bytes,
+                expected.file_modified_ns,
+            )
+            stored_seconds = (
+                self.repository.get_track_summaries((expected.track_id,))[0].audio_duration_seconds
+                if edited
+                else None
+            )
             self.repository.refresh_file_tags(
                 expected,
                 file_tags_from_metadata(path, metadata),
@@ -744,6 +746,20 @@ class ScanJobManager:
                     else None
                 ),
             )
+            seconds = metadata.get("duration")
+            if (
+                isinstance(seconds, (int, float))
+                and stored_seconds is not None
+                and abs(seconds - stored_seconds) > 1
+            ):
+                self._append_event(
+                    job_id,
+                    "warn",
+                    f"Length changed from {stored_seconds:.0f} s to {seconds:.0f} s; "
+                    "the analysis still describes the previous audio. If this is another "
+                    "recording, delete the track from the database and import it again",
+                    path=str(path),
+                )
             self._increment(
                 job_id,
                 updated=1,

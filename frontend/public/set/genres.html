@@ -1,21 +1,49 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Genres</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
 <nav class="toc" aria-label="DJTS guide">
-<a href="#read">Read the block</a>
+<a href="#how">How genres are found</a>
+<a href="#model">The model</a>
+<a href="#read">Read the percentages</a>
 <a href="#missing">No genres shown</a>
-<a href="#use">Use genres in a set</a>
 <a href="#limits">Where the model is wrong</a></nav>
 <article>
 <header class="doc-intro"><h1><span data-icon></span>Genres</h1>
-<p class="lead">MAEST genres of a track in SET BUILDER. They are shown for reference and do not change the track order.</p></header>
-<div class="doc-notice"><span class="sb-chip warn">Draft</span><span>This page is an outline. Each section says what it will cover.</span></div>
-<h2 id="read">Read the block</h2>
-<p class="sb-hint">To be written. What the names and percentages in <b>Details</b>, <b>Track</b> mean.</p>
+<p class="lead">A model called MAEST listens to the track and names three genres. It works from the sound alone: the file name, the tags and the Genre field are not used.</p></header>
+<h2 id="how">How genres are found</h2>
+<div class="demo"><ol class="sequence">
+<li><b>The whole track is cut into 30-second pieces.</b> A last piece shorter than that is left out. A track under 30 seconds is taken as one piece.</li>
+<li><b>The model listens to each piece.</b> It rates all 519 genres it knows, each on its own.</li>
+<li><b>The ratings are averaged over the track.</b> Intro, break and outro count as much as the drop.</li>
+<li><b>The three highest are stored</b> in the library with their percentages. The audio file is not changed.</li></ol></div>
+<p>A genre heard only in one part gets a low percentage, because the rest of the track pulls its average down.</p>
+<h2 id="model">The model</h2>
+<div class="tw"><table><tbody>
+<tr><td style="width:24%">Name</td><td>MAEST, Music Audio Efficient Spectrogram Transformer. DJTS uses the version <code>discogs-maest-30s-pw-129e-519l</code></td></tr>
+<tr><td>Made by</td><td>Pablo Alonso-Jiménez, Xavier Serra and Dmitry Bogdanov, <a href="https://doi.org/10.48550/arXiv.2309.16418" target="_blank" rel="noopener">paper</a> and <a href="https://github.com/palonso/MAEST" target="_blank" rel="noopener">code</a></td></tr>
+<tr><td>Learned from</td><td>Music labeled with the genres and styles of Discogs, so the names are the ones Discogs uses</td></tr>
+<tr><td>Knows</td><td>519 genres. 119 of them are electronic, such as Tech House, Minimal, Deep Techno and UK Garage</td></tr>
+<tr><td>Hears</td><td>The track in mono, up to 8 kHz. Stereo width and the very top of the sound play no part</td></tr>
+<tr><td>Runs</td><td>On your computer. Nothing is sent anywhere</td></tr>
+</tbody></table></div>
+<h2 id="read">Read the percentages</h2>
+<p>In <b>Details</b>, the <b>Track</b> tab lists the genres from the surest down. Each of the 20 marks is 5%.</p>
+<ul>
+<li><b>The percentage is how sure the model is of that genre alone.</b> It is not a share of the track, so three genres can add up to more than 100.</li>
+<li><b>Close numbers mean the model hears both.</b> Tech House 47% and Minimal 42% is a track between the two.</li>
+<li><b>Three genres are always stored,</b> even when the model is unsure. Read a low third one as a hint.</li>
+</ul>
+<p class="sb-hint">On 3,064 tracks of one club library, the first genre was between 38% and 76% for nine tracks in ten, with 58% in the middle. So 50% is a normal result, not a weak one.</p>
+<p>The same genres are in <a href="track.html">Track details</a>. There, a waveform icon marks a track with a broken-beat genre among its three, such as Breakbeat, Jungle, Electro or UK Garage.</p>
 <h2 id="missing">No genres shown</h2>
-<p class="sb-hint">To be written. Why a track has none and how to run the <a href="analysis.html">MAEST analysis</a>.</p>
-<h2 id="use">Use genres in a set</h2>
-<p class="sb-hint">To be written. How to check a track by genre, and what genres do not affect when a set is built.</p>
+<p><b>Not analyzed yet</b> means MAEST has not listened to this track. Check <b>MAEST</b> in LIBRARY, panel 1, and press <b>Start</b>; the track needs its SONARA analysis first. See <a href="analysis.html">Analysis</a>.</p>
+<p><b>Could not load genres</b> means the server did not answer. Select the track again.</p>
 <h2 id="limits">Where the model is wrong</h2>
-<p class="sb-hint">To be written. Typical mistakes and when to trust your ears.</p>
+<ul>
+<li><b>It can only choose from its list.</b> Microhouse, for example, is not on it, so such a track gets the nearest names.</li>
+<li><b>Neighboring genres blur.</b> House, Tech House and Minimal share sounds, and their order can turn on a few percent.</li>
+<li><b>Names follow Discogs,</b> which may not match how you or your shops use them.</li>
+<li><b>Mixed tracks are averaged.</b> A long ambient intro can bring Ambient into the three.</li>
+</ul>
+<p>If a genre looks wrong, trust your ears. It cannot be edited here.</p>
 </article>
 </main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script>docHeader();</script></body></html>

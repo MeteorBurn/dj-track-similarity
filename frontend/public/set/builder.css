@@ -97,7 +97,7 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 .sb-done { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 8px; }
 .sb-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Разбор */
-.sb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; flex: none; }
+.sb-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; flex: none; }
 .sb h3 { font-size: 13px; font-weight: 600; color: var(--text-strong); margin: 18px 0 8px; display: flex; gap: 8px; align-items: center; }
 .sb h3 small { font-weight: 400; color: var(--text-muted); font-size: 11px; }
 .sb-head { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px; align-items: center; }

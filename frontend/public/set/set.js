@@ -245,7 +245,7 @@ function hero() {
   s += `<path class="sb-tempo-line" d="M${slots.map((q, i) => `${cx[i]},${beat(q.bpm)}`).join(" L")}"/>`;
   if (show) {
     for (const q of line.rows) {
-      const { t, i } = q, x0 = X(q.at), x1 = X(q.at + q.out - q.into + q.tail), on = S.tab === "track" && S.slot === i, name = `${i + 1}. ${esc(t.name)}`;
+      const { t, i } = q, x0 = X(q.at), x1 = X(q.at + q.out - q.into + q.tail), on = S.tab !== "seam" && S.slot === i, name = `${i + 1}. ${esc(t.name)}`;
       s += `<rect class="sb-col ${on ? "on" : ""} ${Player.clip === "b" + t.id && !Player.audio.paused ? "playing" : ""}" x="${X(q.at + q.head)}" y="2" width="${Math.max(4, X(q.at + q.out - q.into) - X(q.at + q.head))}" height="${H - 4}" data-act="track" data-i="${i}" tabindex="0" role="button" aria-label="${name}" aria-pressed="${on}"><title>${name}${t.bpm == null ? "\nNo SONARA data" : `\n${num(t.bpm)} BPM. Louder than ${t.pct.lufs}% of the library, onset density higher than ${t.pct.ons}%`}</title></rect>`;
       if (!t.lc.length) s += `<rect class="empty" x="${x0}" y="${mid - 14}" width="${x1 - x0}" height="28" rx="6"/>`;
       else {
@@ -289,7 +289,7 @@ function hero() {
 }
 /* ---------- сет ---------- */
 function card(id, i) {
-  const t = T(id), set = S.set, plan = set.slots[i], fixed = set.fixed.includes(i), taken = S.taken.has(id), on = S.tab === "track" && S.slot === i;
+  const t = T(id), set = S.set, plan = set.slots[i], fixed = set.fixed.includes(i), taken = S.taken.has(id), on = S.tab !== "seam" && S.slot === i;
   const chips = [];
   if (t.example) chips.push(EX);
   if (fixed) chips.push(`<span class="sb-chip accent">${icon("pin")}${set.recipe.refs.some((x) => x.id === id) ? "anchor" : "pinned"}</span>`);
@@ -344,7 +344,19 @@ const AXES = [["cent", "Brightness", (t) => `${Math.round(t.cent)} Hz`], ["crest
 function radar(t, goal) {
   const P = (i, v) => { const a = (i / 5) * 2 * Math.PI - Math.PI / 2, r = 8 + (v / 100) * 62; return `${(105 + Math.cos(a) * r).toFixed(1)},${(88 + Math.sin(a) * r).toFixed(1)}`; }, poly = (f, c) => `<polygon class="${c}" points="${AXES.map(([k], i) => P(i, f(k))).join(" ")}"/>`, full = AXES.every(([k]) => goal[k] != null);
   const complete = AXES.every(([k]) => t.pct[k] != null);
-  return `<div class="sb-radar">${complete ? `<svg viewBox="0 0 210 172" role="img" aria-label="Track character against the target for this slot">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([, n], i) => { const [x, y] = P(i, 122).split(","); return `<text x="${x}" y="${+y + 4}" text-anchor="${i === 0 ? "middle" : i < 3 ? "start" : "end"}" ${i && i < 3 ? 'dx="-14"' : i > 2 ? 'dx="14"' : ""}>${n}</text>`; }).join("")}</svg>` : '<p class="sb-hint">Some measurements are missing. Only available values are shown.</p>'}<dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl></div>`;
+  return `<div class="sb-radar">${complete ? `<svg viewBox="-30 -16 270 198" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const [x, y] = P(i, 122).split(",").map(Number), side = i === 1 || i === 4; return `<text text-anchor="${side ? (i === 1 ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${x}" y="${i ? (side ? y : y + 6) : y - 9}">${n}</tspan><tspan class="value" x="${x}" dy="13">${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
+}
+/* Тональность с соседями и громкость. Пиковые LUFS повторяют средний (0,91–0,96), поэтому их здесь нет. */
+function facts(t, i) {
+  const cell = (name, value, unit, hint) => `<div title="${hint}"><dt>${name}</dt><dd>${value == null ? "—" : `${value}${unit ? ` <small>${unit}</small>` : ""}`}</dd></div>`;
+  const near = (from, to, word) => (from?.key && to?.key ? `<li><span>${word}</span><b>${from.key} → ${to.key}</b><span>${keyMove(from.key, to.key)}</span></li>` : "");
+  const moves = near(T(S.set.items[i - 1]), t, "In") + near(t, T(S.set.items[i + 1]), "Out");
+  return `<h3>Key and loudness</h3><dl class="sb-facts">
+    ${cell("Key", t.key && `<b class="sb-key" data-key="${t.key}">${t.key}</b>`, "", "Camelot key. Neighboring codes mix without clashing notes")}
+    ${cell("Loudness", num(t.lufs), "LUFS", `Average over the track. Library position: ${t.pct.lufs} of 100`)}
+    ${cell("Range", t.lra == null ? null : num(t.lra), "LU", "Gap between quiet and loud parts. Low: the track runs evenly. High: a deep break or a long build-up")}
+    ${cell("True peak", t.tp == null ? null : signed(t.tp), "dBTP", "The highest peak. Above 0 it may distort on playback: leave headroom")}</dl>
+  ${moves ? `<ul class="sb-moves">${moves}</ul>` : ""}`;
 }
 function trackTab() {
   const set = S.set, i = S.slot, id = set.items[i], t = T(id);
@@ -355,7 +367,11 @@ function trackTab() {
   const w = Engine.why(db, set, i), s = w.slot, anchor = set.recipe.refs.find((x) => x.id === id), li = (v, tx) => `<li><span data-v="${v}">${icon(v === "good" ? "check" : "info")}</span><span>${tx}</span></li>`;
   const nb = [i ? i - 1 : null, i < set.items.length - 1 ? i : null].filter((x) => x != null).map((k) => seamOf(k).verdict), clean = nb.every((v) => v === "good");
   const lineOk = w.line <= Engine.T.line;
-  return `<div class="sb-head">${playButton(`b${id}`, t.name, "Full track")}<strong>${esc(t.name)}<small>Slot ${i + 1} · ${mmss(t.dur)} · ${t.x.toUpperCase()} · ${num(t.bpm)} BPM</small></strong></div>
+  const head = `<div class="sb-head">${playButton(`b${id}`, t.name, "Full track")}<strong>${esc(t.name)}<small>Slot ${i + 1} · ${mmss(t.dur)} · ${t.x.toUpperCase()} · ${num(t.bpm)} BPM</small></strong></div>`;
+  if (S.tab === "alts") return `${head}
+  <h3 title="How many library tracks still fit this slot after each condition">Candidates</h3><div class="sb-funnel">${w.funnel.map(([n, c]) => `<div><span>${n}</span><span><i style="width:${Math.max(0.5, (c / w.funnel[0][1]) * 100)}%"></i></span><b>${c}</b></div>`).join("")}</div>
+  <h3>Replace with <small>two icons: transition in and transition out</small></h3>${anchor ? '<p class="sb-hint">This track is an anchor, so it keeps its place. Unpin it on its card to let the builder choose.</p>' : w.alternatives.map((a) => `<div class="sb-alt">${playButton(`b${a.id}`, T(a.id).name, "Full track", "sb-small")}<span title="${esc(T(a.id).name)}">${esc(T(a.id).name)}</span><em><b data-v="${a.a}" title="${VERDICT[a.a][1]}">${icon(VERDICT[a.a][0])}</b><b data-v="${a.b}" title="${VERDICT[a.b][1]}">${icon(VERDICT[a.b][0])}</b></em><button type="button" data-act="swap" data-id="${a.id}">Use</button></div>`).join("") || '<p class="sb-hint">No other track fits the tempo here. Raise the tempo tolerance or change BPM.</p>'}`;
+  return `${head}
   <h3>Why this track</h3><ul class="sb-why" style="margin-top:0">
   ${anchor ? li("good", `This is your anchor track: “${ROLE[anchor.role].toLowerCase()}”.`) : w.pinned ? li("good", "You pinned it to this slot.") : ""}
   ${li(lineOk ? "good" : "ok", `The curve calls for ${Math.round(s.line)} here. Loudness ${t.pct.lufs}, onset density ${t.pct.ons}: ${lineOk ? "both are on target." : `off by ${Math.ceil(w.line)}.${w.pinned ? "" : ` Nothing closer to the curve had clean transitions${set.keys ? " and a compatible key" : ""}.`}`}`)}
@@ -366,8 +382,7 @@ function trackTab() {
   ${t.p05 < 0 ? li("ok", `Out of phase in places (${num(t.p05, 2)}): check it in mono.`) : ""}</ul>
   ${S.models ? `<div class="sb-example" style="margin-top:12px"><div class="sb-row"><b>What models will add</b>${EX}</div><p>Sound: similarity to the anchor ${num(fake(id, 3, 0.62, 0.9), 2)} <small>MuQ</small></p><p>Style: Minimal ${Math.round(fake(id, 4, 40, 80))}%, Tech House ${Math.round(fake(id, 5, 8, 18))}% <small>MAEST</small></p><p>Energy ${num(fake(id, 6, 0.4, 0.9), 2)}, danceability ${num(fake(id, 7, 0.5, 0.95), 2)} <small>Rhythm Lab</small></p><p>This does not change the track order: no models are connected.</p></div>` : ""}
   <h3>Character ${AXES.every(([k]) => s.kin[k] != null && t.pct[k] != null) ? "<small>Filled · track, dashed · target</small>" : ""}</h3>${radar(t, s.kin)}
-  <h3>How candidates were narrowed down</h3><div class="sb-funnel">${w.funnel.map(([n, c]) => `<div><span>${n}</span><span><i style="width:${Math.max(0.5, (c / w.funnel[0][1]) * 100)}%"></i></span><b>${c}</b></div>`).join("")}</div>
-  ${anchor || !w.alternatives.length ? "" : `<h3>Alternatives for this slot <small>two icons: transition in and transition out</small></h3>${w.alternatives.map((a) => `<div class="sb-alt">${playButton(`b${a.id}`, T(a.id).name, "Full track", "sb-small")}<span title="${esc(T(a.id).name)}">${esc(T(a.id).name)}</span><em><b data-v="${a.a}" title="${VERDICT[a.a][1]}">${icon(VERDICT[a.a][0])}</b><b data-v="${a.b}" title="${VERDICT[a.b][1]}">${icon(VERDICT[a.b][0])}</b></em><button type="button" data-act="swap" data-id="${a.id}">Use</button></div>`).join("")}`}`;
+  ${facts(t, i)}`;
 }
 
 /* ---------- разбор стыка ---------- */
@@ -441,7 +456,7 @@ function detail() {
   const el = $("#detail"), key = `${S.tab}${S.slot}${S.seam}`, keep = el.dataset.key === key ? $("#detail .sb-body")?.scrollTop || 0 : 0; el.dataset.key = key;
   const has = S.set && S.view !== "calc";
   if (!has) { el.innerHTML = planPreview(); return; }
-  el.innerHTML = `<div class="panel-title">${icon("activity")}<h2>Details</h2><button type="button" class="sb-back" data-act="back">${icon("chevron-up")}Back to tracks</button></div><div class="sb-tabs" role="group" aria-label="What to show"><button type="button" class="model-search-tab ${S.tab === "track" ? "active" : ""}" aria-pressed="${S.tab === "track"}" data-act="tab" data-v2="track">Track</button><button type="button" class="model-search-tab ${S.tab === "seam" ? "active" : ""}" aria-pressed="${S.tab === "seam"}" data-act="tab" data-v2="seam">Transition</button></div><div class="sb-body">${S.tab === "track" ? trackTab() : seamTab()}</div>`;
+  el.innerHTML = `<div class="panel-title">${icon("activity")}<h2>Details</h2><button type="button" class="sb-back" data-act="back">${icon("chevron-up")}Back to tracks</button></div><div class="sb-tabs" role="group" aria-label="What to show">${[["track", "Track"], ["seam", "Transition"], ["alts", "Alternatives"]].map(([k, n]) => `<button type="button" class="model-search-tab ${S.tab === k ? "active" : ""}" aria-pressed="${S.tab === k}" data-act="tab" data-v2="${k}">${n}</button>`).join("")}</div><div class="sb-body">${S.tab === "seam" ? seamTab() : trackTab()}</div>`;
   $("#detail .sb-body").scrollTop = keep;
 }
 
@@ -476,7 +491,7 @@ const act = {
     selected?.scrollIntoView({ block: "center" });
     return true;
   },
-  track: (d) => { S.slot = +d.i; S.seam = Math.min(S.slot, S.set.items.length - 2); S.tab = "track"; }, seam: (d) => { S.seam = +d.i; S.slot = S.seam; S.tab = "seam"; }, tab: (d) => { S.tab = d.v2; }, scale: (d) => { S.scale = d.v2; },
+  track: (d) => { S.slot = +d.i; S.seam = Math.min(S.slot, S.set.items.length - 2); if (S.tab === "seam") S.tab = "track"; }, seam: (d) => { S.seam = +d.i; S.slot = S.seam; S.tab = "seam"; }, tab: (d) => { S.tab = d.v2; }, scale: (d) => { S.scale = d.v2; },
   shape: (d) => { S.recipe.shape = d.v2; S.recipe.points = [...SHAPES[d.v2].points]; S.stale = !!S.set; }, opt: (d) => { S.recipe[d.key] = Number.isNaN(+d.v2) ? d.v2 : +d.v2; S.stale = !!S.set; },
   count: (d) => { S.recipe.count = Engine.clamp(S.recipe.count + +d.v2, 4, 24); S.recipe.pins = S.recipe.pins.filter((p) => p.slot < S.recipe.count); S.stale = !!S.set; },
   ref: (d) => {

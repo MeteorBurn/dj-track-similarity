@@ -6585,7 +6585,7 @@ th.cluster-map-number { text-align: right; }
 :root[data-theme="dark"] [data-key="10B"] { --key: #a0b7fd; }
 :root[data-theme="dark"] [data-key="11B"] { --key: #56d9f8; }
 :root[data-theme="dark"] [data-key="12B"] { --key: #08ecea; }
-:root[data-theme="dark"] :is(.library-track-key, .player-key strong)[data-key] { background: var(--key); color: var(--app-bg); font-weight: 600; border-radius: 4px; }
+:root[data-theme="dark"] :is(.library-track-key, .player-key strong, .sb-key)[data-key] { background: var(--key); color: var(--app-bg); font-weight: 600; border-radius: 4px; }
 :root[data-theme="dark"] .player-key strong[data-key] { padding: 0 8px; }
 :root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .scan-import-ok-button, .sonara-settings-ok-button, .ml-settings-ok-button, .player-play) { background: var(--signal); color: var(--on-signal); border-color: transparent; box-shadow: none; }
 :root[data-theme="dark"] :is(.stage-start-button, .embedding-search-button, .text-search-button, .player-play):disabled { opacity: 1; filter: saturate(.45); }

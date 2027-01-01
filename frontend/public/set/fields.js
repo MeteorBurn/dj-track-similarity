@@ -37,11 +37,11 @@ const G = [
     ["lc", "loudness_curve", "Where the track breathes: intro, break, decline at the end", "Transition", "Exit point, loudness step and dip in a transition, chart on the card", "Empty: never picked; as an anchor it stops the build"],
     ["stm", "loudness_short_term_max_db", "The loudest 3 s", "Info. Repeats LUFS (0.96)", "Nothing", "Not shown"],
     ["mom", "max_momentary_loudness_lufs", "The loudest 0.4 s", "Info. Repeats LUFS (0.91)", "Nothing", "Not shown"],
-    ["tp", "true_peak_dbtp", "Cannot be told by ear", "Info: 56% of tracks are above 0", "Nothing", "Not shown"]],
+    ["tp", "true_peak_dbtp", "Cannot be told by ear", "Info: 56% of tracks are above 0", "Shown on the <b>Track</b> tab", "Empty: a dash"]],
     ["lufs"]],
   ["g2", "2. Dynamics", "Whether hits have room to punch, and how far quiet and loud parts differ.", [
     ["crestF", "crest_factor_frame_mean_db", "Low: a dense wall. High: clicks and kick stand out", "Hidden calculation: character axis “Punch”", "Track choice", "Empty: the axis is skipped, the other four decide"],
-    ["lra", "loudness_range_lu", "Low: the track runs evenly. High: a deep break or a long build-up", "Feature for Rhythm Lab", "Does not pick tracks. The curve shows where the swing is", "Not shown in Details"],
+    ["lra", "loudness_range_lu", "Low: the track runs evenly. High: a deep break or a long build-up", "Feature for Rhythm Lab", "Shown on the <b>Track</b> tab, does not pick tracks. The curve shows where the swing is", "Empty: a dash"],
     ["crest", "crest_factor_db", "The same as loudness, reversed", "Not used: repeats LUFS (−0.91)", "Nothing", "Not shown"]],
     ["crestF","lra"]],
   ["g3", "3. Stereo", "How far the sound opens to the sides and what happens to it in mono.", [

@@ -374,7 +374,7 @@
       .map(({ t: x, f }) => {
         const a = prev ? seam(db, prev, x, r.bars).verdict : "good", b = next ? seam(db, x, next, r.bars).verdict : "good";
         return { id: x.id, a, b, cost: f.total + (SEAM_COST[a] + SEAM_COST[b]) * r.strict + (set.keys ? keyCost(prev, x, set.keys[i]) + (next ? keyCost(x, next, null) : 0) : 0) };
-      }).sort((x, y) => x.cost - y.cost).slice(0, 4);
+      }).sort((x, y) => x.cost - y.cost).slice(0, 5);
     return { slot: s, track: t, line: lineOff(t, s), kin: kinOff(t, s), kinRank: Math.round((all.filter((x) => kinOff(x, s) > kinOff(t, s)).length / all.length) * 100),
       tempo: tempoOff(t, s), want: set.keys?.[i] ?? null, jump: prev && set.keys ? keyDistance(prev.key, t.key) : null, prevKey: prev?.key ?? null, funnel: [["Available tracks", all.length], ["Tempo fits", tempo.length], ["On the curve", line.length], ["Similar character", kin.length], ["Mix with both neighbors", seams.length], ...(set.keys && prev ? [["Of those, close in key", seams.filter((x) => (keyDistance(prev.key, x.key) ?? 9) <= 1).length]] : [])], alternatives, pinned: set.fixed.includes(i) };
   }

@@ -4,10 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from dj_track_similarity.analysis.jobs import AnalysisJobManager
 from dj_track_similarity.analysis.pipeline import AnalysisPipelineManager
 from dj_track_similarity.analysis.queue import AnalysisStageQueue
 from dj_track_similarity.analysis.ml_staging import MLStagingConfig
 from dj_track_similarity.analysis.sonara_staging import SonaraStagingConfig
+from dj_track_similarity.database import LibraryDatabase
 
 
 class FakeJobs:
@@ -194,6 +196,35 @@ def test_parent_cancel_propagates_to_current_child() -> None:
     assert status.state == "cancelled"
     assert audio.cancelled == ["child-1"]
     assert status.stages["ml"].state == "cancelled"
+
+
+@pytest.mark.parametrize("stage", ["sonara", "ml"])
+def test_parent_cancel_while_the_child_is_created_finishes_the_child(tmp_path, stage) -> None:
+    def no_models(*_args, **_kwargs):
+        raise AssertionError("a cancelled job must not load models")
+
+    class CancelDuringCreate(AnalysisJobManager):
+        def current_sonara_track_count(self):
+            return 1
+
+        def create_job(self, **kwargs):
+            pipeline.cancel(parent_id)
+            return super().create_job(**kwargs)
+
+    jobs = CancelDuringCreate(
+        LibraryDatabase(tmp_path / "library.sqlite"), runner_factory=no_models
+    )
+    pipeline = AnalysisPipelineManager(jobs, AnalysisStageQueue())
+    parent_id = pipeline.create_job(stage=stage, limit=None, ml={"models": ["muq"]})
+
+    status = pipeline.run_job(parent_id)
+
+    assert status.state == "cancelled"
+    assert status.stages[stage].state == "cancelled"
+    child = jobs.get(status.stages[stage].child_job_id)
+    assert child.state == "cancelled"
+    assert child.finished_at is not None
+    assert child.started_at is None
 
 
 def test_shared_analysis_queue_runs_callbacks_sequentially(monkeypatch) -> None:

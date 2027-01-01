@@ -286,17 +286,6 @@ export function useLibraryState({
     setLibrarySortDirection((current) => (current === "forward" ? "reverse" : "forward"));
   }
 
-  async function filteredTracks() {
-    const filtered = await api.filteredTracks({
-      query: queryState,
-      searchMode: searchModeState,
-      preset: libraryPreset,
-      liked: likedOnly,
-      classifierMinScores: activeClassifierMinScores(classifierMinScoresState)
-    });
-    return mergeLibraryTracks([], filtered);
-  }
-
   function updateTrackLiked(updated: Track) {
     const updatedKey = libraryTrackIdentityKey(updated);
     const previous = tracks.find((track) => libraryTrackIdentityKey(track) === updatedKey);
@@ -357,7 +346,6 @@ export function useLibraryState({
     toggleLibraryPreset,
     toggleLikedOnly,
     toggleLibrarySortDirection,
-    filteredTracks,
     updateTrackLiked
   };
 }

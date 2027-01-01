@@ -148,7 +148,6 @@ class AnalysisPipelineManager:
             self._set_stage(parent_job_id, stage, state="running", child_job_id=job_id)
             if self.get(parent_job_id).cancel_requested:
                 self.analysis_jobs.cancel(job_id)
-                return job_id, "cancelled"
             return job_id, self.analysis_jobs.run_job(job_id).state
         if stage == "ml":
             job_id = self.analysis_jobs.create_job(
@@ -172,7 +171,6 @@ class AnalysisPipelineManager:
             self._set_stage(parent_job_id, stage, state="running", child_job_id=job_id)
             if self.get(parent_job_id).cancel_requested:
                 self.analysis_jobs.cancel(job_id)
-                return job_id, "cancelled"
             return job_id, self.analysis_jobs.run_job(job_id).state
         raise ValueError(f"Unknown pipeline stage: {stage}")
 

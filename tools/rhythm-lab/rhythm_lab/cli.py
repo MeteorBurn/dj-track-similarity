@@ -804,6 +804,8 @@ def _write_queue_csv(path: Path, rows: list[dict[str, object]]) -> None:
 def _serve(args: argparse.Namespace) -> None:
     import uvicorn
 
+    from dj_track_similarity.api.host_guard import guard_host
+
     from .web_app import create_app
 
     if (
@@ -817,10 +819,12 @@ def _serve(args: argparse.Namespace) -> None:
             f"does not exist: {args.source}"
         )
     uvicorn.run(
-        create_app(
-            args.source,
-            labels_db_path=args.labels,
-            source_catalog_uuid=args.source_catalog_uuid,
+        guard_host(
+            create_app(
+                args.source,
+                labels_db_path=args.labels,
+                source_catalog_uuid=args.source_catalog_uuid,
+            )
         ),
         host=args.host,
         port=args.port,

@@ -25,7 +25,6 @@ import type {
   GenreTagJobStatus,
   LayeredEmbeddingFamily,
   LibrarySummary,
-  MaestMelExportRequest,
   PreviewInfo,
   PromotedClassifier,
   RhythmLabCollectionSaveResult,
@@ -58,14 +57,6 @@ type TrackQueryParams = {
   signal?: AbortSignal;
 };
 
-type FilteredTracksPayload = {
-  query?: string;
-  searchMode?: "like" | "fts";
-  preset?: string;
-  liked?: boolean;
-  classifierMinScores?: Record<string, number>;
-};
-
 type SonaraSearchPayload = {
   seed_track_ids: number[];
   limit: number;
@@ -95,11 +86,6 @@ export type TextSearchPayload = {
   /** Apply stored feedback for this exact query and model. The PROMPT UI
    * requests this automatically in single-model searches, never in A/B. */
   use_feedback?: boolean;
-};
-
-/** Which text models are resident; a search on any other pays the load first. */
-type TextSearchWarmupStatus = {
-  loaded: Array<{ analysis_family: "clap" | "mulan"; device: string }>;
 };
 
 type TextSearchFeedbackPayload = {
@@ -224,17 +210,6 @@ const libraryApi = {
       signal: params.signal,
     });
   },
-  filteredTracks: (payload: FilteredTracksPayload) =>
-    request<Track[]>("/api/tracks/filtered", {
-      method: "POST",
-      body: JSON.stringify({
-        query: payload.query || "",
-        search_mode: payload.searchMode || "like",
-        preset: payload.preset || "all",
-        liked: payload.liked || false,
-        classifier_min_scores: payload.classifierMinScores || {}
-      })
-    }),
   track: (trackId: number, options?: { signal?: AbortSignal }) =>
     request<TrackDetail>(`/api/tracks/${trackId}`, {
       signal: options?.signal,
@@ -308,17 +283,6 @@ const shellApi = {
 };
 
 const analysisApi = {
-  exportMaestMel: async (trackId: number, payload: MaestMelExportRequest): Promise<Blob> => {
-    const response = await fetch(`/api/tracks/${trackId}/maest/mel-spectrogram`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      throw new ApiError(response.status, responseErrorMessage(await response.text(), response.statusText));
-    }
-    return response.blob();
-  },
   resetAnalysis: (analysisFamily: AnalysisModel) =>
     request<AnalysisResetResult>("/api/analysis/reset", {
       method: "POST",
@@ -398,10 +362,6 @@ const searchApi = {
     request<{ results: SearchResult[]; execution: TextSearchExecution }>("/api/search/text", {
       method: "POST",
       body: JSON.stringify(payload),
-      signal: options?.signal,
-    }),
-  textSearchWarmupStatus: (options?: { signal?: AbortSignal }) =>
-    request<TextSearchWarmupStatus>("/api/search/text/warmup", {
       signal: options?.signal,
     }),
   textSearchFeedback: (payload: TextSearchFeedbackPayload) =>

@@ -159,6 +159,9 @@ export function App() {
     databaseSelected: Boolean(databasePath),
     databaseKey: databaseCatalogUuid
   });
+  // An action outlives the render that started it: after an await, reload by the filters on screen now.
+  const latestLibrary = useRef({ refreshLibrary, refreshLibrarySummary, updateTrackLiked });
+  useEffect(() => { latestLibrary.current = { refreshLibrary, refreshLibrarySummary, updateTrackLiked }; });
   const {
     catalogRemoval,
     outputDir,
@@ -485,7 +488,7 @@ export function App() {
         return;
       }
       const promotedClassifiersRequest = api.classifiers();
-      await refreshLibrary(0, {
+      await latestLibrary.current.refreshLibrary(0, {
         selected: true,
         databaseKey: current.catalog_uuid,
         refreshSummary: true
@@ -564,6 +567,9 @@ export function App() {
     setAnalysisJob(null);
     setAnalysisPipelineJob(null);
     setGenreTagJob(null);
+    setDatabaseValidationJob(null);
+    setDatabaseOptimizationJob(null);
+    setAudioDedupJob(null);
     setClassifiers([]);
   }
 
@@ -576,9 +582,9 @@ export function App() {
     try {
       const value = await action();
       if (options.refreshLibrary) {
-        await refreshLibrary(0, { refreshSummary: options.refreshSummary });
+        await latestLibrary.current.refreshLibrary(0, { refreshSummary: options.refreshSummary });
       } else if (options.refreshSummary) {
-        await refreshLibrarySummary();
+        await latestLibrary.current.refreshLibrarySummary();
       }
       const text = ok(value);
       setNotice({ kind: "ok", text: text || "Done" });
@@ -952,7 +958,7 @@ export function App() {
       setDatabasePath(value.path);
       setDatabaseCatalogUuid(value.catalog_uuid);
       const promotedClassifiersRequest = api.classifiers();
-      await refreshLibrary(0, {
+      await latestLibrary.current.refreshLibrary(0, {
         selected: true,
         databaseKey: value.catalog_uuid,
         refreshSummary: true
@@ -1384,7 +1390,7 @@ export function App() {
         || databaseCatalogUuidRef.current !== track.catalog_uuid
         || !sameTrackIdentity(track, updated)
       ) return null;
-      updateTrackLiked(updated);
+      latestLibrary.current.updateTrackLiked(updated);
       updateTextSearchTrackLiked(updated);
       setPlaylist((current) => current.map((item) => (sameTrackIdentity(item, updated) ? updated : item)));
       setResults((current) => current.map((item) => (
@@ -1893,7 +1899,7 @@ export function App() {
           }
           setNotice({ kind: "ok", text: message });
           appendActivity("info", message);
-          void refreshLibrary(0, { refreshSummary: true });
+          void latestLibrary.current.refreshLibrary(0, { refreshSummary: true });
         }}
       />
       <TooltipLayer tooltip={tooltip} />

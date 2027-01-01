@@ -26,7 +26,7 @@ SCORE_SEMANTICS = {
     "fingerprint_similarity": {
         "kind": "sonara_native_fingerprint_match",
         "range": "0..1",
-        "notes": "Exact native SONARA fingerprint comparison, the only duplicate evidence this tool reads. fingerprint_scan follows the upstream SONARA recipe and treats a score above 0.30 as the same recording; fingerprint_lsh runs the same comparison after version-separated LSH retrieval and needs 0.45. Group confidence reads this score: high from 0.95, medium from 0.70, manual review below. Every deletion is the reviewer's explicit choice.",
+        "notes": "Exact native SONARA fingerprint comparison, the only duplicate evidence this tool reads. fingerprint_scan follows the upstream SONARA recipe and treats a score above 0.30 as the same recording; fingerprint_lsh runs the same comparison after version-separated LSH retrieval and needs 0.45. Group confidence reads the weakest copy-vs-keeper score: high from 0.95, medium from 0.70, manual review below. Every deletion is the reviewer's explicit choice.",
     },
 }
 

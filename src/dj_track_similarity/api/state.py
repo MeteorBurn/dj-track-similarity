@@ -202,6 +202,8 @@ class AppDatabaseState:
                 self.analysis_pipeline_jobs = None
                 self.classifier_jobs = None
             try:
+                if self.genre_tag_jobs is not None:
+                    finish(self.genre_tag_jobs.close)
                 finish(lambda: self._close_analysis(stage_queue, manager))
                 with self._lifecycle:
                     finish(lambda: self._lifecycle.wait_for(lambda: not self._replacement_owners))

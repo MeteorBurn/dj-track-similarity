@@ -33,7 +33,7 @@ function group(groupId, files, hiddenFileCount = 0) {
 }
 
 function file(trackId, role) {
-  return { track_id: trackId, role, size: 1024, stale: false };
+  return { track_id: trackId, role, size: 1024, stale: false, matches_keeper: true };
 }
 
 test("the fingerprint band survives a report that predates the confidence bands", () => {
@@ -89,7 +89,8 @@ test("page selection preserves its scope and produces a safe confirmed delete ba
     applyDeleteConfirmation,
     buildDeleteRequest,
     invertPageSelection,
-    selectFolderOnPage
+    selectFolderOnPage,
+    suggestedGroupSelection
   } = loadAudioDedupView();
   const plain = (value) => JSON.parse(JSON.stringify(value));
   const groups = [group(1, [
@@ -113,6 +114,17 @@ test("page selection preserves its scope and produces a safe confirmed delete ba
   assert.deepEqual(plain(selectFolderOnPage(groups, marked, folder)), plain(marked));
   assert.deepEqual(plain(selectFolderOnPage(groups, marked, "   ")), plain(marked));
   assert.deepEqual(plain(selectFolderOnPage(groups, marked, "Missing")), plain(marked));
+
+  // A copy that does not match the keeper is marked by hand or not at all.
+  const unmatched = [group(3, [
+    { ...file(30, "keeper"), path: "M:/Library/Remove/a.flac" },
+    { ...file(31, "duplicate"), path: "M:/Library/Remove/b.flac" },
+    { ...file(32, "duplicate"), path: "M:/Library/Remove/c.flac", matches_keeper: false }
+  ])];
+  assert.deepEqual(plain(suggestedGroupSelection(unmatched[0])), [31]);
+  assert.deepEqual(plain(selectFolderOnPage(unmatched, {}, folder)), { 3: [30, 31] });
+  assert.deepEqual(plain(invertPageSelection(unmatched, { 3: [31] })), { 3: [30] });
+  assert.deepEqual(plain(invertPageSelection(unmatched, { 3: [30, 32] })), { 3: [31] });
 
   const built = buildDeleteRequest(groups, marked, "trash", "Library");
 

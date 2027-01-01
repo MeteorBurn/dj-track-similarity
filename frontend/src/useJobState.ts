@@ -10,6 +10,7 @@ import {
   type DatabaseOptimizationJobStatus,
   type PromotedClassifier,
 } from "./api";
+import { ApiError } from "./apiClient";
 import {
   analysisJobRequest,
   formatMegabytes,
@@ -77,7 +78,7 @@ export function useJobState({
         appendActivity("warn", "Scan stopped", scanSummary(job));
       }
     }
-  }, reportPollError);
+  }, () => setScanJob(null), reportPollError);
 
   const analysisRoute = analysisJob?.adapter_name === "multi" || analysisJob?.models?.length
     ? "analysis" : `classifier:${analysisJob?.adapter_name}`;
@@ -87,7 +88,7 @@ export function useJobState({
       void refreshLibrary(0, { refreshSummary: true });
       refreshClassifierProfilesInBackground();
     }
-  }, reportPollError, analysisRoute);
+  }, () => setAnalysisJob(null), reportPollError, analysisRoute);
 
   useJobPolling(databaseValidationJob, 1000, (job) => api.databaseValidationJob(job.job_id), (job) => {
     setDatabaseValidationJob(job);
@@ -95,7 +96,7 @@ export function useJobState({
     const prefix = job.state === "completed" ? "Database check finished" : job.state === "cancelled" ? "Database check cancelled" : "Database check";
     setNotice({ kind: job.errors ? "error" : job.warnings ? "warn" : "ok", text: `${prefix}: ${detail}` });
     promptDatabaseOptimization(job);
-  }, reportPollError);
+  }, () => setDatabaseValidationJob(null), reportPollError);
 
   useJobPolling(databaseOptimizationJob, 1000, (job) => api.databaseOptimizationJob(job.job_id), (job) => {
     setDatabaseOptimizationJob(job);
@@ -108,7 +109,7 @@ export function useJobState({
     } else {
       setNotice({ kind: "ok", text: `Database optimization: ${optimizationPhaseLabel(job)}` });
     }
-  }, reportPollError);
+  }, () => setDatabaseOptimizationJob(null), reportPollError);
 
   // Each stage child is adopted once; its own poller keeps it current.
   const adoptedChildJobId = useRef<string | null>(null);
@@ -129,7 +130,7 @@ export function useJobState({
       adoptedChildJobId.current = childJobId;
       setAnalysisJob(child);
     }
-  }, reportPollError);
+  }, () => setAnalysisPipelineJob(null), reportPollError);
 
   useJobPolling(genreTagJob, 1200, (job) => api.genreTagJob(job.job_id), (job) => {
     setGenreTagJob(job);
@@ -142,7 +143,7 @@ export function useJobState({
         appendActivity("warn", "Genre writing stopped", genreTagJobSummary(job));
       }
     }
-  }, reportPollError);
+  }, () => setGenreTagJob(null), reportPollError);
 
   // The scan only reads the library, so nothing is refreshed when it ends: what
   // it produced is a report, and the dedup dialog reads that listing itself.
@@ -154,7 +155,7 @@ export function useJobState({
     if (job.state === "cancelled") {
       appendActivity("warn", "Duplicate search stopped", audioDedupJobSummary(job));
     }
-  }, reportPollError);
+  }, () => setAudioDedupJob(null), reportPollError);
 
   async function loadLatestJobs(promotedClassifiers = classifiers) {
     await Promise.all([
@@ -247,11 +248,12 @@ function useJobPolling<Job extends { job_id?: string | null; state?: string }>(
   delay: number,
   request: (job: Job) => Promise<Job>,
   receive: (job: Job, isCurrent: () => boolean) => void | Promise<void>,
+  forget: () => void,
   onError: (error: unknown) => void,
   route = "",
 ) {
-  const latest = useRef({ request, receive, onError });
-  useEffect(() => { latest.current = { request, receive, onError }; });
+  const latest = useRef({ request, receive, forget, onError });
+  useEffect(() => { latest.current = { request, receive, forget, onError }; });
   const active = Boolean(job?.job_id && ["queued", "running"].includes(job.state ?? ""));
   const jobId = job?.job_id;
   useEffect(() => {
@@ -262,7 +264,13 @@ function useJobPolling<Job extends { job_id?: string | null; state?: string }>(
     const isCurrent = () => current;
     async function poll() {
       try {
-        const next = await latest.current.request(job!);
+        const next = await latest.current.request(job!).catch((error: unknown) => {
+          if (!current || !(error instanceof ApiError) || error.status !== 404) throw error;
+          // The server was restarted or switched, so this job will never report an end.
+          terminal = true;
+          latest.current.forget();
+          throw new Error("The server no longer knows this job, so its progress is gone.");
+        });
         if (!current) return;
         // Stop before invoking completion callbacks, even if React has not committed yet.
         terminal = !["queued", "running"].includes(next.state ?? "");

@@ -88,7 +88,7 @@ export function loadScanImportSettings(
       selectedSampleRates: storedOptions(parsed.selectedSampleRates, scanSampleRates),
       minDurationSeconds: typeof parsed.minDurationSeconds === "string" ? parsed.minDurationSeconds : "120",
       maxDurationSeconds: typeof parsed.maxDurationSeconds === "string" ? parsed.maxDurationSeconds : "1200",
-      workers: boundedInteger(parsed.workers, 1, 64, 8),
+      workers: boundedInteger(parsed.workers, 1, 61, 8),
     };
   } catch {
     return cloneDefaults();

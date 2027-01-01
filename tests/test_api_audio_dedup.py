@@ -206,6 +206,40 @@ def test_audio_dedup_report_groups_expose_evidence_and_live_staleness(tmp_path, 
     assert stale_files[duplicate.track_id]["playable"] is False
 
 
+def test_audio_dedup_review_reads_an_old_report_by_its_weakest_keeper_match(tmp_path, monkeypatch) -> None:
+    db_path, out_dir, audio_dir, keeper, duplicate, _, _, report_id = _fixture(tmp_path)
+    stranger_path = audio_dir / "stranger.flac"
+    stranger = _add_track(LibraryDatabase(db_path), stranger_path, title="stranger")
+    report_path = out_dir / report_id / f"{report_id}.json"
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    raw_group = payload["groups"][0]
+    entry = _track_entry(stranger, stranger_path)
+    raw_group["tracks"].append({**entry, "role": "DUPLICATE"})
+    raw_group["candidate_deletes"].append({**entry, "role": "DUPLICATE", "review_reasons": []})
+    raw_group["pairwise_evidence"] += [
+        {"left_track_id": left, "right_track_id": stranger.track_id, "fingerprint_similarity": score}
+        for left, score in ((keeper.track_id, 0.04), (duplicate.track_id, 0.31))
+    ]
+    report_path.write_text(json.dumps(payload), encoding="utf-8")
+    client = _client(monkeypatch, db_path, out_dir)
+    url = f"/api/audio-dedup/reports/{report_id}/groups"
+
+    assert client.get(url, params={"confidence": "high"}).json()["groups"] == []
+    # The page is always read with the report's own floor, which must not hide it.
+    group = client.get(url, params={"confidence": "review", "min_fingerprint": 0.3}).json()["groups"][0]
+
+    assert group["confidence"] == "review"
+    files = {item["track_id"]: item for item in group["files"]}
+    assert {track_id: item["matches_keeper"] for track_id, item in files.items()} == {
+        keeper.track_id: True,
+        duplicate.track_id: True,
+        stranger.track_id: False,
+    }
+    assert files[stranger.track_id]["review_reasons"] == [
+        "no direct fingerprint match with the keeper"
+    ]
+
+
 def test_audio_dedup_reports_list_only_the_selected_database(tmp_path, monkeypatch) -> None:
     """One report directory serves every library, so the listing has to choose."""
     db_path, out_dir, *_, report_id = _fixture(tmp_path)

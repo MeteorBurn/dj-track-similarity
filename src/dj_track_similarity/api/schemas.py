@@ -74,7 +74,7 @@ TEXT_SEARCH_MAX_RESULTS = 1000
 
 class ScanRequest(BaseModel):
     root: str
-    workers: int = Field(default=8, ge=1, le=64)
+    workers: int = Field(default=8, ge=1, le=61)
     limit: int | None = Field(default=None, ge=1, le=100_000)
     extensions: set[str] = Field(default_factory=lambda: set(SUPPORTED_AUDIO_EXTENSIONS))
     min_duration_seconds: int | None = Field(default=None, ge=1)
@@ -107,7 +107,7 @@ class ScanRequest(BaseModel):
 
 
 class TagRefreshRequest(BaseModel):
-    workers: int = Field(default=8, ge=1, le=64)
+    workers: int = Field(default=8, ge=1, le=61)
 
 
 class RelocateLibraryRequest(BaseModel):

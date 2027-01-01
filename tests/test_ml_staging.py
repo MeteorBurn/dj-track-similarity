@@ -132,13 +132,16 @@ def mock_decode_fn(tmp_path: Path) -> Mock:
     return Mock(side_effect=decode_audio)
 
 
-@pytest.mark.parametrize("failure", [None, "returned", "raised"])
+@pytest.mark.parametrize(("failure", "batch_size"), [
+    (None, 1), ("returned", 1), ("raised", 1), ("raised", 2),
+])
 def test_analyze_and_store_staged_ml_refills_window_until_all_candidates_complete(
     tmp_path: Path,
     mock_repository: MagicMock,
     failure: str | None,
+    batch_size: int,
 ) -> None:
-    """Refilling releases completed audio even when a runner returns an error."""
+    """One failing track releases its audio and never fails the rest of its batch."""
     staging_root = tmp_path / "ml_staging"
     staging_root.mkdir()
     candidates = []
@@ -171,7 +174,7 @@ def test_analyze_and_store_staged_ml_refills_window_until_all_candidates_complet
         return DecodedAudio(path=str(path), audio=audio, sample_rate=24_000, detail="test")
 
     def analyze_batch(_repository, items):
-        if failure and items[0].candidate.target.track_id == 2:
+        if failure and any(item.candidate.target.track_id == 2 for item in items):
             try:
                 raise ValueError("invalid model input")
             except ValueError as cause:
@@ -194,7 +197,7 @@ def test_analyze_and_store_staged_ml_refills_window_until_all_candidates_complet
             copy_workers=1,
             decode_workers=1,
             stage_size=2,
-            inference_batch_size=1,
+            inference_batch_size=batch_size,
         ),
         decode_audio=decode_audio,
         track_result_callback=lambda result: completed_track_ids.append(
@@ -215,6 +218,7 @@ def test_analyze_and_store_staged_ml_refills_window_until_all_candidates_complet
     assert len(model_errors) == len(errors)
     assert all(set(result.model_errors) == {"muq"} for result in results)
     if errors:
+        assert results[1].error is errors[0]
         assert "track inference failed" in str(errors[0])
         for error in errors + model_errors:
             assert error.__traceback__ is None

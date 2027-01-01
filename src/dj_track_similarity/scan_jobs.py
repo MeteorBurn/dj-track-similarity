@@ -17,7 +17,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Callable, Collection, Iterable, Iterator, cast
 
-from .db.tracks import TrackRepository, canonical_file_path, ordinal_path_key
+from .db.tracks import TrackRepository, ordinal_path_key
 from .job_runtime import JobStore
 from .logging_config import exception_summary, log_failure, log_job_event
 from .scanner import (
@@ -83,6 +83,8 @@ class ScanJobPayload:
     sample_rates_hz: Collection[int] | None = None
     scan_limit: int | None = None
     extension_filtered_count: int = 0
+    walk_errors: list[OSError] = field(default_factory=list)
+    cancelled: bool = False
     _accepted_count: int = field(default=0, init=False, repr=False)
     _accepted_lock: threading.Lock = field(
         default_factory=threading.Lock,
@@ -176,7 +178,9 @@ class ScanJobManager:
         )
         # Import known active paths only once. Missing rows remain eligible for
         # rediscovery in a full scan; limited imports retain new-path semantics.
-        paths = self._iter_scan_paths(
+        # The walk stays lazy: it runs inside the job, not while the API waits,
+        # and stops when the limit is filled.
+        payload.paths = self._iter_scan_paths(
             payload,
             root_path,
             selected_extensions,
@@ -189,18 +193,10 @@ class ScanJobManager:
                 )
             },
         )
-        if limit is None:
-            payload.paths = list(paths)
-            total = len(payload.paths)
-        else:
-            # Keep discovery lazy so the walk stops when the limit is filled.
-            payload.paths = paths
-            total = 0
         status = ScanJobStatus(
             job_id=job_id,
             state="queued",
             root=str(root_path),
-            total=total,
             workers=max(1, workers),
             limit=limit,
         )
@@ -281,7 +277,7 @@ class ScanJobManager:
         )
         paths = [Path(item.file_path) for item in track_states]
         states_by_path = {
-            canonical_file_path(item.file_path): item
+            ordinal_path_key(item.file_path): item
             for item in track_states
         }
         job_id = str(uuid.uuid4())
@@ -322,6 +318,12 @@ class ScanJobManager:
         return self.get(job_id)
 
     def run_tag_refresh_job(self, job_id: str) -> ScanJobStatus:
+        try:
+            return self._run_tag_refresh_job(job_id)
+        except Exception as error:
+            return self._finish_failed(job_id, "Tag refresh failed", error)
+
+    def _run_tag_refresh_job(self, job_id: str) -> ScanJobStatus:
         status = self.get(job_id)
         payload = cast(ScanJobPayload, self._store.payload(job_id))
         if status.cancel_requested:
@@ -358,6 +360,12 @@ class ScanJobManager:
         )
 
     def run_job(self, job_id: str) -> ScanJobStatus:
+        try:
+            return self._run_job(job_id)
+        except Exception as error:
+            return self._finish_failed(job_id, "Scan failed", error)
+
+    def _run_job(self, job_id: str) -> ScanJobStatus:
         status = self.get(job_id)
         payload = cast(ScanJobPayload, self._store.payload(job_id))
         if status.cancel_requested:
@@ -386,32 +394,18 @@ class ScanJobManager:
                 f"Scan limit {payload.scan_limit} reached, scanning stopped",
             )
 
-        if payload.reconcile_missing:
-            try:
-                self.repository.mark_unseen_missing(
-                    status.root,
-                    payload.seen_paths,
-                )
-            except Exception as error:
-                error_text = exception_summary(error)
-                log_failure(
-                    LOGGER,
-                    "Scan missing reconciliation failed job_id=%s error=%s",
-                    job_id,
-                    error_text,
-                )
-                self._update(
-                    job_id,
-                    state="failed",
-                    finished_at=time.time(),
-                    current_path=None,
-                )
-                self._append_event(
-                    job_id,
-                    "error",
-                    f"Scan failed: {error_text}",
-                )
-                return self.get(job_id)
+        if payload.reconcile_missing and payload.walk_errors:
+            self._append_event(
+                job_id,
+                "warn",
+                f"Missing tracks were not checked: {len(payload.walk_errors)} folders or files "
+                f"could not be read, first: {exception_summary(payload.walk_errors[0])}",
+            )
+        elif payload.reconcile_missing:
+            self.repository.mark_unseen_missing(
+                status.root,
+                payload.seen_paths,
+            )
 
         return self._finish_completed(
             job_id,
@@ -463,7 +457,10 @@ class ScanJobManager:
         for path in iter_audio_files(
             root_path,
             extensions=SUPPORTED_AUDIO_EXTENSIONS,
+            walk_errors=payload.walk_errors,
         ):
+            if payload.cancelled:
+                return
             if payload.reconcile_missing:
                 # Known files still exist even though they need no preparation.
                 payload.seen_paths.append(path)
@@ -533,6 +530,13 @@ class ScanJobManager:
                     futures[future] = None
 
                 if not futures:
+                    self._update(
+                        job_id,
+                        skipped=(
+                            payload.extension_filtered_count
+                            + filtered_count_total
+                        ),
+                    )
                     return
                 done, _ = wait(
                     futures,
@@ -578,6 +582,8 @@ class ScanJobManager:
 
     def cancel(self, job_id: str) -> ScanJobStatus:
         self._update(job_id, cancel_requested=True)
+        # The folder walk reads this: known files reach no other cancel check.
+        cast(ScanJobPayload, self._store.payload(job_id)).cancelled = True
         return self.get(job_id)
 
     def _collect_prepared_scan_group(
@@ -694,7 +700,7 @@ class ScanJobManager:
     def _refresh_tags_one(self, job_id: str, path: Path) -> None:
         self._update(job_id, current_path=str(path))
         payload = cast(ScanJobPayload, self._store.payload(job_id))
-        expected = payload.track_states.get(canonical_file_path(path))
+        expected = payload.track_states.get(ordinal_path_key(path.as_posix()))
         if expected is None:
             self._increment(
                 job_id,
@@ -706,6 +712,9 @@ class ScanJobManager:
             return
         try:
             if not path.exists():
+                if not path.parent.is_dir():
+                    # An unplugged drive is not deleted music.
+                    raise FileNotFoundError(f"Folder is not available: {path.parent}")
                 self.repository.mark_missing_if_current(expected)
                 self._increment(
                     job_id,
@@ -796,6 +805,23 @@ class ScanJobManager:
             current_path=None,
         )
         self._append_event(job_id, "warn", message)
+        return self.get(job_id)
+
+    def _finish_failed(
+        self,
+        job_id: str,
+        message: str,
+        error: Exception,
+    ) -> ScanJobStatus:
+        error_text = exception_summary(error)
+        log_failure(LOGGER, "%s job_id=%s error=%s", message, job_id, error_text)
+        self._update(
+            job_id,
+            state="failed",
+            finished_at=time.time(),
+            current_path=None,
+        )
+        self._append_event(job_id, "error", f"{message}: {error_text}")
         return self.get(job_id)
 
     def _finish_completed(

@@ -26,6 +26,11 @@ def build_report(
     spectral_results: Mapping[int, SpectralResult] | None = None,
 ) -> dict[str, object]:
     selected_spectral = dict(spectral_results or {})
+    fingerprint_floor = float(
+        (fingerprint_retrieval or {}).get(
+            "fingerprint_review_min_similarity", config_module.SONARA_DUPLICATE_MIN_SIMILARITY
+        )
+    )
     by_id = {track.track_id: track for track in tracks}
     report_groups: list[dict[str, object]] = []
     for group in groups:
@@ -37,7 +42,13 @@ def build_report(
             for track in group_tracks
             if track.track_id != keeper.track_id
         }
-        ambiguous = any(pair is None for pair in direct_pairs_from_keeper.values())
+        keeper_scores = {
+            track_id: pair.fingerprint_similarity if pair else None
+            for track_id, pair in direct_pairs_from_keeper.items()
+        }
+        ambiguous = not all(
+            keeper_module.matches_keeper(score, fingerprint_floor) for score in keeper_scores.values()
+        )
         group_reasons: list[str] = []
         if ambiguous:
             group_reasons.append("ambiguous chain: not every copy matched the keeper's fingerprint directly")
@@ -57,10 +68,10 @@ def build_report(
         for track in group_tracks:
             if track.track_id == keeper.track_id:
                 continue
-            direct = direct_pairs_from_keeper[track.track_id]
+            keeper_score = keeper_scores[track.track_id]
             candidate_reasons = list(comparison_review_reasons)
-            if direct is None:
-                candidate_reasons.append("no direct fingerprint match with the keeper")
+            if not keeper_module.matches_keeper(keeper_score, fingerprint_floor):
+                candidate_reasons.append(keeper_module.NO_KEEPER_MATCH_REASON)
             candidate_spectral = selected_spectral.get(track.track_id)
             if candidate_spectral is not None and candidate_spectral.suspected_transcode:
                 candidate_reasons.append(
@@ -80,9 +91,7 @@ def build_report(
                     "path": track.path,
                     "size": track.size,
                     "file_modified_ns": track.file_modified_ns,
-                    "fingerprint_vs_keeper": values_module._round_float(
-                        direct.fingerprint_similarity if direct else None
-                    ),
+                    "fingerprint_vs_keeper": values_module._round_float(keeper_score),
                     "review_reasons": sorted(set(candidate_reasons)),
                     "format_rank": keeper_module.format_rank(track.path),
                     "size_per_second": values_module._round_float(keeper_module.size_per_second(track)),
@@ -111,7 +120,7 @@ def build_report(
             {
                 "group_id": group.group_id,
                 "fingerprint_similarity": values_module._round_float(best_fingerprint),
-                "confidence": keeper_module.fingerprint_confidence_category(best_fingerprint),
+                "confidence": keeper_module.fingerprint_confidence_category(keeper_scores.values()),
                 "review_reasons": sorted(set(group_reasons)),
                 "possible_different_master": bool(master_reasons),
                 "quality_comparison_requires_review": bool(comparison_review_reasons),

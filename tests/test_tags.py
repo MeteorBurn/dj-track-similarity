@@ -2,6 +2,8 @@ from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 import hashlib
+import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -495,6 +497,42 @@ def test_write_genre_tag_upserts_mp3_genre_field_without_touching_audio(
     assert saved["TIT2"].text == ["Existing Title"]
     assert audio_path.stat().st_size == size_after_first_write
     assert _decoded_audio_md5(audio_path) == audio_md5_before
+
+
+def test_exit_waits_for_the_genre_write_in_progress() -> None:
+    # A second Ctrl+C makes Uvicorn skip the application's own shutdown.
+    script = """
+import threading, time
+from types import SimpleNamespace
+from dj_track_similarity import tags
+
+writing = threading.Event()
+
+def write(_repository, candidate):
+    writing.set()
+    time.sleep(0.5)
+    print("written", candidate, flush=True)
+    return tags.GenreTagApplyResult(1, "track.mp3", {}, "applied", "Genre tag written")
+
+tags._apply_genre_tag_to_candidate = write
+tags.GenreTagJobManager(SimpleNamespace(list_genre_tag_candidates=lambda: ("first", "second"))).start()
+writing.wait(5)
+"""
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60)
+
+    assert done.stdout.split("\n")[:-1] == ["written first"], done.stderr
+
+
+def test_write_genre_tag_refuses_other_content_named_mp3(tmp_path: Path) -> None:
+    source = tmp_path / "track.m4a"
+    _make_tone(source, "aac")
+    audio_path = source.rename(tmp_path / "track.mp3")
+    before = audio_path.read_bytes()
+
+    with pytest.raises(ValueError, match="not MP3"):
+        tags._write_genre_tag(audio_path, "Tech House")
+
+    assert audio_path.read_bytes() == before
 
 
 @pytest.mark.parametrize(

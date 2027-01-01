@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from fastapi.responses import PlainTextResponse
+from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 import dj_track_similarity.api.application as api
@@ -120,7 +122,7 @@ def test_serve_without_database_starts_unselected_and_creates_no_bundle(
     def fake_create_app(db_path: Path | None, **kwargs: object) -> object:
         captured["db_path"] = db_path
         captured["create_app_kwargs"] = kwargs
-        return object()
+        return PlainTextResponse("served")
 
     monkeypatch.setattr(api, "create_app", fake_create_app)
     monkeypatch.setattr(
@@ -142,6 +144,29 @@ def test_serve_without_database_starts_unselected_and_creates_no_bundle(
     }
     assert not (tmp_path / "dj-track-similarity.sqlite").exists()
     assert captured["uvicorn_kwargs"]["port"] == 8877
+    # A DNS-rebinding page always arrives with its own domain name as Host.
+    client = TestClient(captured["application"])
+    statuses = {
+        host: client.post("/api/database/clear", headers={"host": host}).status_code
+        for host in (
+            "127.0.0.1:8765",
+            "192.168.1.5:5173",
+            "[::1]:8765",
+            "LOCALHOST:5173",
+            "app.localhost",
+            "evil.example:8765",
+            "127.0.0.1.evil.example",
+            "localhost.evil.example",
+            "",
+        )
+    }
+    assert [host for host, status in statuses.items() if status == 403] == [
+        "evil.example:8765",
+        "127.0.0.1.evil.example",
+        "localhost.evil.example",
+        "",
+    ]
+    assert set(statuses.values()) == {200, 403}
 
 
 def test_library_commands_refuse_an_omitted_or_missing_database(

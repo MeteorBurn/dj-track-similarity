@@ -24,8 +24,13 @@ async function sync() {
   const catalog = Library.catalog, names = new Map([...(S.set?.items || []), ...S.recipe.refs.map((x) => x.id)].map((id) => [id, T(id)?.name]));
   if (!(await Library.refresh())) return;
   db = Library.db;
-  // Плеер помнит трек по номеру, а в другой базе под ним другой трек.
-  if (catalog && catalog !== Library.catalog) { if (Deck.root) Deck.close(); Object.assign(Player, { clip: null, loading: false, turn: Player.turn + 1 }); Object.assign(S, { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", gone: "", shift: {}, heard: {} }); return; }
+  // Плеер помнит трек, его волну и готовый переход по номеру, а в другой базе под ним другой трек.
+  if (catalog && catalog !== Library.catalog) {
+    if (Deck.root) Deck.close(); clearTimeout(Player.waveTimer); Player.waveStop?.abort(); if (Player.blob) URL.revokeObjectURL(Player.blob.url);
+    for (const clip of Object.keys(WAVES)) delete WAVES[clip];
+    Object.assign(Player, { clip: null, loading: false, turn: Player.turn + 1, blob: null, waveStop: null });
+    Object.assign(S, { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", gone: "", shift: {}, heard: {} }); return;
+  }
   if (S.set) await Library.curves(S.set.items); // переанализированные треки
   const lost = [...names].filter(([id]) => id > 0 && !T(id)).map(([, name]) => name);
   if (!lost.length) return;
@@ -45,6 +50,8 @@ async function build() {
   try {
     await sync(); if (run !== S.run) return;
     const set = await make(S.recipe, step); if (run !== S.run) return;
+    // Закрепление, которое вытеснил первый или последний трек, не должно вернуться само, когда его уберут.
+    S.recipe.pins = S.recipe.pins.filter((p) => set.items[p.slot] === p.id);
     S.set = set; S.stale = false; S.shift = {}; S.view = "ready"; S.slot = Math.min(S.slot, set.items.length - 1); S.seam = Math.min(S.seam, set.items.length - 2);
   } catch (e) { if (run !== S.run) return; S.set = before?.items.every((id) => T(id)) ? before : null; S.view = "error"; S.error = e.message; sameVersion(); }
   render();

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import io
 import logging
 import math
@@ -10,7 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Collection, Iterator
 
-from mutagen import File as MutagenFile
+from mutagen import File as MutagenFile, MutagenError
 from mutagen.aac import AAC
 from mutagen.aiff import AIFFFile, AIFFInfo
 from mutagen.asf import ASF
@@ -145,7 +146,8 @@ def scan_library(
     repository.record_library_root(root_path)
     stats = ScanStats()
     seen_paths: list[Path] = []
-    for path in iter_audio_files(root_path):
+    walk_errors: list[OSError] = []
+    for path in iter_audio_files(root_path, walk_errors=walk_errors):
         seen_paths.append(path)
         try:
             mutation = scan_audio_file(repository, path)
@@ -158,7 +160,14 @@ def scan_library(
             stats = replace(stats, updated=stats.updated + 1)
         else:
             stats = replace(stats, unchanged=stats.unchanged + 1)
-    repository.mark_unseen_missing(root_path, seen_paths)
+    if walk_errors:
+        LOGGER.warning(
+            "Missing tracks were not checked: %s folders or files could not be read, first: %s",
+            len(walk_errors),
+            walk_errors[0],
+        )
+    else:
+        repository.mark_unseen_missing(root_path, seen_paths)
     return stats
 
 
@@ -381,12 +390,15 @@ def iter_audio_files(
     root: Path,
     *,
     extensions: Collection[str] | None = None,
+    walk_errors: list[OSError] | None = None,
 ) -> Iterator[Path]:
     """Stream deterministic absolute audio paths, deduplicated after resolve.
 
     Directories are walked depth-first in name order and every path is yielded
     as soon as it is found, so a limited scan can abandon the walk early instead
-    of paying for the whole tree first.
+    of paying for the whole tree first. A folder or entry that cannot be read is
+    skipped and its error is added to ``walk_errors``: files may exist there, so
+    the caller must not treat unseen ones as deleted.
     """
 
     root_path = _resolved_directory(root)
@@ -408,7 +420,9 @@ def iter_audio_files(
                     entries,
                     key=lambda entry: (entry.name.lower(), entry.name),
                 )
-        except OSError:
+        except OSError as error:
+            if walk_errors is not None:
+                walk_errors.append(error)
             return
         for entry in sorted_entries:
             try:
@@ -427,7 +441,9 @@ def iter_audio_files(
                     continue
                 else:
                     continue
-            except OSError:
+            except OSError as error:
+                if walk_errors is not None:
+                    walk_errors.append(error)
                 continue
             yield resolved
 
@@ -454,7 +470,8 @@ def read_audio_metadata(path: str | Path) -> dict[str, object]:
     exactly the path it always did. Only when that open raises or finds no
     reader is the file opened by content instead of by extension. Both passes
     fill the same keys; the second one also leaves a note under
-    ``READER_NOTE_KEY`` so the caller can log what happened.
+    ``READER_NOTE_KEY`` so the caller can log what happened. A file that cannot
+    be opened or read raises ``OSError``: its tags are unknown, not blank.
     """
 
     audio_path = Path(path)
@@ -760,18 +777,24 @@ def _open_audio_by_content(path: Path) -> object | None:
     ``mutagen.File`` scores readers by header and by file extension, and the
     extension weighs enough to send an MP3 named ``.flac`` to the FLAC parser.
     Passing the stem as the name removes the extension from the score, so only
-    the content decides. Returns ``None`` when no reader recognises the file.
+    the content decides. Returns ``None`` when no reader recognises the file and
+    raises ``OSError`` when the file itself cannot be opened or read.
     """
 
-    try:
-        with path.open("rb") as fileobj:
-            header = fileobj.read(12)
-            fileobj.seek(0)
+    with path.open("rb") as fileobj:
+        header = fileobj.read(12)
+        fileobj.seek(0)
+        try:
             if header[:4] == b"FORM" and header[8:12] in (b"AIFF", b"AIFC"):
                 return _AIFFByChunks(fileobj)
             return MutagenFile(fileobj, filename=path.stem, options=_CONTENT_READERS)
-    except Exception:
-        return None
+        except Exception as error:
+            # mutagen wraps the cause as its first argument. Malformed content
+            # gives an OSError too: no errno when truncated, EINVAL for a bad seek.
+            cause = error.args[0] if isinstance(error, MutagenError) and error.args else error
+            if isinstance(cause, OSError) and cause.errno not in (None, errno.EINVAL):
+                raise cause
+            return None
 
 
 def _audio_format_from_reader(audio: object) -> str | None:

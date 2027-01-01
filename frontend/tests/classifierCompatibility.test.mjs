@@ -36,7 +36,6 @@ test("classifier availability follows manifest scoring compatibility", async () 
     classifierIsAvailable,
     classifierProfileStatus,
     classifierScoringBlockedReason,
-    filterAvailableClassifierValues,
   } = await loadClassifierCompatibility();
 
   const unsupported = classifier("legacy", {
@@ -57,11 +56,4 @@ test("classifier availability follows manifest scoring compatibility", async () 
   );
   assert.equal(classifierIsAvailable(available), true);
   assert.equal(classifierProfileStatus(available), "available");
-  assert.deepEqual(
-    filterAvailableClassifierValues(
-      [unsupported, available],
-      { legacy: 0.75, ready: 0.5, removed: 1 },
-    ),
-    { ready: 0.5 },
-  );
 });

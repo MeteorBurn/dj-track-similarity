@@ -416,7 +416,10 @@ def test_production_scoring_loads_current_embeddings(
         _install_fake_joblib(
             monkeypatch,
             payload={
-                "model": _ProbabilityModel((0.25, 0.75), feature_count=2),
+                # A float32 model misses a sum of 1 by more than storage allows.
+                "model": _ProbabilityModel(
+                    (np.float32(0.1), np.float32(0.9)), feature_count=2
+                ),
             },
         )
 
@@ -431,7 +434,7 @@ def test_production_scoring_loads_current_embeddings(
         stored = _score_rows(db, "test_classifier")
         assert json.loads(stored[0][1]) == list(names)
         assert stored[0][2] == "positive"
-        assert stored[0][4] == pytest.approx(0.75)
+        assert stored[0][4] == pytest.approx(0.9)
 
 
 def test_requirements_reject_out_of_range_feature(

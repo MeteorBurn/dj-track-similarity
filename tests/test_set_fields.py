@@ -12,7 +12,7 @@ from dj_track_similarity.set_builder.fields import read_set_fields, read_track_c
 from sonara_test_support import ANALYZED_AT, add_analyzed_track
 
 
-def test_places_rank_known_values_and_leave_a_missing_one_out(tmp_path: Path) -> None:
+def test_values_keep_a_missing_one_as_nan(tmp_path: Path) -> None:
     database = LibraryDatabase(tmp_path / "library.sqlite")
     shape = np.linspace(-20.0, -60.0, 128, dtype="<f4")
     quiet = add_analyzed_track(database, 1, integrated_loudness_lufs=-14.0, stereo_side_ratio=0.1, detected_key_camelot="8A", mel_bands_mean_blob=shape.tobytes())
@@ -26,14 +26,12 @@ def test_places_rank_known_values_and_leave_a_missing_one_out(tmp_path: Path) ->
 
     assert library.targets == (quiet, unknown, loud)
     assert library.camelot == ("8A", None, None)
-    assert library.places["integrated_loudness_lufs"].tolist() == [0.0, 50.0, 100.0]
     np.testing.assert_array_equal(library.values["stereo_side_ratio"], [0.1, np.nan, 0.3])
-    np.testing.assert_array_equal(library.places["stereo_side_ratio"], [0.0, np.nan, 100.0])
     # The same spectrum 6 dB louder has the same balance of low, mid and high.
     for name in ("low_band_db", "mid_band_db", "high_band_db"):
         balance = library.values[name]
         assert balance[0] == pytest.approx(balance[2], abs=1e-4)
-        assert np.isnan(balance[1]) and np.isnan(library.places[name][1])
+        assert np.isnan(balance[1])
 
 
 def test_curves_are_seconds_on_the_rows_own_frame_scale(tmp_path: Path) -> None:

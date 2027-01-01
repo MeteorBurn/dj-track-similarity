@@ -27,6 +27,7 @@ from .job_batch import (
 from ..analysis_models import AnalysisCandidate, AnalysisTarget
 from ..audio.loader import DecodedAudio, load_decoded_audio_with_ffmpeg
 from ..embedding.contracts import EmbeddingCancelledError
+from ..logging_config import exception_summary
 from .staging import (
     DEFERRED_STAGING_CLEANUP_WINERRORS,
     cleanup_orphaned_staging,
@@ -617,6 +618,7 @@ def _process_inference_batch(
             if progress_callback:
                 progress_callback(f"inference:{model_name}", 0, len(items))
             started = time.perf_counter()
+            retry_items: list[AnalysisBatchItem] = []
             previous_callback = None
             if isinstance(runner, SheetSage2ModelRunner):
                 if set_current_path is not None:
@@ -662,12 +664,48 @@ def _process_inference_batch(
             except EmbeddingCancelledError:
                 raise
             except Exception as error:
-                for item in model_items:
-                    track_id = item.candidate.target.track_id
-                    model_errors[track_id].setdefault(model_name, error)
+                # SheetSage2 isolates and reports its tracks itself.
+                if len(model_items) > 1 and not isinstance(runner, SheetSage2ModelRunner):
+                    retry_items = [
+                        item for item in model_items
+                        if model_name not in model_errors[item.candidate.target.track_id]
+                    ]
+                    LOGGER.warning(
+                        "ML staged batch failed; retrying tracks individually "
+                        "model=%s batch_size=%s error=%s",
+                        model_name, len(model_items), exception_summary(error),
+                    )
+                else:
+                    for item in model_items:
+                        track_id = item.candidate.target.track_id
+                        model_errors[track_id].setdefault(model_name, error)
             finally:
                 if isinstance(runner, SheetSage2ModelRunner):
                     runner.track_result = previous_callback
+
+            # Outside the handler, so the failed batch's tensors are already released.
+            for item in retry_items:
+                if cancelled is not None and cancelled():
+                    raise EmbeddingCancelledError("ML staging cancelled")
+                track_id = item.candidate.target.track_id
+                started = time.perf_counter()
+                try:
+                    errors = list(runner.analyze_batch(repository, [item]))
+                    if len(errors) != 1:
+                        raise ValueError("ML runner result count does not match track count")
+                    item_error = errors[0]
+                except EmbeddingCancelledError:
+                    raise
+                except Exception as error:
+                    item_error = error
+                if isinstance(item_error, EmbeddingCancelledError):
+                    raise item_error
+                model_timings[track_id][model_name] = time.perf_counter() - started
+                model_errors[track_id][model_name] = item_error
+                if track_id in getattr(runner, "last_ffmpeg_fallback_track_ids", ()):
+                    ffmpeg_used_in_decode[track_id] = True
+            if retry_items and progress_callback:
+                progress_callback(f"inference:{model_name}", len(model_items), len(items))
     except EmbeddingCancelledError:
         # Runners have already stored completed model outputs. Report those
         # without classifying interrupted tracks or inventing missing results.

@@ -311,10 +311,11 @@
     let slots = plan(db, r); const n = r.count, banned = new Set(r.banned || []);
     const pool = db.tracks.filter((t) => usable(t) && !banned.has(t.id) && t.dur - t.s1 - t.s0 > 120);
     const fixed = new Map();
-    for (const p of r.pins || []) if (p.slot < n) fixed.set(p.slot, p.id);
+    // Первый и последний трек важнее закреплений: и на их местах, и их самих на других местах.
     const first = r.refs.find((x) => x.role === "start"), last = r.refs.find((x) => x.role === "end");
-    if (first && !fixed.has(0)) fixed.set(0, first.id);
+    if (first) fixed.set(0, first.id);
     if (last && !fixed.has(n - 1)) fixed.set(n - 1, last.id);
+    for (const p of r.pins || []) if (p.slot < n && !fixed.has(p.slot) && ![...fixed.values()].includes(p.id)) fixed.set(p.slot, p.id);
     for (const x of r.refs.filter((y) => y.role === "in")) {
       if ([...fixed.values()].includes(x.id)) continue;
       const t = db.byId.get(x.id), free = slots.filter((s) => !fixed.has(s.i));

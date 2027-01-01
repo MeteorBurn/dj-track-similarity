@@ -140,7 +140,7 @@ const Player = {
           this.long = 0; this.base = 0; this.sync();
           const r = await api(s.url), data = await r.blob(); if (turn !== this.turn) return;
           if (this.blob) URL.revokeObjectURL(this.blob.url);
-          WAVES[clip] = { rate: 40.09, data: r.headers.get("X-Set-Wave") || "" }; this.blob = { clip, url: URL.createObjectURL(data), long: (data.size - 44) / 176400 };
+          WAVES[clip] = { rate: 44100 / 1102, data: r.headers.get("X-Set-Wave") || "" }; this.blob = { clip, url: URL.createObjectURL(data), long: (data.size - 44) / 176400 };
         }
         this.base = 0; this.long = this.blob.long; this.audio.src = this.blob.url; this.audio.currentTime = at;
       }

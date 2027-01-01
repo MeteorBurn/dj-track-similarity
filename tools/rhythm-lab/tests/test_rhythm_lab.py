@@ -14,6 +14,8 @@ from types import SimpleNamespace
 import joblib
 import numpy as np
 import pytest
+from fastapi.responses import PlainTextResponse
+from fastapi.testclient import TestClient
 
 
 LAB_ROOT = Path(__file__).resolve().parents[1]
@@ -792,7 +794,7 @@ def test_serve_parser_forwards_expected_source_catalog_uuid(
             labels_db_path,
             source_catalog_uuid,
         )
-        return object()
+        return PlainTextResponse("served")
 
     def fake_run(app: object, **kwargs: object) -> None:
         calls["run"] = (app, kwargs)
@@ -812,7 +814,10 @@ def test_serve_parser_forwards_expected_source_catalog_uuid(
     args.func(args)
 
     assert calls["create_app"] == (source, labels, expected_catalog_uuid)
-    _, run_kwargs = calls["run"]
+    served_app, run_kwargs = calls["run"]
+    client = TestClient(served_app)
+    assert client.get("/", headers={"host": "127.0.0.1:8777"}).status_code == 200
+    assert client.get("/", headers={"host": "evil.example:8777"}).status_code == 403
     assert run_kwargs["host"] == "127.0.0.1"
     assert run_kwargs["port"] == 8777
     # A paused streaming preview must not keep server shutdown open forever.
@@ -1164,49 +1169,6 @@ def test_queue_upsert_state_transitions_and_profile_isolation(
     assert focused.clear_label_queue(state="accepted_for_labeling") == 1
     assert len(focused.label_queue_items()) == 1
     assert len(other.label_queue_items()) == 1
-
-
-def test_predictions_preserve_precision_and_prune_only_selected_feature(
-    tmp_path: Path,
-) -> None:
-    database = _create_profile(tmp_path / "lab.sqlite")
-    track = _track(1)
-    database.save_prediction(
-        track,
-        feature_set="mulan",
-        model_artifact="old.joblib",
-        label="yes",
-        confidence=0.5000000001,
-        probabilities={"yes": 0.5000000001, "no": 0.4999999999},
-    )
-    database.save_prediction(
-        track,
-        feature_set="mulan",
-        model_artifact="new.joblib",
-        label="yes",
-        confidence=0.75,
-        probabilities={"yes": 0.75, "no": 0.25},
-    )
-    database.save_prediction(
-        track,
-        feature_set="maest",
-        model_artifact="other.joblib",
-        label="no",
-        confidence=0.9,
-        probabilities={"yes": 0.1, "no": 0.9},
-    )
-
-    assert database.prune_predictions(
-        feature_set="mulan",
-        keep_model_artifact="new.joblib",
-    ) == 1
-    assert {
-        (row["feature_set"], row["model_artifact"])
-        for row in database.predictions()
-    } == {
-        ("mulan", "new.joblib"),
-        ("maest", "other.joblib"),
-    }
 
 
 def test_profile_delete_is_scoped_to_the_selected_profile(

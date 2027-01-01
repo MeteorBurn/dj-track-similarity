@@ -107,9 +107,9 @@ def _summary_sheet_rows(payload: dict[str, object]) -> list[list[object]]:
     )
     if isinstance(confidence, dict):
         meanings = {
-            "high": "Fingerprint match at or above 0.95: essentially the same file.",
-            "medium": "Fingerprint match at or above 0.70: a genuine duplicate.",
-            "review": "Same recording, but the copies differ; inspect before deleting.",
+            "high": "Every copy matches the keeper at or above 0.95: essentially the same file.",
+            "medium": "Every copy matches the keeper at or above 0.70: a genuine duplicate.",
+            "review": "At least one copy matches the keeper below 0.70 or not at all; inspect before deleting.",
         }
         for label in ("high", "medium", "review"):
             rows.append([label, confidence.get(label, 0), meanings[label], "", ""])

@@ -648,6 +648,8 @@ def _predict_probabilities(
             )
         ):
             raise ValueError("classifier probabilities must sum to 1")
+        # float32 models miss 1 by more than the storage tolerance.
+        raw = raw / raw.sum(axis=1, keepdims=True)
         column_by_label = {label: index for index, label in enumerate(classes)}
         return [
             {

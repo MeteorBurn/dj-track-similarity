@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
+from contextlib import suppress
+import os
 import threading
 import wave
 from pathlib import Path
 
+import pytest
 from mutagen.id3 import ID3, TIT2
 
 import dj_track_similarity.scan_jobs as scan_jobs_module
@@ -195,6 +199,7 @@ def test_scan_job_filters_extensions_and_duration_without_marking_others_missing
     assert status.processed == 1
     assert status.added == 1
     assert status.skipped == 3
+    assert manager.run_sync(music, extensions={".aiff"}).skipped == 4
     assert [item.file_path for item in database.list_track_paths()] == [accepted.resolve().as_posix()]
 
 
@@ -338,6 +343,39 @@ def test_scan_stops_once_the_limit_of_added_tracks_is_reached(
     ]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows path identity")
+def test_rescan_keeps_live_tracks_whose_stored_path_spelling_changed(
+    tmp_path: Path,
+) -> None:
+    import _winapi
+
+    music = tmp_path / "music"
+    recased = _audio(music, "Recased.wav").resolve()
+    linked = _audio(music / "linked", "moved.wav").resolve()
+    deleted = _audio(music, "deleted.wav").resolve()
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(music).added == 3
+    with database.connect() as connection:
+        connection.execute(
+            "UPDATE tracks SET file_path = ? WHERE file_path = ?",
+            (recased.as_posix().upper(), recased.as_posix()),
+        )
+        connection.commit()
+    # The folder moved elsewhere and a junction took its place.
+    target = tmp_path / "elsewhere"
+    linked.parent.rename(target)
+    _winapi.CreateJunction(str(target), str(linked.parent))
+    deleted.unlink()
+
+    assert manager.run_sync(music).state == "completed"
+
+    active = {item.file_path for item in database.list_track_paths()}
+    assert recased.as_posix().upper() in active
+    assert linked.as_posix() in active
+    assert deleted.as_posix() not in active
+
+
 def test_scan_job_can_be_cancelled_then_rerun(
     tmp_path: Path,
 ) -> None:
@@ -389,6 +427,77 @@ def test_tag_refresh_job_snapshots_exact_track_file_states(
     assert payload.track_states == {
         canonical_file_path(audio_path): expected,
     }
+
+
+def test_cancel_stops_a_scan_that_is_still_walking_known_files(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    music = tmp_path / "music"
+    known = [_audio(music, f"{number}.wav").resolve() for number in range(3)]
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(music).added == 3
+    job_id = ""
+    walked = []
+
+    def walk(*_args, **_kwargs):
+        for path in known:
+            walked.append(path)
+            manager.cancel(job_id)
+            yield path
+
+    monkeypatch.setattr(scan_jobs_module, "iter_audio_files", walk)
+    job_id = manager.create_job(music)
+
+    assert manager.run_job(job_id).state == "cancelled"
+    assert len(walked) == 1
+    assert len(database.list_track_paths()) == 3
+
+
+def test_scan_and_tag_refresh_jobs_fail_when_their_pool_breaks(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    manager = ScanJobManager(LibraryDatabase(tmp_path / "library.sqlite"))
+    _audio(tmp_path / "music", "a.wav")
+
+    def broken_pool(**_kwargs):
+        raise BrokenProcessPool("worker died")
+
+    monkeypatch.setattr(scan_jobs_module, "ProcessPoolExecutor", broken_pool)
+    monkeypatch.setattr(scan_jobs_module, "ThreadPoolExecutor", broken_pool)
+
+    for run, job_id in (
+        (manager.run_job, manager.create_job(tmp_path / "music")),
+        (manager.run_tag_refresh_job, manager.create_tag_refresh_job(workers=2)),
+    ):
+        with suppress(BrokenProcessPool):
+            run(job_id)
+        status = manager.get(job_id)
+        assert status.state == "failed"
+        assert status.finished_at is not None
+        assert status.events[-1].level == "error"
+        assert "worker died" in status.events[-1].message
+
+
+def test_tag_refresh_marks_missing_only_inside_an_available_folder(
+    tmp_path: Path,
+) -> None:
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    deleted = _audio(tmp_path / "music" / "kept", "deleted.wav")
+    offline = _audio(tmp_path / "music" / "drive", "offline.wav")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(tmp_path / "music").added == 2
+    deleted.unlink()
+    offline.parent.rename(tmp_path / "unplugged")
+
+    status = manager.run_tag_refresh_job(manager.create_tag_refresh_job())
+
+    assert (status.state, status.skipped, status.failed) == ("completed", 1, 1)
+    assert [item.file_path for item in database.list_track_paths()] == [
+        offline.resolve().as_posix()
+    ]
 
 
 def test_tag_refresh_job_rejects_stale_missing_snapshot_as_file_failure(

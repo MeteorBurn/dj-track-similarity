@@ -138,26 +138,6 @@ test("tracks client serializes library query controls into the current API query
   assert.equal(requestUrl.searchParams.get("include_metadata"), null);
 });
 
-test("filtered tracks client sends defaulted domain payloads for library view controls", async () => {
-  const calls = [];
-  const { api } = loadApiModule(async (path, options) => {
-    calls.push({ path, options });
-    return jsonResponse([]);
-  });
-
-  await api.filteredTracks({ query: "", searchMode: undefined, preset: undefined, liked: false, classifierMinScores: undefined });
-
-  assert.equal(calls[0].path, "/api/tracks/filtered");
-  assert.equal(calls[0].options.method, "POST");
-  assert.deepEqual(JSON.parse(calls[0].options.body), {
-    query: "",
-    search_mode: "like",
-    preset: "all",
-    liked: false,
-    classifier_min_scores: {}
-  });
-});
-
 test("track deletion client sends the current track identity to the delete endpoint", async () => {
   const calls = [];
   const { api } = loadApiModule(async (path, options) => {

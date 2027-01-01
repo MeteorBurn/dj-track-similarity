@@ -44,11 +44,6 @@ export type Track = {
   classifier_scores: ClassifierScoreSummary[];
 };
 
-export type TrackMutationIdentity = {
-  catalog_uuid: string;
-  track_uuid: string;
-};
-
 export type LayeredEmbeddingFamily = Extract<EmbeddingSource, "mert_v2" | "sheetsage2" | "muq" | "maest">;
 
 export type EmbeddingLayersResponse = {
@@ -59,11 +54,6 @@ export type EmbeddingLayersResponse = {
   layers: { layer: number; track_count: number; label: string | null; source: string | null }[];
   /** Pairs of stored layers offered as one search space; a score is the mean of the two layer cosines. */
   blends: { layer: number; blend_layer: number; track_count: number }[];
-};
-
-export type MaestMelExportRequest = TrackMutationIdentity & {
-  device?: "auto" | "cpu" | "cuda";
-  top_k?: number;
 };
 
 export type TrackIdentity = Pick<
@@ -283,19 +273,9 @@ export interface TrackDetail extends TrackSummary {
 }
 
 export type SearchResult = {
-  position?: number;
   track: Track;
   score: number;
   score_breakdown?: Record<string, number> | null;
-  reason?: string;
-  sonara_groups?: Record<string, number>;
-  classifier_scores?: Record<string, number>;
-  transition?: {
-    from_track_id?: number | null;
-    bpm_delta?: number | null;
-    key_relation?: string;
-    confidence: number;
-  };
 };
 
 export type EmbeddingSearchPayload = {
@@ -833,6 +813,7 @@ export type AudioDedupFile = {
   suspected_transcode: boolean | null;
   spectral_note: string | null;
   fingerprint_vs_keeper: number | null;
+  matches_keeper: boolean;
   // Non-empty only on the keeper, which carries its own why_keep lines.
   reasons: string[];
   review_reasons: string[];

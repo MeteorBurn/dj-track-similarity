@@ -136,10 +136,6 @@ export function ResultRow({
   track,
   score,
   scoreBreakdown,
-  reason,
-  sonaraGroups,
-  classifierScores,
-  transition,
   playingTrackId,
   pendingTrackId,
   isSeed,
@@ -159,15 +155,6 @@ export function ResultRow({
   track: Track;
   score: number;
   scoreBreakdown?: Record<string, number> | null;
-  reason?: string;
-  sonaraGroups?: Record<string, number>;
-  classifierScores?: Record<string, number>;
-  transition?: {
-    from_track_id?: number | null;
-    bpm_delta?: number | null;
-    key_relation?: string;
-    confidence: number;
-  };
   isSeed: boolean;
   inPlaylist: boolean;
   selected?: boolean;
@@ -178,7 +165,7 @@ export function ResultRow({
   feedbackVerdict?: 1 | -1 | null;
   onFeedback?: (track: Track, verdict: 1 | -1) => void;
 }) {
-  const breakdownTitle = scoreBreakdownTitle(scoreBreakdown, sonaraGroups, classifierScores, transition);
+  const breakdownTitle = scoreBreakdownTitle(scoreBreakdown);
   const contrast = contrastParts(scoreBreakdown);
   const seedLabel = isSeed ? "Already a search seed" : "Use as a search seed";
   const selectableClass = onSelect ? "selectable" : "";
@@ -202,9 +189,6 @@ export function ResultRow({
         pendingTrackId={pendingTrackId} onPreview={onPreview} />
       <div className="track-title-cell">
         <strong title={displayTrack(track)}>{displayTrack(track)}</strong>
-        {reason ? (
-          <span className="result-reason-chip" title={breakdownTitle}>{reason.replaceAll("_", " ")}</span>
-        ) : null}
       </div>
       <meter min={0} max={1} value={Math.max(0, Math.min(1, score))} title={breakdownTitle} />
       <span className="similarity-score" title={breakdownTitle}>
@@ -298,32 +282,12 @@ function contrastParts(scoreBreakdown?: Record<string, number> | null) {
   return { positive, negative };
 }
 
-function scoreBreakdownTitle(
-  scoreBreakdown?: Record<string, number> | null,
-  sonaraGroups?: Record<string, number>,
-  classifierScores?: Record<string, number>,
-  transition?: { from_track_id?: number | null; bpm_delta?: number | null; key_relation?: string; confidence: number }
-) {
+function scoreBreakdownTitle(scoreBreakdown?: Record<string, number> | null) {
   const lines: string[] = [];
   if (scoreBreakdown && Object.keys(scoreBreakdown).length) {
     lines.push(...Object.entries(scoreBreakdown)
     .map(([key, value]) => `${key.replaceAll("_", " ")}: ${value.toFixed(3)}`)
     );
-  }
-  if (sonaraGroups && Object.keys(sonaraGroups).length) {
-    lines.push(...Object.entries(sonaraGroups)
-      .map(([key, value]) => `sonara ${key.replaceAll("_", " ")}: ${value.toFixed(3)}`)
-    );
-  }
-  if (classifierScores && Object.keys(classifierScores).length) {
-    lines.push(...Object.entries(classifierScores)
-      .map(([key, value]) => `classifier ${key.replaceAll("_", " ")}: ${value.toFixed(3)}`)
-    );
-  }
-  if (transition) {
-    lines.push(`transition: ${transition.confidence.toFixed(3)}`);
-    if (transition.key_relation) lines.push(`key: ${transition.key_relation}`);
-    if (transition.bpm_delta != null) lines.push(`bpm delta: ${transition.bpm_delta.toFixed(2)}`);
   }
   return lines.length ? lines.join("\n") : "Similarity score";
 }

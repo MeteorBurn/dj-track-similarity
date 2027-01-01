@@ -76,6 +76,13 @@ test("anchors and pinned tracks are placed once, where the recipe puts them", ()
   assert.equal(items.filter((id) => id === b).length, 1);
   assert.equal(new Set(items).size, COUNT);
 
+  // The tracks that open and close the set win over pins on their slots, and over their own pins elsewhere.
+  const refs = [{ id: d, role: "start" }, { id: a, role: "end" }], ends = (set) => [set[0], set[COUNT - 1]];
+  assert.deepEqual(ends(build({ refs, pins: [{ slot: 0, id: b }, { slot: COUNT - 1, id: c }] })), [d, a]);
+  const own = build({ refs, pins: [{ slot: 4, id: d }, { slot: 5, id: a }] });
+  assert.deepEqual(ends(own), [d, a]);
+  assert.equal(new Set(own).size, COUNT);
+
   // A guide only sets the character.
   assert.ok(!build({ refs: [{ id: a, role: "guide" }] }).includes(a));
 });

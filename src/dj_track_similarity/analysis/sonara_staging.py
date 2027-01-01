@@ -182,7 +182,8 @@ def analyze_and_store_staged_sonara(
     active_limit = config.stage_size
 
     def complete(result: StagedSonaraResult) -> None:
-        outcomes.append(result)
+        # Outcomes live until the job ends, so they must not hold decoded analyses.
+        outcomes.append(replace(result, analysis=None))
         if result_callback is not None:
             result_callback(result)
 
@@ -283,7 +284,8 @@ def analyze_and_store_staged_sonara(
                         except Exception as error:
                             result = StagedSonaraResult(
                                 item=result.item,
-                                error=error,
+                                # Its traceback frames would keep the analysis alive.
+                                error=error.with_traceback(None),
                                 ffmpeg_fallback_detail=result.ffmpeg_fallback_detail,
                                 copy_seconds=result.copy_seconds,
                                 analyze_seconds=result.analyze_seconds,

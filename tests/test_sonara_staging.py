@@ -162,14 +162,19 @@ def test_staged_pipeline_stores_original_identity_and_isolates_failure(
 ) -> None:
     source_one = tmp_path / "hdd" / "one.wav"
     source_two = tmp_path / "hdd" / "two.wav"
+    source_three = tmp_path / "hdd" / "three.wav"
     source_one.parent.mkdir()
     source_one.write_bytes(b"one")
     source_two.write_bytes(b"two")
-    candidates = (_candidate(1, source_one), _candidate(2, source_two))
+    source_three.write_bytes(b"three")
+    candidates = (
+        _candidate(1, source_one), _candidate(2, source_two), _candidate(3, source_three),
+    )
     seen_paths: list[Path] = []
     saved_track_ids: list[int] = []
     stored_writes: list[int] = []
     completed_track_ids: list[int] = []
+    reported_analyses: dict[int, object] = {}
 
     class _Repository:
         def register_analysis_outputs(self, outputs):
@@ -199,24 +204,37 @@ def test_staged_pipeline_stores_original_identity_and_isolates_failure(
                 )
         return results
 
+    def _prepare(candidate, analysis):
+        if candidate.target.track_id == 3:
+            raise ValueError("invalid analysis")
+        return candidate.target.track_id
+
+    def _report(result):
+        completed_track_ids.append(result.candidate.target.track_id)
+        reported_analyses[result.candidate.target.track_id] = result.analysis
+
     outcomes = analyze_and_store_staged_sonara(
         _Repository(),
         candidates,
         config=SonaraStagingConfig(root=tmp_path / "ssd", stage_size=2),
         analyze_group=_analyze,
-        prepare_write=lambda candidate, analysis: candidate.target.track_id,
+        prepare_write=_prepare,
         store_write=lambda repository, write: stored_writes.append(write),
-        result_callback=lambda result: completed_track_ids.append(
-            result.candidate.target.track_id
-        ),
+        result_callback=_report,
     )
 
     outcomes_by_track = {
         outcome.candidate.target.track_id: outcome for outcome in outcomes
     }
-    assert set(outcomes_by_track) == {1, 2}
+    assert set(outcomes_by_track) == {1, 2, 3}
     assert outcomes_by_track[1].error is None
     assert "codec failed" in str(outcomes_by_track[2].error)
+    assert "invalid analysis" in str(outcomes_by_track[3].error)
+    # The callback sees the analysis; the returned outcomes must not retain it,
+    # not even through the frames of a failed write.
+    assert reported_analyses[1] == {"bpm": 120.0}
+    assert all(outcome.analysis is None for outcome in outcomes)
+    assert outcomes_by_track[3].error.__traceback__ is None
     assert seen_paths and all(path.parent.parent == tmp_path / "ssd" for path in seen_paths)
     assert all(path != source_one and path != source_two for path in seen_paths)
     assert saved_track_ids == []

@@ -1,4 +1,4 @@
-import type { AnalysisModel, TrackSummary } from "./api";
+import type { TrackSummary } from "./api";
 
 export function displayTrack(track: TrackSummary) {
   return stem(track.file_path);
@@ -27,12 +27,6 @@ export function sameTrackIdentity(
     && left.catalog_uuid === right.catalog_uuid
     && left.track_uuid === right.track_uuid
   );
-}
-
-export function trackHasAnalysis(track: TrackSummary, adapter: AnalysisModel) {
-  if (adapter === "sonara") return track.analysis_coverage.sonara_core;
-  if (adapter === "maest") return track.analysis_coverage.maest_analysis;
-  return track.analysis_coverage[adapter];
 }
 
 export function basename(path: string) {

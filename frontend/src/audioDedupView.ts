@@ -172,6 +172,16 @@ export function toggleFileSelection(
   return setGroupSelection(selection, groupId, next);
 }
 
+/**
+ * Whether the page-wide and group-wide buttons may mark this copy.
+ *
+ * A stale row no longer describes its file, and a copy that does not match the
+ * keeper may be another recording. Both are left to the reviewer's own tick.
+ */
+function bulkMarkable(file: AudioDedupFile) {
+  return !file.stale && file.matches_keeper;
+}
+
 export function invertPageSelection(
   groups: AudioDedupGroup[],
   selection: DedupSelection
@@ -181,7 +191,7 @@ export function invertPageSelection(
     const selected = new Set(selectedTrackIds(next, group.group_id));
     for (const file of group.files) {
       if (selected.has(file.track_id)) selected.delete(file.track_id);
-      else if (!file.stale) selected.add(file.track_id);
+      else if (bulkMarkable(file)) selected.add(file.track_id);
     }
     next = setGroupSelection(next, group.group_id, [...selected]);
   }
@@ -198,7 +208,7 @@ export function selectFolderOnPage(
   let next = selection;
   for (const group of groups) {
     const matches = group.files
-      .filter((file) => !file.stale && file.path.replace(/\\/g, "/").toLowerCase().includes(pathFilter))
+      .filter((file) => bulkMarkable(file) && file.path.replace(/\\/g, "/").toLowerCase().includes(pathFilter))
       .map((file) => file.track_id);
     if (matches.length > 0) {
       next = setGroupSelection(next, group.group_id, [
@@ -226,14 +236,10 @@ export function groupSurvivesSelection(group: AudioDedupGroup, trackIds: number[
   return group.files.some((file) => !trackIds.includes(file.track_id));
 }
 
-/**
- * The tool's own recommendation: keep the suggested keeper, drop the rest.
- *
- * A stale row is left out — the report no longer describes the file behind it.
- */
+/** The tool's own recommendation: keep the suggested keeper, drop the copies that match it. */
 export function suggestedGroupSelection(group: AudioDedupGroup): number[] {
   return group.files
-    .filter((file) => !file.stale && file.role === "duplicate")
+    .filter((file) => bulkMarkable(file) && file.role === "duplicate")
     .map((file) => file.track_id);
 }
 

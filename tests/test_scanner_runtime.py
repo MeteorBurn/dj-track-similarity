@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
@@ -41,6 +42,9 @@ def test_iter_audio_files_skips_an_unreadable_subdirectory(
     hidden = music_root / "blocked" / "hidden.wav"
     _make_wav(visible)
     _make_wav(hidden)
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(music_root).added == 2
     original_scandir = os.scandir
 
     def guarded_scandir(path):
@@ -53,6 +57,13 @@ def test_iter_audio_files_skips_an_unreadable_subdirectory(
     assert list(scanner_module.iter_audio_files(music_root)) == [
         visible.resolve(),
     ]
+    # What the walk could not see is unknown, not deleted.
+    status = manager.run_sync(music_root)
+    assert status.state == "completed"
+    assert [event.level for event in status.events].count("warn") == 1
+    assert len(database.list_track_paths()) == 2
+    scan_library(database, music_root)
+    assert len(database.list_track_paths()) == 2
 
 
 def _make_tagged_wav(
@@ -390,6 +401,35 @@ def test_tag_refresh_accepts_a_file_edited_after_the_scan_and_keeps_the_track(
         assert connection.execute("SELECT title FROM tags").fetchone()[0] == "Edited elsewhere"
         assert connection.execute("SELECT COUNT(*) FROM likes").fetchone()[0] == 1
     assert not [event for event in final.events if event.level == "warn"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows share modes lock the file")
+def test_tag_refresh_keeps_stored_tags_when_the_file_is_locked(
+    tmp_path: Path,
+) -> None:
+    audio_path = tmp_path / "music" / "locked.wav"
+    _make_tagged_wav(
+        audio_path, artist="Kept Artist", title="Kept Title", album="Kept Album",
+        bpm=128.0, key="5A", genre="House",
+    )
+    database = LibraryDatabase(tmp_path / "library.sqlite")
+    manager = ScanJobManager(database)
+    assert manager.run_sync(audio_path.parent).added == 1
+
+    create_file = ctypes.WinDLL("kernel32", use_last_error=True).CreateFileW
+    create_file.restype = ctypes.c_void_p
+    # GENERIC_READ, no sharing, OPEN_EXISTING: every other open is refused.
+    handle = create_file(str(audio_path), 0x80000000, 0, None, 3, 0, None)
+    assert handle != ctypes.c_void_p(-1).value
+    try:
+        final = manager.run_tag_refresh_job(manager.create_tag_refresh_job())
+    finally:
+        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+    assert (final.state, final.updated, final.failed) == ("completed", 0, 1)
+    with database.connect() as connection:
+        row = connection.execute("SELECT artist, title, genres_json FROM tags").fetchone()
+    assert tuple(row) == ("Kept Artist", "Kept Title", '["House"]')
 
 
 def test_tag_refresh_warns_when_the_edited_file_has_another_length(

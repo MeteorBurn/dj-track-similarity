@@ -21,14 +21,20 @@ def export_tracks(
     safe_name = _safe_filename(name)
 
     if format == "m3u":
-        path = output_path / f"{safe_name}.m3u"
-        _write_m3u(path, tracks)
-        return path
-    if format == "csv":
-        path = output_path / f"{safe_name}.csv"
-        _write_csv(path, tracks)
-        return path
-    raise ValueError("format must be 'm3u' or 'csv'")
+        write = _write_m3u
+    elif format == "csv":
+        write = _write_csv
+    else:
+        raise ValueError("format must be 'm3u' or 'csv'")
+    path = output_path / f"{safe_name}.{format}"
+    number = 1
+    while True:
+        try:
+            write(path, tracks)
+            return path
+        except FileExistsError:
+            number += 1
+            path = output_path / f"{safe_name} ({number}).{format}"
 
 
 def _write_m3u(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
@@ -36,11 +42,12 @@ def _write_m3u(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
     for track in tracks:
         lines.append(f"#EXTINF:-1,{track.display_name}")
         lines.append(track.file_path)
-    path.write_text("\n".join(lines), encoding="utf-8")
+    with path.open("x", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
 
 
 def _write_csv(path: Path, tracks: Sequence[ExportTrackRow]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
+    with path.open("x", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(
             [

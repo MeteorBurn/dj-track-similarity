@@ -92,10 +92,6 @@ test("track display uses the file path stem instead of tags", () => {
   const track = summary();
 
   assert.equal(trackDisplay.displayTrack(track), "Artist - Track");
-  assert.equal(trackDisplay.trackHasAnalysis(track, "sonara"), true);
-  assert.equal(trackDisplay.trackHasAnalysis(track, "maest"), true);
-  assert.equal(trackDisplay.trackHasAnalysis(track, "muq"), true);
-  assert.equal(trackDisplay.trackHasAnalysis(track, "clap"), false);
 });
 
 test("track detail identity matching rejects numeric-id and UUID rebinding", () => {

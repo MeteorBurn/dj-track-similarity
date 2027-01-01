@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 from pathlib import Path
-from typing import Callable, Mapping
+from typing import Callable, Iterable, Mapping
 
 from .spectral import (
     SpectralResult,
@@ -82,6 +82,8 @@ TIE_BREAK_KEEPER_KEYS = frozenset({"file date", "scan order"})
 # The card answers "why this copy" at a glance. The keys come in strength order,
 # so the first few carry the answer and the rest are detail nobody reads.
 MAX_KEEPER_REASON_LINES = 3
+
+NO_KEEPER_MATCH_REASON = "no direct fingerprint match with the keeper"
 
 
 @dataclass(frozen=True)
@@ -464,18 +466,27 @@ def metadata_completeness(track: models_module.TrackRecord) -> int:
     return count
 
 
-def fingerprint_confidence_category(fingerprint: float | None) -> str:
-    """Confidence read from the fingerprint that put the group together.
+def matches_keeper(score: float | None, floor: float) -> bool:
+    """Whether a copy's own score against the keeper makes them one recording.
 
-    The bands come from upstream: a gain-changed copy lands above 0.95,
-    genuine duplicates above 0.70, and below that the pair is only above the
-    threshold for being the same recording at all.
+    The scan stores a score for every pair of a cluster, so a stored score is
+    not yet a match.
     """
-    if fingerprint is None:
-        return "review"
-    if fingerprint >= config_module.FINGERPRINT_CONFIDENCE_HIGH:
+    return score is not None and score > floor
+
+
+def fingerprint_confidence_category(keeper_scores: Iterable[float | None]) -> str:
+    """Confidence of a group: its weakest copy's fingerprint score against the keeper.
+
+    Every copy is offered for deletion in favour of the keeper, so one that
+    hardly matches it, or has no score at all, decides for the group. The bands
+    come from upstream: a gain-changed copy lands above 0.95, genuine duplicates
+    above 0.70, and everything below needs a look.
+    """
+    weakest = min((score or 0.0 for score in keeper_scores), default=0.0)
+    if weakest >= config_module.FINGERPRINT_CONFIDENCE_HIGH:
         return "high"
-    if fingerprint >= config_module.FINGERPRINT_CONFIDENCE_MEDIUM:
+    if weakest >= config_module.FINGERPRINT_CONFIDENCE_MEDIUM:
         return "medium"
     return "review"
 

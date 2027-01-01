@@ -1,9 +1,8 @@
 """The SONARA fields the SET BUILDER tab works from, read without writing to the library.
 
-Scalars come with their place in the library, 0 (lowest) to 100 (highest), so
-that fields in different units compare. A missing value stays NaN and has no
-place: it is never replaced by an average. Curves are read on demand for the
-named tracks only, because the Timeline of a whole library takes gigabytes.
+A missing value stays NaN: it is never replaced by an average. Curves are read
+on demand for the named tracks only, because the Timeline of a whole library
+takes gigabytes.
 """
 
 from __future__ import annotations
@@ -44,7 +43,7 @@ SCALAR_FIELDS = (
     "repet_foreground_ratio",
     "detected_bpm",
 )
-# Where the music starts and ends inside the file: used as seconds, never ranked.
+# Where the music starts and ends inside the file, in seconds.
 EXTENT_FIELDS = ("analyzed_duration_seconds", "leading_silence_seconds", "trailing_silence_seconds")
 BAND_FIELDS = ("low_band_db", "mid_band_db", "high_band_db")
 # SONARA's 128 Slaney mel bands over 0-11025 Hz: centres below 250 Hz, and from 4 kHz up.
@@ -63,7 +62,6 @@ class SetFields:
 
     targets: tuple[AnalysisTarget, ...]
     values: Mapping[str, Floats]
-    places: Mapping[str, Floats]
     camelot: tuple[str | None, ...]
     audio_formats: tuple[str | None, ...]
     analyzed_at: tuple[str, ...]
@@ -119,7 +117,6 @@ def read_set_fields(path: str | Path, *, validated: set[tuple[int, str, str]] | 
     return SetFields(
         targets=tuple(AnalysisTarget(catalog_uuid, int(row["track_id"]), str(row["track_uuid"])) for row in rows),
         values=values,
-        places={name: library_places(values[name]) for name in (*SCALAR_FIELDS, *BAND_FIELDS)},
         camelot=tuple(row["detected_key_camelot"] for row in rows),
         audio_formats=tuple(row["audio_format"] for row in rows),
         analyzed_at=tuple(row["analyzed_at"] for row in rows),
@@ -152,14 +149,6 @@ def read_track_curves(path: str | Path, targets: Sequence[AnalysisTarget]) -> di
                 json.loads(row["timeline_json"]), int(row["hop_length"]) / int(row["sample_rate_hz"])
             )
     return curves
-
-
-def library_places(values: Floats) -> Floats:
-    """The share of the other known values that lie below each one, 0 to 100."""
-
-    known = np.sort(values[np.isfinite(values)])
-    places = np.searchsorted(known, values, side="left") / max(1, len(known) - 1) * 100.0
-    return np.where(np.isfinite(values), places, np.nan)
 
 
 def _is_valid(row: sqlite3.Row, seen: set[tuple[int, str, str]]) -> bool:

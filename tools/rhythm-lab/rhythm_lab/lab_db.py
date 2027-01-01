@@ -1150,20 +1150,6 @@ class RhythmLabDatabase:
             )
         return result
 
-    def prune_predictions(self, *, feature_set: str, keep_model_artifact: str | Path) -> int:
-        profile_key = self._active_profile_key()
-        with self.connect() as connection:
-            cursor = connection.execute(
-                """
-                DELETE FROM classifier_predictions
-                WHERE classifier_key = ?
-                  AND feature_set = ?
-                  AND model_artifact != ?
-                """,
-                (profile_key, feature_set, str(keep_model_artifact)),
-            )
-            return int(cursor.rowcount)
-
     def training_checkpoint(self) -> dict[str, object]:
         profile_key = self._active_profile_key()
         training_keys = self.get_profile().training_label_keys

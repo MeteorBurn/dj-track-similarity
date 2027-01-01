@@ -156,6 +156,7 @@ def serve(
     import uvicorn
 
     from ..api.application import create_app
+    from ..api.host_guard import guard_host
 
     if create and db_path is None:
         raise typer.BadParameter("--create needs --db", param_hint="--create")
@@ -181,10 +182,12 @@ def serve(
     )
     LOGGER.debug("shared FFmpeg runtime directory=%s", ffmpeg_runtime_dir)
     uvicorn.run(
-        create_app(
-            selected_database_path,
-            log_level=log_level,
-            log_track_events=log_track_events,
+        guard_host(
+            create_app(
+                selected_database_path,
+                log_level=log_level,
+                log_track_events=log_track_events,
+            )
         ),
         host=host,
         port=port,

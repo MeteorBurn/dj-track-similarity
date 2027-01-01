@@ -94,6 +94,18 @@ def test_export_keeps_cyrillic_names_so_sets_do_not_overwrite_each_other(
     assert all(path.exists() for path in paths)
 
 
+def test_export_never_replaces_an_earlier_playlist(tmp_path: Path) -> None:
+    for format in ("m3u", "csv"):
+        first = tmp_path / f"set.{format}"
+        first.write_text("earlier", encoding="utf-8")
+
+        paths = [export_tracks("set", [], tmp_path, format) for _ in range(2)]
+
+        assert [path.name for path in paths] == [f"set (2).{format}", f"set (3).{format}"]
+        assert all(path.stat().st_size for path in paths)
+        assert first.read_text(encoding="utf-8") == "earlier"
+
+
 def test_export_endpoint_writes_current_track_list_without_saving_playlist(
     tmp_path: Path,
 ) -> None:

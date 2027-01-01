@@ -258,7 +258,7 @@ export function AudioDedupGroupCard({
           <button
             className="dedup-ghost-button"
             type="button"
-            title="Mark everything except the copy suggested to keep"
+            title="Mark the copies that match the one suggested to keep"
             onClick={() => onSetGroup(group.group_id, suggestedGroupSelection(group))}
           >
             Use suggestion

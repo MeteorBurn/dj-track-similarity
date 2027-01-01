@@ -39,8 +39,6 @@ from audio_dedup import keeper as keeper_module  # noqa: E402
 
 from audio_dedup import models as models_module  # noqa: E402
 
-from audio_dedup import report_files as report_files_module  # noqa: E402
-
 from audio_dedup import report_payload as report_payload_module  # noqa: E402
 
 from audio_dedup import scoring as scoring_module  # noqa: E402
@@ -351,6 +349,34 @@ def test_ambiguous_chain_group_is_flagged_for_review() -> None:
         "no direct fingerprint match" in reason
         for reason in candidates[3]["review_reasons"]
     )
+    assert group["confidence"] == "review"
+
+    # The scan stores a score for every pair of a cluster, so there the same copy
+    # comes with a number below the floor instead of a missing pair.
+    scan_payload = report_payload_module.build_report(
+        scoring_module.groups_from_fingerprint_clusters(
+            [
+                fingerprints_module.FingerprintCluster(
+                    2, (2, 1, 3), {(1, 2): 0.99, (2, 3): 0.31, (1, 3): 0.04}
+                )
+            ],
+            tracks,
+        ),
+        tracks,
+        mode=config_module.MODE_FINGERPRINT_SCAN,
+        path_contains=[],
+        fingerprint_retrieval={"fingerprint_review_min_similarity": 0.30},
+    )
+
+    scan_group = scan_payload["groups"][0]
+    assert scan_group["suggested_keeper"]["track_id"] == 1
+    assert scan_group["confidence"] == "review"
+    assert scan_payload["statistics"]["confidence_counts"] == {"high": 0, "medium": 0, "review": 1}
+    assert "ambiguous chain" in " ".join(scan_group["review_reasons"])
+    assert {
+        candidate["track_id"]: candidate["review_reasons"]
+        for candidate in scan_group["candidate_deletes"]
+    } == {2: [], 3: ["no direct fingerprint match with the keeper"]}
 
 
 def test_json_and_xlsx_reports_include_fingerprint_evidence(tmp_path: Path) -> None:
@@ -441,33 +467,6 @@ def test_json_and_xlsx_reports_include_fingerprint_evidence(tmp_path: Path) -> N
     log_text = result.log_path.read_text(encoding="utf-8")
     assert f"search_mode={config_module.MODE_FINGERPRINT_SCAN}" in log_text
     assert "no files deleted; no databases mutated" in log_text
-
-
-def test_apply_log_lists_deleted_files(tmp_path: Path) -> None:
-    log_path = tmp_path / "audio_dedup_report.log"
-    deleted_path = tmp_path / "Abstracted" / "duplicate.mp3"
-    payload = {
-        "generated_at": "2026-05-29T06:00:00",
-        "database_path": str(tmp_path / "library.sqlite"),
-        "search_mode": config_module.MODE_FINGERPRINT_SCAN,
-        "database_track_count": 2,
-        "track_count": 2,
-        "scoped_track_count": 2,
-        "group_count": 1,
-    }
-    apply_result = models_module.ApplyResult(
-        deleted_track_ids=(2,),
-        deleted_paths=(str(deleted_path),),
-        skipped=(),
-        failed=(),
-        rhythm_lab_deleted_rows=0,
-    )
-
-    report_files_module.write_text_log(log_path, payload, apply_result=apply_result)
-
-    log_text = log_path.read_text(encoding="utf-8")
-    assert "deleted_files:" in log_text
-    assert f"deleted_file={deleted_path}" in log_text
 
 
 def _two_copy_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

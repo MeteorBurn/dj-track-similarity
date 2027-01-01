@@ -74,6 +74,9 @@ class AudioDedupFile:
     suspected_transcode: bool | None
     spectral_note: str | None
     fingerprint_vs_keeper: float | None
+    # False on a copy whose own score does not tie it to the keeper: bulk marking
+    # leaves it to the reviewer. True on the keeper itself.
+    matches_keeper: bool
     reasons: list[str] = field(default_factory=list)
     review_reasons: list[str] = field(default_factory=list)
     stale: bool = False
@@ -237,20 +240,33 @@ def _confidence_bands(payload: dict) -> tuple[float | None, float | None]:
     )
 
 
+def _keeper_scores(group: dict) -> dict[int, float | None]:
+    """Every copy's score against the suggested keeper, None where no pair holds one.
+
+    Read from the pairs because reports older than the per-copy field have them too.
+    """
+    keeper_id = _int(_mapping(group.get("suggested_keeper")).get("track_id"), default=-1)
+    scores: dict[int, float | None] = {
+        _int(entry.get("track_id"), default=-1): None for entry in _members(group)
+    }
+    scores.pop(keeper_id, None)
+    for entry in _entries(group, "pairwise_evidence"):
+        pair = (_int(entry.get("left_track_id")), _int(entry.get("right_track_id")))
+        if keeper_id in pair:
+            copy_id = pair[1] if pair[0] == keeper_id else pair[0]
+            scores[copy_id] = _float_or_none(entry.get("fingerprint_similarity"))
+    return scores
+
+
 def _resolved_confidence(group: dict) -> str:
     """The confidence the review shows for one group.
 
-    The fingerprint decides it, and deriving it here means a report written
-    before that rule reads the same way as one written after, instead of the
-    level depending on the day its scan ran.
+    The weakest copy-vs-keeper fingerprint decides it, and deriving it here means
+    a report written before that rule reads the same way as one written after,
+    instead of the level depending on the day its scan ran.
     """
     keeper_module = load_audio_dedup_module('keeper')
-    scores = [
-        _float_or_none(entry.get('fingerprint_similarity'))
-        for entry in _entries(group, 'pairwise_evidence')
-    ]
-    best = max((score for score in scores if score is not None), default=None)
-    return str(keeper_module.fingerprint_confidence_category(best))
+    return str(keeper_module.fingerprint_confidence_category(_keeper_scores(group).values()))
 
 
 def _summary(json_path: Path, payload: dict) -> AudioDedupReportSummary:
@@ -318,6 +334,11 @@ def group_page(
     selected_offset = max(0, int(offset))
     window = matching[selected_offset : selected_offset + selected_limit]
     live_states = _file_states(database, _window_track_ids([group for group, _ in window]))
+    fingerprint_floor = _float_or_none(
+        _mapping(payload.get("fingerprint_retrieval")).get("fingerprint_review_min_similarity")
+    )
+    if fingerprint_floor is None:
+        fingerprint_floor = float(load_audio_dedup_module("config").SONARA_DUPLICATE_MIN_SIMILARITY)
     return AudioDedupGroupPage(
         report_id=report_id,
         search_mode=str(payload.get("search_mode", "")),
@@ -328,7 +349,7 @@ def group_page(
         offset=selected_offset,
         limit=selected_limit,
         groups=[
-            _group(group, live_states, confidence=group_confidence)
+            _group(group, live_states, confidence=group_confidence, fingerprint_floor=fingerprint_floor)
             for group, group_confidence in window
         ],
     )
@@ -436,17 +457,31 @@ def _group(
     live_states: dict[int, TrackFileState],
     *,
     confidence: str,
+    fingerprint_floor: float,
 ) -> AudioDedupGroup:
+    keeper_module = load_audio_dedup_module("keeper")
+    keeper_scores = _keeper_scores(group)
     keeper = _mapping(group.get("suggested_keeper"))
     keeper_id = _int(keeper.get("track_id"), default=-1)
     candidates = {
         _int(entry.get("track_id"), default=-1): entry
         for entry in _entries(group, "candidate_deletes")
     }
-    files = [
-        _file(entry, keeper=keeper, candidate=candidates.get(_int(entry.get("track_id"), default=-1)), keeper_id=keeper_id, live_states=live_states)
-        for entry in _members(group)
-    ]
+    files = []
+    for entry in _members(group):
+        track_id = _int(entry.get("track_id"), default=-1)
+        files.append(
+            _file(
+                entry,
+                keeper=keeper,
+                candidate=candidates.get(track_id),
+                keeper_id=keeper_id,
+                live_states=live_states,
+                matches_keeper=track_id == keeper_id
+                or keeper_module.matches_keeper(keeper_scores.get(track_id), fingerprint_floor),
+                no_match_reason=keeper_module.NO_KEEPER_MATCH_REASON,
+            )
+        )
     pairs = [_pair(entry) for entry in _entries(group, "pairwise_evidence")]
     fingerprint_scores = [
         pair.fingerprint_similarity for pair in pairs if pair.fingerprint_similarity is not None
@@ -473,12 +508,18 @@ def _file(
     candidate: dict | None,
     keeper_id: int,
     live_states: dict[int, TrackFileState],
+    matches_keeper: bool,
+    no_match_reason: str,
 ) -> AudioDedupFile:
     track_id = _int(entry.get("track_id"), default=-1)
     path_text = str(entry.get("path", ""))
     is_keeper = track_id == keeper_id
     source = candidate if candidate is not None else entry
     reasons = _strings(keeper.get("why_keep")) if is_keeper else []
+    review_reasons = _strings(source.get("review_reasons"))
+    # A report written before the floor counted here does not say it itself.
+    if not matches_keeper and no_match_reason not in review_reasons:
+        review_reasons.append(no_match_reason)
     stale_reason = _stale_reason(entry, live_states.get(track_id))
     state = live_states.get(track_id)
     return AudioDedupFile(
@@ -510,8 +551,9 @@ def _file(
         ),
         spectral_note=_text_or_none(entry.get("spectral_note")),
         fingerprint_vs_keeper=_float_or_none(source.get("fingerprint_vs_keeper")),
+        matches_keeper=matches_keeper,
         reasons=reasons,
-        review_reasons=_strings(source.get("review_reasons")),
+        review_reasons=review_reasons,
         stale=stale_reason is not None,
         stale_reason=stale_reason,
         # A stale copy is still worth hearing, so playability is judged on its

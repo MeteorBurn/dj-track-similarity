@@ -561,17 +561,13 @@ export function SearchPlaylistPanel({
                   {column.status === "pending" ? <div role="status">{column.label}: searching…</div> : null}
                   {column.status === "error" ? <div role="alert">{column.error}</div> : null}
                   <div className="results-list" style={rowIndexStyle(column.results.length)}>
-                    {column.results.length ? column.results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
+                    {column.results.length ? column.results.map(({ track, score, score_breakdown }, index) => (
                       <ResultRow
                         key={track.track_id}
                         track={track}
                         rowIndex={index + 1}
                         score={score}
                         scoreBreakdown={score_breakdown}
-                        reason={reason}
-                        sonaraGroups={sonara_groups}
-                        classifierScores={classifier_scores}
-                        transition={transition}
                         playingTrackId={playingTrackId}
                         pendingTrackId={pendingTrackId}
                         isSeed={seedSet.has(track.track_id)}
@@ -609,17 +605,13 @@ export function SearchPlaylistPanel({
               />
             </div>
             <div className="results-list" style={rowIndexStyle(results.length)}>
-              {results.length ? results.map(({ track, score, score_breakdown, reason, sonara_groups, classifier_scores, transition }, index) => (
+              {results.length ? results.map(({ track, score, score_breakdown }, index) => (
                 <ResultRow
                   key={track.track_id}
                   track={track}
                   rowIndex={index + 1}
                   score={score}
                   scoreBreakdown={score_breakdown}
-                  reason={reason}
-                  sonaraGroups={sonara_groups}
-                  classifierScores={classifier_scores}
-                  transition={transition}
                   playingTrackId={playingTrackId}
                   pendingTrackId={pendingTrackId}
                   isSeed={seedSet.has(track.track_id)}

@@ -998,7 +998,6 @@ h2 {
 }
 
 .database-path-row,
-.library-path-row,
 .output-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 42px;
@@ -1017,7 +1016,6 @@ h2 {
 }
 
 .database-path-row .icon-button,
-.library-path-row .icon-button,
 .output-row .icon-button {
   width: 42px;
 }
@@ -2333,21 +2331,6 @@ h2 {
   white-space: nowrap;
 }
 
-.result-reason-chip {
-  align-self: flex-start;
-  border: 1px solid var(--border-muted);
-  border-radius: 999px;
-  color: var(--text-muted);
-  display: inline-block;
-  font-size: 11px;
-  line-height: 1;
-  max-width: 100%;
-  overflow: hidden;
-  padding: 3px 6px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* A number sits centred in a slot of its own, 26px here and 22px in the library.
    Indexes run to six digits, since library rows carry the absolute position in
    a list tens of thousands of tracks long. The slot therefore grows evenly on
@@ -2538,8 +2521,7 @@ h2 {
   max-width: 200px;
 }
 
-.sonara-modifier-range,
-.sonara-mixer-range {
+.sonara-modifier-range {
   max-width: 260px;
 }
 
@@ -2806,20 +2788,6 @@ h2 {
   padding: 4px 8px;
 }
 
-.custom-control-copy {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.custom-control-copy small {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 1.25;
-}
-
 .sonara-control-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto;
@@ -3080,8 +3048,7 @@ h2 {
   text-align: center;
 }
 
-.text-prompt-field,
-.text-negative-field {
+.text-prompt-field {
   min-width: 0;
 }
 
@@ -3821,16 +3788,6 @@ h2 {
   justify-content: center;
 }
 
-.search-filter-grid .disabled-filter {
-  color: var(--text-faint);
-}
-
-.search-filter-grid .disabled-filter input {
-  background: var(--surface-disabled);
-  border-color: var(--surface-disabled-border);
-  color: var(--text-disabled);
-}
-
 .search-filter-grid .toggle input {
   min-height: 16px;
   width: 16px;
@@ -4434,13 +4391,13 @@ button.metadata-copy-value-button:hover:not(:disabled) {
 
 .metadata-features-block { min-width: 0; }
 .metadata-dialog-features-expanded .metadata-features-block { border-top: 0; }
-.feature-heading, .feature-identity, .feature-badges, .feature-group-heading {
+.feature-heading, .feature-identity, .feature-badges {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.feature-heading, .feature-group-heading { justify-content: space-between; }
+.feature-heading { justify-content: space-between; }
 .feature-identity > strong { font-size: 13px; margin-right: 4px; }
 button.feature-badge {
   background: var(--surface-muted);
@@ -4456,11 +4413,9 @@ button.feature-badge[aria-pressed="true"] {
   border-color: var(--accent-muted-border);
   color: var(--accent);
 }
-.feature-scope { color: var(--text-muted); font-size: 11px; }
 .metadata-features-content { min-height: 0; overflow: auto; padding-right: 6px; scrollbar-gutter: stable; }
 .metadata-features-content .sonara-feature-groups { overflow: visible; padding: 0; }
 .feature-group { min-width: 0; }
-.feature-group-heading > span { color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .feature-group .feature-badges { margin-bottom: 8px; }
 .sheetsage-feature-groups .sonara-feature-grid dd {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -5793,7 +5748,7 @@ button.dedup-play-button[data-playing] {
   font-size: 17px;
   font-weight: 600;
 }
-:is(.dedup-section, .custom-classifier-profile) {
+.dedup-section {
   background: var(--surface-muted);
   border-color: var(--border-soft);
   border-radius: var(--workbench-radius);
@@ -5989,7 +5944,6 @@ button.dedup-play-button[data-playing] {
   .result-row > .row-index { grid-area: 1 / 1; color: var(--text-muted); }
   .result-row > .track-title-cell { display: contents; }
   .result-row .track-title-cell strong { grid-area: 1 / 2 / 2 / -1; }
-  .result-row .result-reason-chip { grid-area: 2 / 3; align-self: center; justify-self: start; }
   .result-row > .result-preview-button { grid-area: 2 / 1; }
   .result-row > .similarity-score { grid-area: 2 / 2; text-align: left; font-size: 13px; font-weight: 600; }
   .result-row > .track-liked-button { grid-area: 2 / -5; }
@@ -6006,7 +5960,6 @@ button.dedup-play-button[data-playing] {
   }
   .result-row > .icon-button:not(.result-preview-button) { width: 32px; min-height: 32px; }
   .result-row > .track-title-cell { display: flex; grid-area: 1 / 2 / 2 / -1; }
-  .result-row .result-reason-chip { align-self: flex-start; }
 }
 
 .embedding-layer-select { display: grid; gap: 4px; min-width: 0; max-width: 100%; margin-bottom: 8px; }

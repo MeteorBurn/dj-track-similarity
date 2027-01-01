@@ -1577,7 +1577,9 @@ class TrackRepository:
         timestamp = _timestamp_or_now(missing_at)
         canonical_root = canonical_file_path(root).rstrip("/")
         root_prefix = f"{canonical_root}/"
-        seen = {canonical_file_path(path) for path in seen_paths}
+        # Scanned and stored paths are already resolved, so their keys need no
+        # disk access.
+        seen = {ordinal_path_key(Path(path).as_posix()) for path in seen_paths}
 
         with self._write_lock:
             with closing(self.connect()) as connection:
@@ -1594,10 +1596,16 @@ class TrackRepository:
                     missing_ids = [
                         int(row[0])
                         for row in candidates
-                        if canonical_file_path(str(row[1])).startswith(
+                        if (key := ordinal_path_key(str(row[1]))).startswith(
                             root_prefix
                         )
-                        and canonical_file_path(str(row[1])) not in seen
+                        and key not in seen
+                        # A folder replaced by a link keeps its files: resolve
+                        # only the rows about to be marked.
+                        and (key := canonical_file_path(str(row[1]))).startswith(
+                            root_prefix
+                        )
+                        and key not in seen
                     ]
                     for track_id in missing_ids:
                         connection.execute(

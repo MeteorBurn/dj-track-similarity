@@ -4,6 +4,9 @@ import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 
+class ApiError extends Error {
+  constructor(status) { super(`status ${status}`); this.status = status; }
+}
 const flush = () => new Promise((done) => setImmediate(done));
 function deferred() {
   let resolve, reject;
@@ -64,6 +67,7 @@ function harness() {
     require: (name) => {
       if (name === "react") return react;
       if (name === "./api") return { api };
+      if (name === "./apiClient") return { ApiError };
       if (name === "./trackDisplay") return { basename: (name) => name };
       if (name === "./jobUi") return {
         analysisJobRequest: (job) => api.analysisJob(job.job_id),
@@ -168,6 +172,30 @@ test("job polls serialize slow requests, ignore replaced/unmounted replies, and 
   }
 });
 
+test("a job the server no longer knows is dropped with one notice, any other error keeps polling", async () => {
+  for (const kind of [...kinds, "AudioDedup"]) {
+    const h = harness(), field = kind[0].toLowerCase() + kind.slice(1) + "Job";
+    h.render()[`set${kind}Job`](job("lost"));
+    h.render();
+    for (const [i, error] of [new Error("network down"), new ApiError(500), new ApiError(409)].entries()) {
+      await h.tick();
+      h.calls[i].reject(error);
+      await flush();
+      assert.equal(h.render()[field].state, "running", kind);
+    }
+    await h.tick();
+    h.calls[3].reject(new ApiError(404));
+    await flush();
+    // Like a terminal reply, it stops polling before React commits the cleared job.
+    await h.tick();
+    assert.equal(h.render()[field], null, kind);
+    await h.tick();
+    assert.equal(h.calls.length, 4, kind);
+    assert.equal(h.events.length, 4, `${kind}: one notice per error and nothing else`);
+    h.unmount();
+  }
+});
+
 test("pipeline child adoption is invalidated with its parent and retries after a child failure", async () => {
   const h = harness();
   const parent = { ...job("pipeline"), current_stage: "one", stages: { one: { child_job_id: "child" } } };
@@ -177,7 +205,8 @@ test("pipeline child adoption is invalidated with its parent and retries after a
   h.calls[0].resolve(parent);
   await flush();
   assert.equal(h.calls[1].args[0], "child");
-  h.calls[1].reject(new Error("retry child"));
+  // A missing child is not a missing parent.
+  h.calls[1].reject(new ApiError(404));
   await flush();
   h.render();
   await h.tick();

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import atexit
 import logging
 import threading
 import time
@@ -13,6 +14,7 @@ from mutagen import File as MutagenFile
 from mutagen.aiff import AIFF
 from mutagen.flac import FLAC
 from mutagen.id3 import ID3, ID3NoHeaderError, TCON
+from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
 
@@ -93,6 +95,7 @@ class GenreTagJobManager:
     def __init__(self, repository: _GenreTagRepository) -> None:
         self.repository = repository
         self._store = JobStore(self._copy_status, unknown_label="genre tag job")
+        self._thread: threading.Thread | None = None
 
     def create_job(self) -> str:
         candidates = self.repository.list_genre_tag_candidates()
@@ -108,9 +111,20 @@ class GenreTagJobManager:
 
     def start(self) -> GenreTagJobStatus:
         job_id = self.create_job()
-        thread = threading.Thread(target=self.run_job, args=(job_id,), daemon=True)
-        thread.start()
+        # A second Ctrl+C makes Uvicorn skip the application's own shutdown.
+        atexit.register(self.close)
+        self._thread = threading.Thread(target=self.run_job, args=(job_id,), daemon=True)
+        self._thread.start()
         return self.get(job_id)
+
+    def close(self) -> None:
+        """Finish the file being written and skip the rest: tags are saved in place."""
+
+        if self._thread is not None and self._thread.is_alive():
+            job = self.latest()
+            if job is not None:
+                self.cancel(job.job_id)
+            self._thread.join()
 
     def run_sync(self) -> GenreTagJobStatus:
         job_id = self.create_job()
@@ -414,4 +428,7 @@ def _load_id3(path: Path) -> ID3:
     try:
         return ID3(path)
     except ID3NoHeaderError:
+        # A first ID3 header put in front of AAC in an MP4 container makes it unreadable.
+        if not isinstance(MutagenFile(path), MP3):
+            raise ValueError(f"File is named .mp3 but its content is not MP3: {path}") from None
         return ID3()

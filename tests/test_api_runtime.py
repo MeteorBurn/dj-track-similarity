@@ -11,7 +11,8 @@ from dj_track_similarity.api.state import AppDatabaseState, DatabaseBusy
 from dj_track_similarity.classifier.jobs import ClassifierJobManager
 from dj_track_similarity.database import LibraryDatabase
 from dj_track_similarity.scan_jobs import ScanJobManager
-from dj_track_similarity.tags import GenreTagJobManager
+from dj_track_similarity import tags as tags_module
+from dj_track_similarity.tags import GenreTagApplyResult, GenreTagJobManager
 from dj_track_similarity.track_models import FileTags, ScannedFile
 
 
@@ -327,6 +328,39 @@ def test_start_is_refused_with_409_while_the_same_or_a_conflicting_job_is_active
     # requests left neither another job nor another thread behind.
     assert latest.json()["job_id"] == first.json()["job_id"]
     assert latest_scan.json() is None
+
+
+def test_state_close_waits_for_the_genre_write_in_progress_and_skips_the_rest(
+    monkeypatch, tmp_path: Path,
+) -> None:
+    state = AppDatabaseState(tmp_path / "genres.sqlite")
+    jobs = state.require_genre_tag_jobs()
+    writing = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+    finished = []
+
+    def write(_repository, candidate):
+        writing.set()
+        assert release.wait(5)
+        finished.append(candidate)
+        return GenreTagApplyResult(1, "track.mp3", {}, "applied", "Genre tag written")
+
+    monkeypatch.setattr(tags_module, "_apply_genre_tag_to_candidate", write)
+    monkeypatch.setattr(jobs.repository, "list_genre_tag_candidates", lambda: ("first", "second"))
+    job = jobs.start()
+    assert writing.wait(5)
+    closer = threading.Thread(target=lambda: (state.close(), closed.set()), daemon=True)
+    closer.start()
+    try:
+        # Exiting now would cut the file being rewritten in place.
+        assert not closed.wait(0.3)
+    finally:
+        release.set()
+    assert closed.wait(5)
+
+    assert finished == ["first"]
+    assert jobs.get(job.job_id).state == "cancelled"
 
 
 def test_state_close_drains_inline_pipeline_children_outside_state_lock(

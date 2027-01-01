@@ -1,7 +1,7 @@
 /* Дека: один плеер на все страницы. Снизу, появляется после первого нажатия на трек. */
 "use strict";
 const Deck = {
-  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null, key: () => null,
+  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null, key: () => null, like: null,
   open() {
     if (!this.root) this.build();
     document.body.classList.add("has-deck");
@@ -21,6 +21,7 @@ const Deck = {
       <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Position"></div></div>
       <div class="deck-right"><span class="deck-time" data-k="time">0:00 / —</span>
       <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button>
+      ${this.like ? '<button type="button" class="icon-button track-liked-button" data-deck="like" aria-keyshortcuts="L"></button>' : ""}
       <div class="player-bpm"><strong data-k="bpm">—</strong><span>BPM</span></div>
       <div class="player-key"><strong data-k="key">—</strong><span>KEY</span></div>
       <label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label></div></div>`;
@@ -28,7 +29,7 @@ const Deck = {
     this.root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-deck]"); if (!b || b.disabled) return;
       e.stopPropagation(); const [prev, next] = this.neighbours();
-      ({ play: () => Player.toggle(Player.clip, Player.name, Player.kind), close: () => this.close(), prev: () => prev && Player.toggle(...prev), next: () => next && Player.toggle(...next) })[b.dataset.deck]();
+      ({ play: () => Player.toggle(Player.clip, Player.name, Player.kind), close: () => this.close(), like: () => this.like(this.row(Player.clip)), prev: () => prev && Player.toggle(...prev), next: () => next && Player.toggle(...next) })[b.dataset.deck]();
     });
     $(".deck-over input", this.root).addEventListener("input", (e) => { this.drag = e.target.valueAsNumber; this.draw(); });
     $(".deck-over input", this.root).addEventListener("change", (e) => { this.drag = null; Player.seek(e.target.valueAsNumber); this.draw(); });
@@ -37,17 +38,28 @@ const Deck = {
     document.addEventListener("themechange", () => this.draw());
   },
   bins() { return WAVES[Player.clip] || { rate: 40, data: "" }; },
-  /* Формат файла словами плеера библиотеки (trackDisplay.ts). Спрашивается один раз на трек. */
-  files: new Map(),
+  /* Строки библиотеки: формат файла и лайк. undefined — ещё не пришла, null — взять неоткуда. */
+  rows: new Map(),
+  track: (clip) => (clip?.[0] === "b" && Library.db.byId.get(+clip.slice(1))) || null,
+  row(clip) {
+    const t = this.track(clip); if (!t) return null;
+    if (!this.rows.has(t.uuid)) this.ask(t);
+    return this.rows.get(t.uuid);
+  },
+  ask(t) {
+    this.rows.set(t.uuid, this.rows.get(t.uuid));
+    api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: { [t.id]: t.uuid } }).then((r) => r.json()).then(([f]) => this.rows.set(t.uuid, f), () => this.rows.set(t.uuid, this.rows.get(t.uuid) ?? null)).then(() => this.sync());
+  },
+  /* Лайк могли поменять в LIBRARY. Строка на экране остаётся до ответа, чтобы кнопка не мигала. */
+  reread() {
+    const t = this.track(Player.clip);
+    for (const uuid of this.rows.keys()) if (uuid !== t?.uuid) this.rows.delete(uuid);
+    if (t) this.ask(t);
+  },
+  /* Формат файла словами плеера библиотеки (trackDisplay.ts). */
   file(clip) {
-    const t = clip[0] === "b" && Library.db.byId.get(+clip.slice(1)); if (!t) return null;
-    if (!this.files.has(t.uuid)) {
-      this.files.set(t.uuid, "");
-      api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: { [t.id]: t.uuid } }).then((r) => r.json()).then(([f]) => {
-        this.files.set(t.uuid, [f.audio_format || "—", f.sample_rate_hz == null ? "—" : `${f.sample_rate_hz / 1000} kHz`, f.bit_rate_bps == null ? "—" : `${Math.round(f.bit_rate_bps / 1000)} kbps`, ...(f.bit_depth == null ? [] : [`${f.bit_depth}-bit`])].join(" · "));
-      }, () => this.files.set(t.uuid, null)).then(() => this.sync());
-    }
-    return this.files.get(t.uuid);
+    const f = this.row(clip); if (!f) return f === null ? null : "";
+    return [f.audio_format || "—", f.sample_rate_hz == null ? "—" : `${f.sample_rate_hz / 1000} kHz`, f.bit_rate_bps == null ? "—" : `${Math.round(f.bit_rate_bps / 1000)} kbps`, ...(f.bit_depth == null ? [] : [`${f.bit_depth}-bit`])].join(" · ");
   },
   sync() {
     // Закрытую деку открывает только новое воспроизведение, а не перерисовка экрана.
@@ -62,6 +74,12 @@ const Deck = {
     const chip = $(".player-key strong", this.root); if (key) chip.dataset.key = key; else delete chip.dataset.key;
     const play = $(".player-play", this.root); play.innerHTML = icon(on ? "pause" : "play", "fill"); play.setAttribute("aria-label", on ? "Pause" : "Play");
     $("[data-deck=prev]", this.root).disabled = !prev; $("[data-deck=next]", this.root).disabled = !next;
+    if (this.like) {
+      const heart = $("[data-deck=like]", this.root), row = this.row(Player.clip), liked = !!row?.liked;
+      heart.disabled = !row; heart.classList.toggle("active", liked); heart.innerHTML = icon("heart", liked ? "fill" : "");
+      heart.title = this.track(Player.clip) ? (liked ? "Remove like (L)" : "Like (L)") : "A transition is two tracks. Play one of them to like it";
+      heart.setAttribute("aria-label", liked ? "Remove the like from the current track" : "Like the current track"); heart.setAttribute("aria-pressed", liked);
+    }
     cancelAnimationFrame(this.frame); this.draw(); if (on) this.loop();
   },
   loop() { this.frame = requestAnimationFrame(() => { this.draw(); if (!Player.audio.paused) this.loop(); }); },
@@ -102,6 +120,13 @@ const Deck = {
 };
 document.addEventListener("playersync", () => Deck.sync());
 Player.audio.addEventListener("seeked", () => Deck.draw());
+// Строка не пришла из-за сбоя: следующий запуск трека спросит её снова.
+Player.audio.addEventListener("play", () => { const t = Deck.track(Player.clip); if (t && Deck.rows.get(t.uuid) === null) { Deck.rows.delete(t.uuid); Deck.sync(); } });
+/* Как в плеере библиотеки, L работает и при фокусе на кнопке. */
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyL" || e.repeat || !document.body.classList.contains("has-deck") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.target.closest?.("input, select, textarea, [role=slider]")) return;
+  const row = Deck.like && Deck.row(Player.clip); if (row) { e.preventDefault(); Deck.like(row); }
+});
 document.addEventListener("keydown", (e) => {
   if (!Player.clip || !document.body.classList.contains("has-deck") || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.("input, select, textarea, button, a, summary, [role=slider], [role=button]")) return;
   if (e.key === " ") { e.preventDefault(); Player.toggle(Player.clip, Player.name, Player.kind); }

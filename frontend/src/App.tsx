@@ -1844,6 +1844,7 @@ export function App() {
         onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}
         onRemove={removeFromPlaylist}
         onPlaying={stopPreview}
+        onToggleLiked={handleToggleTrackLiked}
       />
       {logFrameOpen && (
         <LogFrameDialog

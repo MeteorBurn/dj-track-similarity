@@ -5,6 +5,7 @@ import { GuideDialog } from "./dialogs";
 type SetMessage =
   | { type: "ready" }
   | { type: "playing" }
+  | { type: "like"; track: Track }
   | { type: "add"; tracks: Track[]; order: number[] }
   | { type: "remove"; ids: number[] };
 
@@ -12,7 +13,7 @@ type SetMessage =
  * from the server itself; the current set and the preview player stay here,
  * so the two sides only exchange these messages. The guide opens over any view and is rendered
  * here because sound started in it pauses the builder page. */
-export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuideClose, onGuidePage, onOpen, onAdd, onRemove, onPlaying }: {
+export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuideClose, onGuidePage, onOpen, onAdd, onRemove, onPlaying, onToggleLiked }: {
   open: boolean;
   catalogUuid: string | null;
   playlist: Track[];
@@ -23,6 +24,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuideCl
   onAdd: (tracks: Track[]) => void;
   onRemove: (trackId: number) => void;
   onPlaying: () => void;
+  onToggleLiked: (track: Track) => Promise<Track | null>;
 }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   // Loaded on the first visit and kept, so that a built set survives a look at another view.
@@ -41,6 +43,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuideCl
       const message = event.data as SetMessage;
       if (message.type === "ready") sendState();
       else if (message.type === "playing") onPlaying();
+      else if (message.type === "like") void onToggleLiked(message.track).then((track) => track && send({ type: "liked", track }));
       else if (message.type === "remove") message.ids.forEach(onRemove);
       else if (message.type === "add") {
         const byId = new Map(message.tracks.map((track) => [track.track_id, track]));

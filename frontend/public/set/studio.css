@@ -16,9 +16,10 @@ body { color: var(--text); }
 .sb .panel-title > svg { color: var(--accent); }
 .sb .stage-start-button { border-radius: 7px; min-height: 38px; background: var(--accent); color: var(--surface); font-size: 14px; font-weight: 650; }
 .sb .stage-start-button:hover:not(:disabled) { color: var(--surface); background: var(--accent-hover); }
-.sb-mode { display: flex; align-items: center; gap: 10px; }
+.sb-mode { display: flex; align-items: center; }
 .sb-back { display: none; }
-.sb-mode #demo { font-size: 12px; width: 116px; cursor: pointer; min-height: 32px; }
+/* Отрицательные поля: список не делает шапку рецепта выше соседних. */
+#recipe #demo { width: 116px; min-height: 28px; margin: -4px 0 -4px auto; padding-block: 2px; cursor: pointer; }
 .sb-mode .segmented { grid-template-columns: auto auto; gap: 0; padding: 2px; background: var(--surface-subtle); border-radius: 7px; }
 .sb-mode .segmented button { min-height: 28px; padding: 3px 9px; font-size: 12px; border-color: transparent; background: transparent; color: var(--sb-muted); }
 /* Лёгкая подсветка режима; сиреневый тот же, что у меток example. */
@@ -224,6 +225,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .deck :is(.player-bpm, .player-key) strong { font-size: 16px; }
 .deck-time { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .deck-vol { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text-muted); } .deck-vol input { width: 95px; min-width: 0; padding: 0; border: 0; accent-color: var(--accent); } .deck-vol .sb-icon { width: 19px; height: 19px; }
+.deck .track-liked-button { flex: none; width: 40px; min-height: 40px; background: transparent; border-color: transparent; } .deck .track-liked-button .sb-icon { width: 22px; height: 22px; }
 .deck-close { width: 26px !important; min-height: 26px !important; background: transparent; border-color: transparent; }
 
 @media (max-width: 1499px) {
@@ -263,8 +265,6 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
   .deck-wave, .deck-vol { display: none; }
 }
 @media (max-width: 600px) {
-  .sb-mode { flex-basis: 100%; justify-content: space-between; gap: 4px; }
-  .sb-mode #demo { width: auto; flex: 1; min-width: 0; max-width: 146px; }
   .sb-mode .segmented button { padding-inline: 6px; }
   .sb-steps button { padding-inline: 4px; font-size: 11px; }
   .sb-steps b { display: none; }
@@ -275,7 +275,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
   .sb-gauge header b { font-size: 14px; }
   .sb-gauge { padding: 10px; }
   .sb-done button { white-space: normal; }
-  .deck { bottom: 6px; }
+  .deck { bottom: 6px; } .platter { display: none; } .deck-keys .icon-button, .deck .track-liked-button { width: 32px; min-width: 32px; } .deck-right { gap: 4px; }
 }
 @media (min-width: 1241px) and (max-height: 780px) {
   .sb-hero { margin-bottom: 7px; padding-block: 4px; }

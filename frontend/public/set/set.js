@@ -24,7 +24,8 @@ async function sync() {
   const catalog = Library.catalog, names = new Map([...(S.set?.items || []), ...S.recipe.refs.map((x) => x.id)].map((id) => [id, T(id)?.name]));
   if (!(await Library.refresh())) return;
   db = Library.db;
-  if (catalog && catalog !== Library.catalog) { Object.assign(S, { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", gone: "", shift: {}, heard: {} }); return; }
+  // Плеер помнит трек по номеру, а в другой базе под ним другой трек.
+  if (catalog && catalog !== Library.catalog) { if (Deck.root) Deck.close(); Object.assign(Player, { clip: null, loading: false, turn: Player.turn + 1 }); Object.assign(S, { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", gone: "", shift: {}, heard: {} }); return; }
   if (S.set) await Library.curves(S.set.items); // переанализированные треки
   const lost = [...names].filter(([id]) => id > 0 && !T(id)).map(([, name]) => name);
   if (!lost.length) return;
@@ -70,10 +71,12 @@ async function setView(v) {
 }
 
 /* ---------- примеры и режим показа, шаги ---------- */
-function modes() {
+function examples() {
   const v = { empty: "Blank set", ready: "Example: finished set", calc: "Example: building", nodata: "Example: missing data", low: "Example: low confidence", error: "Example: error" };
-  return `<div class="sb-mode"><select id="demo" aria-label="Load an example or reset the set" ${S.loading || !db.tracks.length ? "disabled" : ""}><option selected disabled>Examples</option>${Object.entries(v).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>
-  <div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}" title="The set and every value on screen come from SONARA">SONARA</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Adds made-up examples of what models could show. The build still uses SONARA.">Preview</button></div></div>`;
+  return `<select id="demo" aria-label="Load an example or reset the set" ${S.loading || !db.tracks.length ? "disabled" : ""}><option selected disabled>Examples</option>${Object.entries(v).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select>`;
+}
+function modes() {
+  return `<div class="sb-mode"><div class="segmented" role="group" aria-label="Display mode"><button type="button" data-act="models" data-v2="0" class="${S.models ? "" : "active"}" aria-pressed="${!S.models}" title="The set and every value on screen come from SONARA">SONARA</button><button type="button" data-act="models" data-v2="1" class="${S.models ? "active" : ""}" aria-pressed="${S.models}" title="Adds made-up examples of what models could show. The build still uses SONARA.">Preview</button></div></div>`;
 }
 function steps() {
   const r = S.recipe, n = S.set ? S.set.items.length - 1 : 0, open = S.set ? Array.from({ length: n }, (_, i) => i).filter((i) => seamOf(i).verdict !== "good" && !S.heard[seamKey(i)]).length : 0;
@@ -114,7 +117,7 @@ function tempoLabels() {
 }
 function recipe() {
   const r = S.recipe, scroll = $("#recipe .sb-body")?.scrollTop || 0;
-  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2></div><div class="sb-body">
+  $("#recipe").innerHTML = `<div class="panel-title">${icon("sliders-horizontal")}<h2>Recipe</h2>${examples()}</div><div class="sb-body">
   <section class="sb-field" id="line-field"><header><b>Set arc</b><span>${SHAPES[r.shape]?.hint || "Custom shape"}</span></header>
     <div class="sb-shapes" role="group" aria-label="Set shape">${Object.entries(SHAPES).map(([k, s]) => `<button type="button" data-act="shape" data-v2="${k}" class="${r.shape === k ? "active" : ""}" aria-pressed="${r.shape === k}" title="${s.hint}">${outline(s.points)}<span>${s.name}</span></button>`).join("")}</div>
     ${setting("Number of tracks", `<div class="stepper"><button type="button" data-act="count" data-v2="-1" aria-label="Fewer tracks">−</button><input id="count" type="number" min="4" max="24" value="${r.count}" aria-label="Number of tracks"><button type="button" data-act="count" data-v2="1" aria-label="More tracks">+</button></div>`)}</section>
@@ -139,6 +142,7 @@ function recipe() {
   </div><div class="sb-foot"><span class="sb-stale" role="status" ${S.stale ? "" : "hidden"}>Recipe changed. Rebuild to apply it.</span><button type="button" class="stage-start-button" data-act="build" ${S.view === "calc" || S.loading || !db.tracks.length ? "disabled" : ""}>${icon("list-music")}${S.set ? "Rebuild set" : "Build set"}</button>${S.set ? `<div class="sb-row sb-version"><button type="button" class="icon-button sb-small" data-act="version" data-v2="-1" ${r.version === 1 || S.view === "calc" ? "disabled" : ""} title="Back to version ${Math.max(1, r.version - 1)}" aria-label="Previous version">${icon("chevron-left")}</button><span>Version ${r.version}</span><button type="button" data-act="version" data-v2="1" ${S.view === "calc" ? "disabled" : ""} title="Build a different set from the same recipe. Anchors and pinned tracks stay.">${icon("dices")}New version</button></div>` : ""}</div>`;
   tempoLabels();
   $("#recipe .sb-body").scrollTop = scroll;
+  $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
   // Не заменяем поля и кнопку сборки при потере фокуса, иначе первый клик теряется.
   for (const id of ["bpmFrom", "bpmTo", "count"]) {
     const field = $("#" + id);
@@ -230,7 +234,6 @@ function hero() {
     </div><div class="sb-legend">${show ? `<span data-mark="loud" title="How loud each track is within your library, 0 to 100"><svg viewBox="0 0 16 10"><circle class="sb-loud" cx="8" cy="5" r="4.5"/></svg>Loudness</span><span data-mark="ons" title="How often sounds start in each track, 0 to 100 within your library"><svg viewBox="0 0 16 10"><rect class="sb-ons" x="5" y="2" width="6" height="6" transform="rotate(45 8 5)"/></svg>Onset density</span>` : ""}<span data-mark="target" title="Your arc: where loudness and onset density should land. Drag its points to change it"><svg viewBox="0 0 16 10"><path class="sb-target" d="M0,5 H16"/></svg>Target</span><span data-mark="tempo" title="Planned tempo of each slot. Its scale is on the right"><svg viewBox="0 0 16 10"><path class="sb-tempo-line" d="M0,5 H16"/></svg>Tempo, BPM</span>${show && S.models ? '<span><svg viewBox="0 0 16 10"><path class="sb-example-line" d="M0,5 H16"/></svg>Energy · example</span>' : ""}</div>
     <div class="sb-steps" id="steps" role="group" aria-label="Steps to a finished set"></div>${modes()}</div><div id="chart"></div>`;
   steps();
-  $("#demo").onchange = (e) => { S.demo = e.target.value; S.query = ""; setView(e.target.value); };
   const compact = matchMedia("(min-width: 1241px) and (max-height: 780px)").matches;
   const box = $("#chart"), W = Math.max(n * 21 + 30, box.clientWidth), H = compact ? 120 : 214, base = H - (compact ? 8 : 11);
   const L = 28, R = 32, w = W - L - R, top = compact ? 12 : 22, tall = compact ? 44 : 84, mid = compact ? 79 : 152, half = compact ? 16 : 29, y = (v) => top + ((100 - v) / 100) * tall;
@@ -288,6 +291,7 @@ function hero() {
   });
 }
 /* ---------- сет ---------- */
+/* Название — span, а не button: текст внутри кнопки нельзя выделить мышью. */
 function card(id, i) {
   const t = T(id), set = S.set, plan = set.slots[i], fixed = set.fixed.includes(i), taken = S.taken.has(id), on = S.tab !== "seam" && S.slot === i;
   const chips = [];
@@ -302,7 +306,7 @@ function card(id, i) {
   if (S.models && !t.example) chips.push(`<span class="sb-chip example" title="Example, not real data">${fake(id, 2, 0, 1) > 0.6 ? "vocals" : "no vocals"} · example</span>`);
   const cues = []; if (i && t.lc.length) cues.push(seamOf(i - 1).into ?? 0); if (i < set.items.length - 1 && t.lc.length) cues.push(seamOf(i).from ?? t.end);
   return `<div class="sb-card ${i % 2 ? "b" : "a"} ${on ? "on" : ""}" data-act="track" data-i="${i}"><span class="idx">${i + 1}</span>${t.example ? `<button type="button" class="icon-button sb-play" disabled title="Example, no audio file">${icon("play", "fill")}</button>` : playButton(`b${id}`, t.name, "Full track")}
-  <button type="button" class="ttl" data-act="track" data-i="${i}" aria-pressed="${on}" title="${esc(t.name)}"><strong>${esc(t.name)}</strong><span class="sb-chips">${chips.join("")}</span></button>${spark(t, cues)}<span class="sb-bpm">${t.bpm == null ? "—" : t.bpm.toFixed(0)}<small>BPM</small></span>
+  <span role="button" tabindex="0" class="ttl" data-act="track" data-i="${i}" aria-pressed="${on}" title="${esc(t.name)}"><strong>${esc(t.name)}</strong><span class="sb-chips">${chips.join("")}</span></span>${spark(t, cues)}<span class="sb-bpm">${t.bpm == null ? "—" : t.bpm.toFixed(0)}<small>BPM</small></span>
   <div class="sb-acts"><button type="button" class="icon-button sb-small sb-bare quiet" data-act="pin" data-i="${i}" title="${fixed ? "Unpin this slot" : "Pin the track to this slot"}" aria-label="${fixed ? "Unpin" : "Pin"}: ${esc(t.name)}">${icon(fixed ? "pin-off" : "pin")}</button><button type="button" class="icon-button sb-small sb-bare quiet" data-act="ban" data-i="${i}" title="Exclude from this set" aria-label="Exclude: ${esc(t.name)}">${icon("ban")}</button>
   <button type="button" class="icon-button sb-small ${taken ? "active" : ""}" data-act="take" data-id="${id}" ${t.example || !Host.embedded ? "disabled" : ""} title="${taken ? "Remove from the current set" : "Add to the current set"}" aria-pressed="${taken}" aria-label="Current set: ${esc(t.name)}">${icon(taken ? "check" : "plus")}</button></div></div>`;
 }
@@ -464,6 +468,7 @@ function detail() {
 const inSet = () => (S.set ? S.set.items.filter((x) => x > 0) : []);
 Deck.bpm = (clip) => T(parseInt(clip.slice(1)))?.bpm;
 Deck.key = (clip) => T(parseInt(clip.slice(1)))?.key;
+if (Host.embedded) Deck.like = (track) => Host.send("like", { track }); // лайк ставит приложение, оттуда же обновляются его списки
 Deck.neighbours = () => { const l = inSet(), i = l.indexOf(+(Player.clip || "").slice(1)), go = (j) => (i >= 0 && l[j] ? [`b${l[j]}`, T(l[j]).name, `Slot ${S.set.items.indexOf(l[j]) + 1} in the set`] : null); return [go(i - 1), go(i + 1)]; };
 let followed = null;
 document.addEventListener("click", (e) => { if (e.target.closest("[data-clip]")) followed = null; }, true); // нажатый «плей» всегда ведёт разбор за собой
@@ -524,6 +529,8 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (!e.target.closest(".sb-find") && !browseAnchors()) $("#found").hidden = true;
   if (!b || b.disabled) return;
+  // Мышью выделили текст карточки: перерисовка сбросила бы выделение.
+  const picked = getSelection(); if (e.detail && b.dataset.act === "track" && b.closest(".sb-card") && picked.type === "Range" && picked.containsNode(b, true)) return;
   e.stopPropagation();
   const d = b.dataset, withinDetail = !!b.closest("#detail");
   if (act[d.act](d)) return;
@@ -538,7 +545,7 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  const target = e.target.closest?.(".ribbon [role=button]");
+  const target = e.target.closest?.(".ribbon [role=button], .sb-card [role=button]");
   if (target && (e.key === "Enter" || e.key === " ")) {
     e.preventDefault();
     target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -587,7 +594,8 @@ async function load() {
 let wait; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { if (S.set || S.view !== "calc") { hero(); detail(); } }, 120); });
 Host.on({
   playlist: (m) => { S.taken = new Set(m.ids); render(); },
-  shown: () => { if (S.view !== "calc") load(); },
+  liked: (m) => { Deck.rows.set(m.track.track_uuid, m.track); Deck.sync(); },
+  shown: () => { Deck.reread(); if (S.view !== "calc") load(); },
   hidden: () => Player.audio.pause(),
 });
 load();

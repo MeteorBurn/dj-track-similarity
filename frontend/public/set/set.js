@@ -344,13 +344,14 @@ const AXES = [["cent", "Brightness", (t) => `${Math.round(t.cent)} Hz`], ["crest
 function radar(t, goal) {
   const P = (i, v) => { const a = (i / 5) * 2 * Math.PI - Math.PI / 2, r = 8 + (v / 100) * 62; return `${(105 + Math.cos(a) * r).toFixed(1)},${(88 + Math.sin(a) * r).toFixed(1)}`; }, poly = (f, c) => `<polygon class="${c}" points="${AXES.map(([k], i) => P(i, f(k))).join(" ")}"/>`, full = AXES.every(([k]) => goal[k] != null);
   const complete = AXES.every(([k]) => t.pct[k] != null);
-  return `<div class="sb-radar">${complete ? `<svg viewBox="-14 -10 238 186" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const [x, y] = P(i, 122).split(",").map(Number), side = i === 1 || i === 4; return `<text text-anchor="${side ? (i === 1 ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${x}" y="${i ? (side ? y : y + 6) : y - 6}">${n}</tspan><tspan class="value" x="${x}" dy="10">${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
+  return `<div class="sb-radar">${complete ? `<svg viewBox="-14 -7 238 177" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const [x, y] = P(i, 122).split(",").map(Number), side = i === 1 || i === 4; return `<text text-anchor="${side ? (i === 1 ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${x}" y="${i ? (side ? y : y + 2) : y - 4}">${n}</tspan><tspan class="value" x="${x}" dy="10.5">${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
 }
 /* Тональность с соседями и громкость. Пиковые LUFS повторяют средний (0,91–0,96), поэтому их здесь нет. */
 function facts(t, i) {
   const cell = (name, value, unit, hint) => `<div title="${hint}"><dt>${name}</dt><dd>${value == null ? "—" : `${value}${unit ? ` <small>${unit}</small>` : ""}`}</dd></div>`;
   const near = (from, to, word) => (from?.key && to?.key ? `<li><span>${word}</span><b>${from.key} → ${to.key}</b><span>${keyMove(from.key, to.key)}</span></li>` : "");
-  const moves = near(T(S.set.items[i - 1]), t, "In") + near(t, T(S.set.items[i + 1]), "Out");
+  // Вход уже описан в «Why this track», когда тональность участвует в подборе.
+  const moves = (S.set.keys ? "" : near(T(S.set.items[i - 1]), t, "In")) + near(t, T(S.set.items[i + 1]), "Out");
   return `<h3>Key and loudness</h3><dl class="sb-facts">
     ${cell("Key", t.key && `<b class="sb-key" data-key="${t.key}">${t.key}</b>`, "", "Camelot key. Neighboring codes mix without clashing notes")}
     ${cell("Loudness", num(t.lufs), "LUFS", `Average over the track. Library position: ${t.pct.lufs} of 100`)}
@@ -371,7 +372,7 @@ function trackTab() {
   if (S.tab === "alts") return `${head}
   <h3 title="How many library tracks still fit this slot after each condition">Candidates</h3><div class="sb-funnel">${w.funnel.map(([n, c]) => `<div><span>${n}</span><span><i style="width:${Math.max(0.5, (c / w.funnel[0][1]) * 100)}%"></i></span><b>${c}</b></div>`).join("")}</div>
   <h3>Replace with <small>two icons: transition in and transition out</small></h3>${anchor ? '<p class="sb-hint">This track is an anchor, so it keeps its place. Unpin it on its card to let the builder choose.</p>' : w.alternatives.map((a) => `<div class="sb-alt">${playButton(`b${a.id}`, T(a.id).name, "Full track", "sb-small")}<span title="${esc(T(a.id).name)}">${esc(T(a.id).name)}</span><em><b data-v="${a.a}" title="${VERDICT[a.a][1]}">${icon(VERDICT[a.a][0])}</b><b data-v="${a.b}" title="${VERDICT[a.b][1]}">${icon(VERDICT[a.b][0])}</b></em><button type="button" data-act="swap" data-id="${a.id}">Use</button></div>`).join("") || '<p class="sb-hint">No other track fits the tempo here. Raise the tempo tolerance or change BPM.</p>'}`;
-  return `${head}
+  return `<div class="sb-first">${head}
   <h3>Why this track</h3><ul class="sb-why" style="margin-top:0">
   ${anchor ? li("good", `This is your anchor track: “${ROLE[anchor.role].toLowerCase()}”.`) : w.pinned ? li("good", "You pinned it to this slot.") : ""}
   ${li(lineOk ? "good" : "ok", `The curve calls for ${Math.round(s.line)} here. Loudness ${t.pct.lufs}, onset density ${t.pct.ons}: ${lineOk ? "both are on target." : `off by ${Math.ceil(w.line)}.${w.pinned ? "" : ` Nothing closer to the curve had clean transitions${set.keys ? " and a compatible key" : ""}.`}`}`)}
@@ -382,7 +383,7 @@ function trackTab() {
   ${t.p05 < 0 ? li("ok", `Out of phase in places (${num(t.p05, 2)}): check it in mono.`) : ""}</ul>
   ${S.models ? `<div class="sb-example" style="margin-top:12px"><div class="sb-row"><b>What models will add</b>${EX}</div><p>Sound: similarity to the anchor ${num(fake(id, 3, 0.62, 0.9), 2)} <small>MuQ</small></p><p>Style: Minimal ${Math.round(fake(id, 4, 40, 80))}%, Tech House ${Math.round(fake(id, 5, 8, 18))}% <small>MAEST</small></p><p>Energy ${num(fake(id, 6, 0.4, 0.9), 2)}, danceability ${num(fake(id, 7, 0.5, 0.95), 2)} <small>Rhythm Lab</small></p><p>This does not change the track order: no models are connected.</p></div>` : ""}
   <h3>Character ${AXES.every(([k]) => s.kin[k] != null && t.pct[k] != null) ? "<small>Filled · track, dashed · target</small>" : ""}</h3>${radar(t, s.kin)}
-  ${facts(t, i)}`;
+  ${facts(t, i)}</div>`;
 }
 
 /* ---------- разбор стыка ---------- */

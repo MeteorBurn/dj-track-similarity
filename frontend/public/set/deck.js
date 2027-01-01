@@ -1,7 +1,7 @@
 /* Дека: один плеер на все страницы. Снизу, появляется после первого нажатия на трек. */
 "use strict";
 const Deck = {
-  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null, key: () => null, like: null,
+  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null, key: () => null, like: null, details: null,
   open() {
     if (!this.root) this.build();
     document.body.classList.add("has-deck");
@@ -22,6 +22,7 @@ const Deck = {
       <div class="deck-right"><span class="deck-time" data-k="time">0:00 / —</span>
       <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button>
       ${this.like ? '<button type="button" class="icon-button track-liked-button" data-deck="like" aria-keyshortcuts="L"></button>' : ""}
+      ${this.details ? `<button type="button" class="icon-button track-metadata-button" data-deck="details" aria-label="Tags and genres of the current track">${icon("tags")}</button>` : ""}
       <div class="player-bpm"><strong data-k="bpm">—</strong><span>BPM</span></div>
       <div class="player-key"><strong data-k="key">—</strong><span>KEY</span></div>
       <label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label></div></div>`;
@@ -29,7 +30,7 @@ const Deck = {
     this.root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-deck]"); if (!b || b.disabled) return;
       e.stopPropagation(); const [prev, next] = this.neighbours();
-      ({ play: () => Player.toggle(Player.clip, Player.name, Player.kind), close: () => this.close(), like: () => this.like(this.row(Player.clip)), prev: () => prev && Player.toggle(...prev), next: () => next && Player.toggle(...next) })[b.dataset.deck]();
+      ({ play: () => Player.toggle(Player.clip, Player.name, Player.kind), close: () => this.close(), like: () => this.like(this.row(Player.clip)), details: () => this.details(this.row(Player.clip)), prev: () => prev && Player.toggle(...prev), next: () => next && Player.toggle(...next) })[b.dataset.deck]();
     });
     $(".deck-over input", this.root).addEventListener("input", (e) => { this.drag = e.target.valueAsNumber; this.draw(); });
     $(".deck-over input", this.root).addEventListener("change", (e) => { this.drag = null; Player.seek(e.target.valueAsNumber); this.draw(); });
@@ -79,6 +80,10 @@ const Deck = {
       heart.disabled = !row; heart.classList.toggle("active", liked); heart.innerHTML = icon("heart", liked ? "fill" : "");
       heart.title = this.track(Player.clip) ? (liked ? "Remove like (L)" : "Like (L)") : "A transition is two tracks. Play one of them to like it";
       heart.setAttribute("aria-label", liked ? "Remove the like from the current track" : "Like the current track"); heart.setAttribute("aria-pressed", liked);
+    }
+    if (this.details) {
+      const tags = $("[data-deck=details]", this.root); tags.disabled = !this.row(Player.clip);
+      tags.title = this.track(Player.clip) ? "Tags and genres" : "A transition is two tracks. Play one of them to see its tags";
     }
     cancelAnimationFrame(this.frame); this.draw(); if (on) this.loop();
   },

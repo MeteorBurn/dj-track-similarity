@@ -31,6 +31,7 @@ async function sync() {
     Object.assign(Player, { clip: null, loading: false, turn: Player.turn + 1, blob: null, waveStop: null });
     Object.assign(S, { recipe: blank(), set: null, stale: false, view: "empty", demo: "empty", gone: "", shift: {}, heard: {} }); return;
   }
+  if (Player.clip?.[0] === "b" && !T(+Player.clip.slice(1))) { if (Deck.root) Deck.close(); Player.clip = null; } // трек удалён из базы
   if (S.set) await Library.curves(S.set.items); // переанализированные треки
   const lost = [...names].filter(([id]) => id > 0 && !T(id)).map(([, name]) => name);
   if (!lost.length) return;
@@ -501,6 +502,10 @@ const inSet = () => (S.set ? S.set.items.filter((x) => x > 0) : []);
 Deck.bpm = (clip) => T(parseInt(clip.slice(1)))?.bpm;
 Deck.key = (clip) => T(parseInt(clip.slice(1)))?.key;
 if (Host.embedded) Deck.like = (track) => Host.send("like", { track }); // лайк ставит приложение, оттуда же обновляются его списки
+if (Host.embedded) {
+  Deck.details = (track) => Host.send("details", { track });
+  document.addEventListener("playersync", () => Host.send("playback", { id: Player.clip?.[0] === "b" && !Player.audio.paused ? +Player.clip.slice(1) : null }));
+}
 Deck.neighbours = () => { const l = inSet(), i = l.indexOf(+(Player.clip || "").slice(1)), go = (j) => (i >= 0 && l[j] ? [`b${l[j]}`, T(l[j]).name, `Slot ${S.set.items.indexOf(l[j]) + 1} in the set`] : null); return [go(i - 1), go(i + 1)]; };
 let followed = null;
 document.addEventListener("click", (e) => { if (e.target.closest("[data-clip]")) followed = null; }, true); // нажатый «плей» всегда ведёт разбор за собой
@@ -629,5 +634,11 @@ Host.on({
   liked: (m) => { Deck.rows.set(m.track.track_uuid, m.track); Deck.sync(); },
   shown: () => { Deck.reread(); if (S.view !== "calc") load(); },
   hidden: () => Player.audio.pause(),
+  /* Play и строки структуры в окне метаданных. */
+  play: (m) => {
+    const t = T(m.id), clip = `b${m.id}`; if (!t) return;
+    if (m.seconds == null) { Player.toggle(clip, t.name); return; }
+    Object.assign(Player, { clip, name: t.name }); Player.open(m.seconds);
+  },
 });
 load();

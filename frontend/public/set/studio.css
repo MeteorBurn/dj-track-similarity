@@ -236,7 +236,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .deck :is(.player-bpm, .player-key) strong { font-size: 16px; }
 .deck-time { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .deck-vol { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--text-muted); } .deck-vol input { width: 95px; min-width: 0; padding: 0; border: 0; accent-color: var(--accent); } .deck-vol .sb-icon { width: 19px; height: 19px; }
-.deck .track-liked-button { flex: none; width: 40px; min-height: 40px; background: transparent; border-color: transparent; } .deck .track-liked-button .sb-icon { width: 22px; height: 22px; }
+.deck :is(.track-liked-button, .track-metadata-button) { flex: none; width: 40px; min-height: 40px; background: transparent; border-color: transparent; } .deck .track-liked-button .sb-icon { width: 22px; height: 22px; } .deck .track-metadata-button { margin-left: -12px; } .deck .track-metadata-button .sb-icon { width: 21px; height: 21px; }
 .deck-close { width: 26px !important; min-height: 26px !important; background: transparent; border-color: transparent; }
 
 @media (max-width: 1499px) {
@@ -286,7 +286,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
   .sb-gauge header b { font-size: 14px; }
   .sb-gauge { padding: 10px; }
   .sb-done button { white-space: normal; }
-  .deck { bottom: 6px; } .platter { display: none; } .deck-keys .icon-button, .deck .track-liked-button { width: 32px; min-width: 32px; } .deck-right { gap: 4px; }
+  .deck { bottom: 6px; } .platter { display: none; } .deck-keys .icon-button, .deck :is(.track-liked-button, .track-metadata-button) { width: 32px; min-width: 32px; } .deck .track-metadata-button { margin-left: 0; } .deck-right { gap: 4px; } .deck-time { display: none; }
 }
 @media (min-width: 1241px) and (max-height: 780px) {
   .sb-hero { margin-bottom: 7px; padding-block: 4px; }

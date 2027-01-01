@@ -49,7 +49,7 @@ import {
   previousLibraryPlaybackTrack
 } from "./libraryView";
 import { SearchPlaylistPanel, type SearchFiltersState } from "./SearchPlaylistPanel";
-import { SetWorkspace } from "./SetWorkspace";
+import { SetWorkspace, type SetPlayer } from "./SetWorkspace";
 import { shutdownApplication } from "./shutdownApplication";
 import {
   loadSonaraAnalysisSettings,
@@ -221,6 +221,8 @@ export function App() {
   const [audioDedupOpen, setAudioDedupOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme());
   const [setOpen, setSetOpen] = useState(false);
+  const setPlayer = useRef<SetPlayer | null>(null);
+  const [setPlayingTrackId, setSetPlayingTrackId] = useState<number | null>(null);
   const [guidePage, setGuidePage] = useState<string | null>(null);
   const lastGuidePage = useRef("overview.html");
   const [saveTargets, setSaveTargets] = useState<SaveTarget[]>(["m3u"]);
@@ -1787,12 +1789,16 @@ export function App() {
             message: `The track and all its SQLite data will be deleted. The audio file ${displayTrack(track)} stays on disk.`,
             onConfirm: () => handleDeleteTrack(track),
           })}
-          onPreview={togglePreview}
+          onPreview={(track) => setOpen ? setPlayer.current?.play(track.track_id) : togglePreview(track)}
           onSeek={(seconds) => {
+            if (setOpen) {
+              setPlayer.current?.play(metadataTrack.track_id, seconds);
+              return;
+            }
             if (preview?.track_id !== metadataTrack.track_id) setPlaybackQueue(null);
             toggleAudioPreview(metadataTrack, seconds);
           }}
-          playingTrackId={playingTrackId}
+          playingTrackId={setOpen ? setPlayingTrackId : playingTrackId}
           pendingTrackId={pendingTrackId}
         />
       )}
@@ -1849,6 +1855,7 @@ export function App() {
           />
       )}
       <SetWorkspace
+        ref={setPlayer}
         open={setOpen}
         catalogUuid={databaseCatalogUuid}
         playlist={playlist}
@@ -1859,6 +1866,8 @@ export function App() {
         onAdd={(tracks) => tracks.filter((track) => !playlistSet.has(track.track_id)).forEach(togglePlaylist)}
         onRemove={removeFromPlaylist}
         onPlaying={stopPreview}
+        onPlayback={setSetPlayingTrackId}
+        onDetails={(track) => void handleTrackDetails(track)}
         onToggleLiked={handleToggleTrackLiked}
       />
       {logFrameOpen && (

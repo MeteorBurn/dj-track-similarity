@@ -1,130 +1,130 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Связка SONARA с моделями</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
-<nav class="toc" aria-label="Справка SET">
-<a href="#rules">Принципы</a>
-<a href="#questions">Вопросы диджея</a>
-<a href="#roles">Роли моделей</a>
-<a href="#outro">Пример сведения</a>
-<a href="#interface">Изменения в SET</a></nav>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Model integration</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#rules">Principles</a>
+<a href="#questions">DJ questions</a>
+<a href="#roles">Model roles</a>
+<a href="#outro">Exit point example</a>
+<a href="#interface">Changes in SET</a></nav>
 <article>
-<header class="doc-intro"><h1><span data-icon="link"></span>SONARA и модели</h1>
-<p class="lead">Сейчас SET работает на данных SONARA. Здесь показано, как модели смогут уточнить выбор треков и границы музыкальных частей.</p></header>
-<div class="doc-notice"><span class="sb-chip example">Проект</span><span>Модели пока не подключены. Чтобы увидеть примеры, открой <a href="index.html">Set</a> и включи <b>Model preview</b>. Порядок треков сохранится.</span></div>
-<h2 id="rules">Три правила</h2>
-<ol class="principles"><li><b>Очки разных моделей не складываем.</b> У каждой своя шкала, и сумма прячет причину. Каждая модель отвечает на свой вопрос отдельной строкой.</li>
-<li><b>Модель сужает список до сборки.</b> Она не добавляет баллы к стыку. Так видно, кто убрал трек.</li>
-<li><b>Нет данных модели: вопрос не задаём.</b> Не ставим ноль или среднее. Пишем «без модели», и трек остаётся в подборе.</li></ol>
-<h2 id="questions">Вопросы диджея</h2>
+<header class="doc-intro"><h1><span data-icon="link"></span>Model integration</h1>
+<p class="lead">SET works on SONARA data today. This page proposes how models could refine it.</p></header>
+<div class="doc-notice"><span class="sb-chip example">Proposal</span><span>No models are connected. For samples, switch on <b>Model preview</b> in <a href="index.html">SET</a>. The track order stays.</span></div>
+<h2 id="rules">Three rules</h2>
+<ol class="principles"><li><b>Scores of different models are never added.</b> Scales differ, and a sum hides the reason. Each model answers its own question on its own line.</li>
+<li><b>A model narrows the list before the build.</b> It adds no points to a transition, so you can see what removed a track.</li>
+<li><b>No model data, no question.</b> No zero and no average: the line says “no model” and the track stays available.</li></ol>
+<h2 id="questions">DJ questions</h2>
 <div class="doc-folds">
 <details open>
-<summary><strong>Где выводить первый трек?</strong><span class="sb-chip">SONARA</span></summary>
+<summary><strong>Where should the first track leave?</strong><span class="sb-chip">SONARA</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>four_bar_starts</code>: начала фраз. <code>loudness_curve</code>: где тише. <code>segments</code>: где концовка</dd></div>
-<div><dt>Модель</dt><dd>Ничего не берём: разделы даёт SONARA</dd></div>
-<div><dt>Как объединить</dt><dd>Не объединяются. Среди начал фраз SONARA берёт лучшую точку по громкости, а разделы видны полоской над кривой</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SONARA</b></dd></div>
-<div><dt>Без модели</dt><dd>Работает так же: ищем в последних 64 с перед наложением</dd></div>
+<div><dt>SONARA</dt><dd><code>four_bar_starts</code>: phrase starts. <code>loudness_curve</code>: where it gets quieter. <code>segments</code>: where the outro is</dd></div>
+<div><dt>Model</dt><dd>Nothing: SONARA has the sections</dd></div>
+<div><dt>How to combine</dt><dd>Not combined. Loudness picks the best phrase start, sections show as a strip above the curve</dd></div>
+<div><dt>If they disagree</dt><dd><b>SONARA</b></dd></div>
+<div><dt>Without the model</dt><dd>Works the same: the search covers the last 64 s before the overlap</dd></div>
 </dl></details>
 <details>
-<summary><strong>Когда второй трек готов вести?</strong><span class="sb-chip">SONARA</span></summary>
+<summary><strong>When is the second track ready to lead?</strong><span class="sb-chip">SONARA</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>segments</code>: где кончается вступление. Громкость начала относительно своего уровня, <code>bar_low_db</code>: когда вступает бас</dd></div>
-<div><dt>Модель</dt><dd>Ничего не берём</dd></div>
-<div><dt>Как объединить</dt><dd>Не объединяются. Конец вступления виден на графике, длину наложения выбираешь ты</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SONARA</b></dd></div>
-<div><dt>Без модели</dt><dd>Работает так же: вход с начала первой фразы, длина наложения из настройки</dd></div>
+<div><dt>SONARA</dt><dd><code>segments</code>: where the intro ends. Loudness of the start against the track's own level, <code>bar_low_db</code>: when the bass enters</dd></div>
+<div><dt>Model</dt><dd>Nothing</dd></div>
+<div><dt>How to combine</dt><dd>Not combined. The chart shows the end of the intro, you choose the overlap length</dd></div>
+<div><dt>If they disagree</dt><dd><b>SONARA</b></dd></div>
+<div><dt>Without the model</dt><dd>Works the same: entry at the first phrase, overlap from <b>Transition length</b></dd></div>
 </dl></details>
 <details>
-<summary><strong>Не столкнутся ли два голоса?</strong><span class="sb-chip">SheetSage2</span></summary>
+<summary><strong>Will two voices clash?</strong><span class="sb-chip">SheetSage2</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>repet_foreground_ratio</code>: много ли в треке меняющегося. Но это одно число на трек, и голос от соло оно не отличает</dd></div>
-<div><dt>Модель</dt><dd>SheetSage2: где мелодия и вокал</dd></div>
-<div><dt>Как объединить</dt><dd>Голос в обоих треках внутри наложения: «Подходит с оговоркой» и сдвиг точки</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SheetSage2</b></dd></div>
-<div><dt>Без модели</dt><dd>Проверки нет, в стыке строка «голос не проверен»</dd></div>
+<div><dt>SONARA</dt><dd><code>repet_foreground_ratio</code>: how much of the track keeps changing. One number per track, and it cannot tell a voice from a solo</dd></div>
+<div><dt>Model</dt><dd>SheetSage2: where the melody and vocals are</dd></div>
+<div><dt>How to combine</dt><dd>Voices in both tracks within the overlap: <b>Workable</b> and a moved point</dd></div>
+<div><dt>If they disagree</dt><dd><b>SheetSage2</b></dd></div>
+<div><dt>Without the model</dt><dd>No check, as in SET now</dd></div>
 </dl></details>
 <details>
-<summary><strong>Звучит ли это как моя опора?</strong><span class="sb-chip">MuQ · MERT</span></summary>
+<summary><strong>Does it sound like my anchor?</strong><span class="sb-chip">MuQ · MERT</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Пять осей характера: яркость, низ, пики, ударность, ширина</dd></div>
-<div><dt>Модель</dt><dd>MuQ: общее звучание. MERT: второе мнение, про музыкальный рисунок</dd></div>
-<div><dt>Как объединить</dt><dd>MuQ оставляет ближайших к опоре. Внутри них порядок по осям SONARA</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>MuQ</b> за «похоже». SONARA объясняет, чем трек отличается</dd></div>
-<div><dt>Без модели</dt><dd>Характер по пяти осям, как в SET</dd></div>
+<div><dt>SONARA</dt><dd>Five character axes: brightness, low end, punch, percussion, width</dd></div>
+<div><dt>Model</dt><dd>MuQ: overall sound. MERT: a second opinion on the musical pattern</dd></div>
+<div><dt>How to combine</dt><dd>MuQ keeps the tracks closest to the anchor. SONARA axes order them</dd></div>
+<div><dt>If they disagree</dt><dd><b>MuQ</b> decides “similar”. SONARA explains how the track differs</dd></div>
+<div><dt>Without the model</dt><dd>Character on five axes, as in SET now</dd></div>
 </dl></details>
 <details>
-<summary><strong>Тот ли это стиль?</strong><span class="sb-chip">MAEST</span></summary>
+<summary><strong>Is it the right style?</strong><span class="sb-chip">MAEST</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Ничего. Числа стиль не называют</dd></div>
-<div><dt>Модель</dt><dd>MAEST: жанры и их доли</dd></div>
-<div><dt>Как объединить</dt><dd>Фильтр до сборки: «Minimal, не меньше…». На линии можно вести от стиля к стилю</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>MAEST</b></dd></div>
-<div><dt>Без модели</dt><dd>Фильтра нет, стиль держат опорные треки</dd></div>
+<div><dt>SONARA</dt><dd>Nothing. Its numbers do not name a style</dd></div>
+<div><dt>Model</dt><dd>MAEST: genres and their shares</dd></div>
+<div><dt>How to combine</dt><dd>A filter before the build: “Minimal, at least…”. The arc could lead from style to style</dd></div>
+<div><dt>If they disagree</dt><dd><b>MAEST</b></dd></div>
+<div><dt>Without the model</dt><dd>No filter, anchors hold the style</dd></div>
 </dl></details>
 <details>
-<summary><strong>Как найти по описанию?</strong><span class="sb-chip">CLAP · MuLan</span></summary>
+<summary><strong>How to find by description?</strong><span class="sb-chip">CLAP · MuLan</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Ничего</dd></div>
-<div><dt>Модель</dt><dd>CLAP: голос и инструменты. MuLan: ритм и грув</dd></div>
-<div><dt>Как объединить</dt><dd>Одна модель на запрос, как во вкладке TEXT. Результат сужает список</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>Та, которую ты выбрал</b> для этой темы</dd></div>
-<div><dt>Без модели</dt><dd>Поля темы нет</dd></div>
+<div><dt>SONARA</dt><dd>Nothing</dd></div>
+<div><dt>Model</dt><dd>CLAP: voice and instruments. MuLan: rhythm and groove</dd></div>
+<div><dt>How to combine</dt><dd>One model per request, as on the <b>PROMPT</b> tab. The result narrows the list</dd></div>
+<div><dt>If they disagree</dt><dd><b>The one you chose</b> for this theme</dd></div>
+<div><dt>Without the model</dt><dd>No theme field</dd></div>
 </dl></details>
 <details>
-<summary><strong>Растёт ли энергия?</strong><span class="sb-chip">Rhythm Lab</span></summary>
+<summary><strong>Is the energy rising?</strong><span class="sb-chip">Rhythm Lab</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Громкость и частота атак, две отдельные отметки</dd></div>
-<div><dt>Модель</dt><dd>Rhythm Lab: энергия</dd></div>
-<div><dt>Как объединить</dt><dd>Третья отметка на том же графике. В настройке «Линия ведёт» выбираешь: SONARA или энергия</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>Ты выбираешь</b>, что ведёт. Большое расхождение: подпись «громко, но спокойно»</dd></div>
-<div><dt>Без модели</dt><dd>Линия на двух полях, как в макете</dd></div>
+<div><dt>SONARA</dt><dd>Loudness and onset density, two separate marks</dd></div>
+<div><dt>Model</dt><dd>Rhythm Lab: energy</dd></div>
+<div><dt>How to combine</dt><dd>A third mark on the same chart. A setting chooses what leads: SONARA or energy</dd></div>
+<div><dt>If they disagree</dt><dd><b>You choose</b> which leads. A large gap gets the label “loud but calm”</dd></div>
+<div><dt>Without the model</dt><dd>The arc uses two fields, as in SET now</dd></div>
 </dl></details>
 <details>
-<summary><strong>Какое настроение? Танцевально ли? Не слишком ли зло?</strong><span class="sb-chip">Rhythm Lab</span></summary>
+<summary><strong>What mood? Danceable? Too aggressive?</strong><span class="sb-chip">Rhythm Lab</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd>Ничего прямого</dd></div>
-<div><dt>Модель</dt><dd>Rhythm Lab: настроение, танцевальность, агрессия</dd></div>
-<div><dt>Как объединить</dt><dd>Вторая линия или предел: «агрессия не выше…»</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>Rhythm Lab</b></dd></div>
-<div><dt>Без модели</dt><dd>Вторая линия только по яркости, ударности, ширине</dd></div>
+<div><dt>SONARA</dt><dd>Nothing direct</dd></div>
+<div><dt>Model</dt><dd>Rhythm Lab: mood, danceability, aggression</dd></div>
+<div><dt>How to combine</dt><dd>A second curve or a limit: “aggression no higher than…”</dd></div>
+<div><dt>If they disagree</dt><dd><b>Rhythm Lab</b></dd></div>
+<div><dt>Without the model</dt><dd>Only <b>What else changes by the end</b>: brightness, percussion, width, foreground or loops</dd></div>
 </dl></details>
 <details>
-<summary><strong>Где «раз» и ровно ли идут удары?</strong><span class="sb-chip">SheetSage2</span></summary>
+<summary><strong>Where is the “one”, and is the beat steady?</strong><span class="sb-chip">SheetSage2</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>beat_times_sec</code>, <code>downbeats</code>, <code>four_bar_starts</code>, проверка сетки атаками. Темпу <code>detected_bpm</code> верим</dd></div>
-<div><dt>Модель</dt><dd>SheetSage2: свои доли и такты</dd></div>
-<div><dt>Как объединить</dt><dd>Совпали: точка входа надёжнее. Разошлись: «Проверь на слух» и обе сетки на графике</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>Никто</b>. Спор двух сеток решает твой слух</dd></div>
-<div><dt>Без модели</dt><dd>Проверка сетки атаками, как в макете</dd></div>
+<div><dt>SONARA</dt><dd><code>beat_times_sec</code>, <code>downbeats</code>, <code>four_bar_starts</code>, beatgrid checked against onsets. The tempo in <code>detected_bpm</code> is trusted</dd></div>
+<div><dt>Model</dt><dd>SheetSage2: its own beats and bars</dd></div>
+<div><dt>How to combine</dt><dd>They match: the entry point is safer. They differ: <b>Check by ear</b> and both grids on the chart</dd></div>
+<div><dt>If they disagree</dt><dd><b>Neither</b>. Your ear settles it</dd></div>
+<div><dt>Without the model</dt><dd>Beatgrid checked against onsets, as in SET now</dd></div>
 </dl></details>
 <details>
-<summary><strong>Сойдутся ли тональности?</strong><span class="sb-chip">SONARA</span></summary>
+<summary><strong>Do the keys fit?</strong><span class="sb-chip">SONARA</span></summary>
 <dl class="compare">
-<div><dt>SONARA</dt><dd><code>detected_key_camelot</code>: путь от одной тональности к другой, если настройка включена</dd></div>
-<div><dt>Модель</dt><dd>Ничего не берём</dd></div>
-<div><dt>Как объединить</dt><dd>Не объединяются</dd></div>
-<div><dt>Если оценки расходятся</dt><dd><b>SONARA</b></dd></div>
-<div><dt>Без модели</dt><dd>Работает так же</dd></div>
+<div><dt>SONARA</dt><dd><code>detected_key_camelot</code>: a path from one key to another, if <b>Key</b> is on</dd></div>
+<div><dt>Model</dt><dd>Nothing</dd></div>
+<div><dt>How to combine</dt><dd>Not combined</dd></div>
+<div><dt>If they disagree</dt><dd><b>SONARA</b></dd></div>
+<div><dt>Without the model</dt><dd>Works the same</dd></div>
 </dl></details>
 </div>
-<h2 id="roles">Роль каждой модели</h2>
-<div class="tw"><table><thead><tr><th style="width:16%">Модель</th><th style="width:34%">Роль</th><th>Почему так</th></tr></thead><tbody>
-<tr><td>SheetSage2</td><td>Разметка стыка: мелодия, голос, вторая сетка</td><td>Только она говорит, где внутри трека играют мелодия и голос. Разделы теперь даёт SONARA</td></tr>
-<tr><td>MuQ</td><td>Главная для «звучит как опора»</td><td>Предположение. Замеры октября на метках Rhythm Lab ставили её ниже других, но метки проверяли жанр, а не сведение. Нужен слепой тест против MERT, шаг 7</td></tr>
-<tr><td>MERT</td><td>Второе мнение и кнопка «показать другое»</td><td>Топы моделей в тех же замерах почти не пересекались. Второй список приносит новые треки</td></tr>
-<tr><td>MAEST</td><td>Стиль: фильтр и движение по сету</td><td>Единственная здесь называет жанр словами</td></tr>
-<tr><td>CLAP</td><td>Описание словами: голос, инструменты</td><td>Твой выбор на слух: вокал ищет CLAP</td></tr>
-<tr><td>MuLan</td><td>Описание словами: ритм, ломаный бит</td><td>Твой выбор на слух: ломанка у MuLan</td></tr>
-<tr><td>Rhythm Lab</td><td>Линии и пределы: энергия, танцевальность, настроение, агрессия</td><td>Обучены на твоих метках, поэтому ближе к твоим словам, чем любое поле SONARA</td></tr>
+<h2 id="roles">Role of each model</h2>
+<div class="tw"><table><thead><tr><th style="width:16%">Model</th><th style="width:34%">Role</th><th>Why</th></tr></thead><tbody>
+<tr><td>SheetSage2</td><td>Marking the transition: melody, voice, second beatgrid</td><td>Only it says where melody and voice play inside a track. Sections now come from SONARA</td></tr>
+<tr><td>MuQ</td><td>Lead for “sounds like the anchor”</td><td>An assumption. October measurements on Rhythm Lab labels ranked it lower, but they tested genre, not mixing. Needs a blind test against MERT, step 07 of the <a href="plan.html">rollout plan</a></td></tr>
+<tr><td>MERT</td><td>Second opinion and a “show something else” button</td><td>Top lists barely overlapped in those measurements, so a second list brings new tracks</td></tr>
+<tr><td>MAEST</td><td>Style: a filter and movement through the set</td><td>The only one here that names a genre in words</td></tr>
+<tr><td>CLAP</td><td>Description in words: voice, instruments</td><td>Your choice by ear: CLAP finds vocals</td></tr>
+<tr><td>MuLan</td><td>Description in words: rhythm, broken beat</td><td>Your choice by ear: MuLan finds broken beats</td></tr>
+<tr><td>Rhythm Lab</td><td>Curves and limits: energy, danceability, mood, aggression</td><td>Trained on your labels, so closest to your words</td></tr>
 </tbody></table></div>
-<h2 id="outro">Как выбрать точку выхода</h2>
-<div class="demo"><ol class="sequence"><li>SONARA: начала четырёхтактовых фраз в последних 64 с перед наложением.</li><li>Для каждой: ступенька громкости и провал. Из похожих берём более позднюю.</li><li>В лучшей точке проверяем темп, громкость, атаки вместе со вторым треком и сетку.</li><li>Лучшая: 5:58, на 2 LU тише обычного, 5 атак в секунду <span class="sb-chip example">пример</span>. Вывод «Подходит».</li><li>Полоска над кривой показывает, в каком разделе стоит точка. Строка «Bass» подсказывает, где поменять басы.</li></ol></div>
-<h2 id="interface">Где это появится в интерфейсе</h2>
-<div class="tw"><table><thead><tr><th>Место</th><th>Что добавится</th><th>Что не меняется</th></tr></thead><tbody>
-<tr><td>Рецепт</td><td>Тема словами, стиль, «опора по звучанию», чем ведёт линия</td><td>Опора, форма, длина, темп</td></tr>
-<tr><td>График линии</td><td>Третья отметка: энергия или настроение</td><td>Две отметки SONARA</td></tr>
-<tr><td>Карточка</td><td>Один значок: голос или стиль</td><td>Место в линии, предупреждения</td></tr>
-<tr><td>Стык</td><td>Строка «Голос»</td><td>Полоска разделов, строка «Bass», четыре проверки и правило «решает худшая»</td></tr>
+<h2 id="outro">How the exit point is chosen now</h2>
+<div class="demo"><ol class="sequence"><li>SONARA gives the four-bar phrase starts in the last 64 s before the overlap.</li><li>Each is rated by loudness step and dip. Among similar ones the later wins.</li><li>The best point is checked for tempo, loudness, onsets and beatgrid.</li><li>The best: 5:58, 2 LU quieter than usual, 5 onsets per second <span class="sb-chip example">example</span>. Verdict: <b>Good</b>.</li><li>The strip above the curve shows which section the point is in. The <b>Bass</b> line suggests where to swap basses.</li></ol></div>
+<h2 id="interface">Where it would appear in SET</h2>
+<div class="tw"><table><thead><tr><th>Place</th><th>What would be added</th><th>What stays</th></tr></thead><tbody>
+<tr><td>Recipe</td><td>A theme in words, a style, anchors matched by sound, what leads the arc</td><td>Anchors, arc, length, tempo</td></tr>
+<tr><td>Timeline</td><td>A third mark: energy or mood</td><td>Two SONARA marks</td></tr>
+<tr><td>Track card</td><td>One chip: voice or style</td><td>Place on the arc, warnings</td></tr>
+<tr><td>Transition</td><td>A voice line</td><td>Section strip, <b>Bass</b> line, four checks and “the worst one decides”</td></tr>
 </tbody></table></div>
 </article>
 </main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

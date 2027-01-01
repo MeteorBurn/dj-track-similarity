@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Audio Dedup</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#scan">Find duplicates</a>
+<a href="#copies">Compare the copies</a>
+<a href="#filter">Filter the list</a>
+<a href="#mark">Mark copies to delete</a>
+<a href="#delete">Delete</a>
+<a href="#reports">Reports</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="copy"></span>Audio Dedup</h1>
+<p class="lead">Finds copies of the same recording by sound, whatever their names and tags say. You decide which to delete.</p></header>
+<h2 id="scan">Find duplicates</h2>
+<p>Every track needs <a href="analysis.html">SONARA analysis</a>. Others are left out with no warning, so <b>No duplicates found in this report.</b> can also mean there was nothing to compare.</p>
+<p>Press <b>Audio Dedup</b> in <b>Tools</b>, choose a mode and press <b>Find duplicates</b>. It searches the whole library, does not touch your files and continues if you close the window. <b>Stop scan</b> ends it without a report.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Setting</th><th>When to choose it</th></tr></thead><tbody>
+<tr><td><b>Fingerprints</b></td><td>The first search. Thorough but slower. Compares only tracks of nearly the same length. Default</td></tr>
+<tr><td><b>Fingerprints + LSH</b></td><td>A second search for trimmed or extended copies. Fast, but can miss copies the first mode finds</td></tr>
+<tr><td><b>Spectrogram analysis</b></td><td>When quality matters. Looks for signs of re-encoding. Slower. Off by default</td></tr>
+</tbody></table></div>
+
+<h2 id="copies">Compare the copies</h2>
+<p>Play the copies and compare the highlighted values, which differ. <b>Suggested to keep</b> marks the copy DJTS would choose and says why. Spectrogram results decide first, then lossless over lossy, bitrate, bit depth, sample rate, peaks and dynamics, format, tags. Folders do not count. You can keep another copy.</p>
+<p>The warning <b>Possible different master</b> above a group means the copies may sound different. Listen before deleting.</p>
+<div class="tw"><table><thead><tr><th style="width:34%">Spectrogram label</th><th>What it means</th></tr></thead><tbody>
+<tr><td><b>normal</b></td><td>Nothing suspicious</td></tr>
+<tr><td><span class="sb-chip warn">looks transcoded</span></td><td>A lossless file that was probably made from an MP3 or similar</td></tr>
+<tr><td><span class="sb-chip warn">possibly re-encoded</span></td><td>A lossy file with less treble than its bitrate promises</td></tr>
+<tr><td><b>band matches</b> … kbps</td><td>A lossy file that fits its bitrate</td></tr>
+<tr><td><b>looks like MP3</b></td><td>Treble ends sharply, but mastering can do that too</td></tr>
+<tr><td><b>vs the best copy</b></td><td>Treble ends lower than in the widest copy</td></tr>
+<tr><td><b>spectrum not checked</b></td><td>The switch was off</td></tr>
+</tbody></table></div>
+<p>A label is a hint, not proof. A copy DJTS could not assess ranks last: check it yourself.</p>
+
+<h2 id="filter">Filter the list</h2>
+<ul><li><b>Confidence</b> says how well the sound matches, not that deleting is safe: <b>High</b> from 0.95, <b>Medium</b> from 0.70, <b>Manual</b> below. Start with High. <b>Min. fingerprint</b> works only with Manual.</li>
+<li><b>Path contains</b> takes any part of a folder or file name. <b>Apply filter</b> then shows only groups where every copy matches.</li></ul>
+
+<h2 id="mark">Mark copies to delete</h2>
+<div class="tw"><table><thead><tr><th style="width:26%">Button</th><th>What it marks</th></tr></thead><tbody>
+<tr><td><b>Mark</b></td><td>One copy. Press again to unmark</td></tr>
+<tr><td><b>Use suggestion</b></td><td>All but the suggested copy in this group</td></tr>
+<tr><td><b>Mark candidates</b></td><td>The same for every group on this page. Replaces your own marks there</td></tr>
+<tr><td><b>Mark folder</b></td><td>Adds copies on this page whose path matches <b>Path contains</b></td></tr>
+<tr><td><b>Invert selection</b></td><td>Swaps marks on this page. A group without marks becomes fully marked</td></tr>
+<tr><td><b>Clear</b>, <b>Clear all</b></td><td>Removes marks in one group or on all pages</td></tr>
+</tbody></table></div>
+<p>To clean one folder that repeats another, type its path, do not press <b>Apply filter</b>, and press <b>Mark folder</b> on each page. At least one copy in every group must stay.</p>
+
+<h2 id="delete">Delete</h2>
+<p>Under <b>Destination</b> choose <b>Recycle bin</b>, the default, or <b>Permanent</b>. Press <b>Move to bin…</b> or <b>Delete permanently…</b> and confirm. Marks on other pages are included. Try a few files first and check the bin.</p>
+<div class="doc-notice"><span class="sb-chip warn">More than the file goes</span><span>The track’s like, analysis, scores and search ratings are deleted, and so are its Rhythm Lab labels and collection entries. They do not pass to the copy you keep. The bin gives back only the file, which you then import and analyze as a new track. <b>Permanent</b> gives back nothing.</span></div>
+<p>A file is skipped if it changed, if no other copy is in place, or if it is outside the applied filter. You see only how many.</p>
+
+<h2 id="reports">Reports</h2>
+<p>Searches stay under <b>Report</b> after a restart, for the same database. Marks do not: reloading the page or choosing another report clears them. <b>XLSX</b> downloads the original results as a spreadsheet. The bin deletes only the report.</p>
+<p><b>Report out of date</b> on a copy means the file or its track changed after the search. Run <b>New scan</b>. For files edited in another program, follow <a href="safety.html">Safety and fixes</a> first.</p>
+
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Track } from "./api";
-import { SetGuideDialog } from "./dialogs";
+import { GuideDialog } from "./dialogs";
 
 type SetMessage =
   | { type: "ready" }
@@ -11,11 +11,15 @@ type SetMessage =
 
 /** The SET view: the builder page in `public/set`, in a frame. It reads the library
  * from the server itself; the current set and the preview player stay here,
- * so the two sides only exchange these messages. */
-export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onPlaying }: {
+ * so the two sides only exchange these messages. The guide opens over any view and is rendered
+ * here because sound started in it pauses the builder page. */
+export function SetWorkspace({ open, catalogUuid, playlist, guidePage, onGuide, onOpen, onAdd, onRemove, onPlaying }: {
   open: boolean;
   catalogUuid: string | null;
   playlist: Track[];
+  guidePage: string | null;
+  onGuide: (page: string | null) => void;
+  onOpen: () => void;
   onAdd: (tracks: Track[]) => void;
   onRemove: (trackId: number) => void;
   onPlaying: () => void;
@@ -24,7 +28,7 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
   // Loaded on the first visit and kept, so that a built set survives a look at another view.
   const [visited, setVisited] = useState(open);
   if (open && !visited) setVisited(true);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const guideAskedBySet = useRef(false);
 
   const send = (message: object) => frameRef.current?.contentWindow?.postMessage({ source: "djts", ...message }, window.location.origin);
   const sendState = () => {
@@ -38,7 +42,10 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
       const message = event.data as SetMessage;
       if (message.type === "ready") sendState();
       else if (message.type === "playing") onPlaying();
-      else if (message.type === "guide") setGuideOpen(true);
+      else if (message.type === "guide") {
+        guideAskedBySet.current = true;
+        onGuide("build.html");
+      }
       else if (message.type === "remove") message.ids.forEach(onRemove);
       else if (message.type === "add") {
         const byId = new Map(message.tracks.map((track) => [track.track_id, track]));
@@ -51,15 +58,17 @@ export function SetWorkspace({ open, catalogUuid, playlist, onAdd, onRemove, onP
 
   useEffect(sendState, [open, playlist, catalogUuid]);
 
-  if (!visited) return null;
   return (
     <>
-      <iframe className="set-workspace" ref={frameRef} src="/set/index.html" aria-label="SET" hidden={!open} />
-      {guideOpen && (
-        <SetGuideDialog
+      {visited && <iframe className="set-workspace" ref={frameRef} src="/set/index.html" aria-label="SET" hidden={!open} />}
+      {guidePage && (
+        <GuideDialog
+          page={guidePage}
+          onOpenSet={onOpen}
           onClose={() => {
-            setGuideOpen(false);
-            send({ type: "guide-closed" });
+            onGuide(null);
+            if (guideAskedBySet.current) send({ type: "guide-closed" });
+            guideAskedBySet.current = false;
           }}
           onPlaying={() => {
             onPlaying();

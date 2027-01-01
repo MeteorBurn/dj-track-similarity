@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Build a set</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#quick">Quick path</a>
+<a href="#arc">Arc, tempo and key</a>
+<a href="#anchors">Anchors and settings</a>
+<a href="#tracks">Tracks and swaps</a>
+<a href="#transitions">Transitions</a>
+<a href="#keep">What is kept</a>
+<a href="#trouble">If something goes wrong</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="list-music"></span>Build a set</h1>
+<p class="lead">SET picks tracks from your library by shape, tempo and character, then checks every transition. Your files stay unchanged.</p></header>
+<h2 id="quick">Quick path</h2>
+<div class="demo"><ol class="sequence">
+<li><b><a href="analysis.html">Analyze tracks with SONARA</a>.</b> SET picks only analyzed tracks over two minutes long.</li>
+<li><b>Open <a href="index.html">SET</a> and choose an arc</b> in <b>Recipe</b>.</li>
+<li><b>Add anchors</b> with <b>+</b> in the <b>Library</b> list of SET if you want certain tracks or their sound. Optional.</li>
+<li><b>Set the BPM</b> after adding anchors: the first anchor changes it.</li>
+<li><b>Set Length</b> and press <b>Build set</b>.</li>
+<li><b>Check transitions.</b> <b>Transitions</b> above the timeline opens the first one worth hearing.</li>
+<li><b>Press Add all to the current set</b>, then save it in <a href="export.html">EXPORT</a>.</li></ol></div>
+<p><b>Try example</b> and every item in <b>Examples</b>, including <b>Blank set</b>, replace your recipe at once. Stay on <b>SONARA only</b>: <b>Model preview</b> only adds made-up values to the screen.</p>
+
+<h2 id="arc">Arc, tempo and key</h2>
+<p><b>Set arc</b> sets how loud and how busy each track should be, from 0 to 100 within your library. Loudness and onset density (how often sounds start) must both fit.</p>
+<div class="tw"><table><thead><tr><th style="width:22%">Arc</th><th style="width:40%">What you hear</th><th>Good for</th></tr></thead><tbody id="arcs">
+<tr data-arc="arch"><td></td><td>Climb, peak, long decline</td><td>A complete set. The default</td></tr>
+<tr data-arc="accel"><td></td><td>Steady climb</td><td>Warm-up</td></tr>
+<tr data-arc="summits"><td></td><td>Two peaks with a rest between</td><td>A long set</td></tr>
+<tr data-arc="loop"><td></td><td>Slow build, eases off last</td><td>Handing over to the next DJ</td></tr>
+<tr data-arc="plateau"><td></td><td>Small waves</td><td>A bar, an even floor</td></tr>
+<tr data-arc="stairs"><td></td><td>Rises in steps</td><td>Clear jumps in drive</td></tr>
+<tr data-arc="descent"><td></td><td>From the peak to quiet</td><td>Closing the night</td></tr>
+<tr data-arc="steady"><td></td><td>One level throughout</td><td>Holding one mood</td></tr>
+</tbody></table></div>
+<p>Drag the points up or down, or select one with Tab and use the arrow keys. Choosing an arc again discards your shape.</p>
+<p>After a build, track width shows playing time and wave height shows loudness.</p>
+<div class="demo"><div class="diagram-key"><span class="sb-chip example">example</span><b>○ Loudness</b><b>◇ Onset density</b><b>┄ Target</b></div>
+<div class="sb-chart" id="marks" style="margin:8px 0"></div>
+<p class="sb-hint">The band allows <span data-t="line">12</span> points up or down. Track 5 has too few onsets, so its card says <span class="sb-chip warn">24 off curve</span>: 24 points from the target. The others say <span class="sb-chip">on curve</span>.</p></div>
+<h3>BPM</h3>
+<p><b>Linear</b> moves evenly from the first number to the second. <b>Follow arc</b> puts the first at the lowest point and the second at the peak. The line <b>Tempo, BPM</b> shows this plan.</p>
+<div class="demo"><div class="sb-row"><div class="segmented" id="modes" style="grid-template-columns:auto auto" role="group" aria-label="Tempo mode"><button type="button" data-mode="even" class="active" aria-pressed="true">Linear</button><button type="button" data-mode="line" aria-pressed="false">Follow arc</button></div><select id="arc-pick" aria-label="Arc for the example" style="width:auto"></select></div>
+<div class="sb-chart" id="bpm" style="margin:12px 0 8px"></div>
+<p class="sb-hint">Dashed: arc. Gray: tempo, 120 to 130.</p></div>
+<h3>Key</h3>
+<p><b>Off</b> ignores key. <b>Auto</b> moves up the Camelot wheel as the arc rises and back as it falls. <b>Range</b> goes from your first key to your last; choose one twice to hold it. Key is a preference: an off-key track can still appear.</p>
+
+<h2 id="anchors">Anchors and settings</h2>
+<p><b>Anchor tracks</b> fix certain tracks in the set and define its character: brightness, low end, punch, percussion and width. After a build, add them through <b>Search artist or track</b>.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Role</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Opens the set</td><td>Plays first. Given to the first anchor</td></tr>
+<tr><td>In the set</td><td>SET finds the best slot</td></tr>
+<tr><td>Closes the set</td><td>Plays last</td></tr>
+<tr><td>Guide only</td><td>Stays out of the set, but sets its character alone</td></tr>
+</tbody></table></div>
+<div class="doc-notice"><span class="sb-chip warn">BPM</span><span>The first anchor replaces both BPM fields: the start becomes its tempo, the end 3 BPM more. It happens again if you remove all and add one.</span></div>
+<p>The last four settings are under <b>Advanced</b>.</p>
+<div class="tw"><table><thead><tr><th style="width:26%">Setting</th><th style="width:14%">Default</th><th>How options differ</th></tr></thead><tbody>
+<tr><td>Length</td><td>12</td><td>4 to 24 tracks</td></tr>
+<tr><td>Stay close to anchors</td><td>Medium</td><td><b>Tight</b> keeps one character, <b>Loose</b> adds variety. Little effect without anchors</td></tr>
+<tr><td>What else changes by the end</td><td>Nothing</td><td>Gradual shift in brightness, percussion, width or loops</td></tr>
+<tr><td>Transition length</td><td>16 bars</td><td>8, 16 or 32 for all transitions. 16 is about 31 s</td></tr>
+<tr><td>Tempo tolerance</td><td>3%</td><td>2% stretches less, 5% finds more tracks</td></tr>
+<tr><td>Priority</td><td>Balanced</td><td><b>Curve</b> holds the arc, <b>Transitions</b> prefers clean mixes</td></tr>
+</tbody></table></div>
+
+<h2 id="tracks">Tracks and swaps</h2>
+<p>Click a card to open <b>Track</b>. <b>Why this track</b> compares it with the plan. <b>How candidates were narrowed down</b> shows which condition left too few tracks. <span class="sb-chip warn">check in mono</span> means sound may vanish in mono.</p>
+<p>First use <b>Pin the track to this slot</b> on everything you like. Each action below rebuilds the set at once, and unpinned tracks may change.</p>
+<ol class="principles"><li><b>Use</b>Takes a track from “Alternatives for this slot” and pins it. Anchors have no alternatives.</li>
+<li><b>Exclude from this set</b>Bans the track from this recipe only. There is no list of exclusions.</li>
+<li><b>New version</b>Builds another set from the same recipe. Anchors and pins stay. The arrow goes back.</li></ol>
+<p>Unpinning an anchor also removes it from the anchors.</p>
+
+<h2 id="transitions">Transitions</h2>
+<p>Click the line between two cards to open <b>Transition</b>. The worst of four checks decides. The limits are provisional, so trust your ears.</p>
+<div class="grid2">
+<div class="sb-verdict" data-v="good"><i data-ic="check"></i><div><strong>Good</strong><p>Ready to mix as is.</p></div></div>
+<div class="sb-verdict" data-v="ok"><i data-ic="info"></i><div><strong>Workable</strong><p>It will mix, with one weak spot.</p></div></div>
+<div class="sb-verdict" data-v="unsure"><i data-ic="headphones"></i><div><strong>Check by ear</strong><p>Too little data to judge.</p></div></div>
+<div class="sb-verdict" data-v="bad"><i data-ic="x"></i><div><strong>Poor fit</strong><p>Better to swap a track.</p></div></div>
+</div>
+<div class="tw"><table><thead><tr><th style="width:22%">Check</th><th style="width:30%">What it compares</th><th>Good</th><th>Workable</th><th style="width:15%">Beyond</th></tr></thead><tbody>
+<tr><td>Tempo</td><td>Stretch of the second track</td><td>up to <span data-t="tempoGood">2</span>%</td><td>up to <span data-t="tempoOk">4</span>%</td><td>Poor fit</td></tr>
+<tr><td>Loudness after</td><td>Level change; dip while mixing. 1 LU is 1 dB</td><td><span data-t="stepGood">2</span> LU; dip to <span data-t="holeOk">−4</span> LU</td><td><span data-t="stepOk">4</span> LU; dip to <span data-t="hole">−7</span> LU</td><td>Poor fit</td></tr>
+<tr><td>Combined onsets</td><td>How busy both are together</td><td>up to <span data-t="denseOk">8</span>/s</td><td>up to <span data-t="dense">9</span>/s</td><td>Poor fit</td></tr>
+<tr><td>Steady beat</td><td>A beat to hold on to</td><td>from <span data-t="gridOk">60</span>%</td><td>from <span data-t="grid">35</span>%</td><td>Check by ear</td></tr>
+</tbody></table></div>
+<p>SET does not check for clashing vocals. <b>Key</b>, <b>Bass</b>, <b>Gain</b> and <b>Across the whole tracks</b> are only hints.</p>
+<div class="demo"><ol class="sequence"><li><b>Listen to the transition.</b> Tempo is matched, loudness leveled, no EQ.</li>
+<li><b>Move the start</b> with <b>− 4 bars</b> or <b>+ 4 bars</b>. <b>Back to best point</b> undoes it.</li>
+<li><b>Still weak?</b> Swap a track with <b>Use</b>, or change <b>Transition length</b> and rebuild.</li>
+<li><b>Mark it</b> <b>Works</b> or <b>Does not work</b>. This only clears it from the list to check.</li></ol></div>
+<p class="sb-hint"><b>Relative to track</b> and <b>File LUFS</b> change only the chart. In the player, Space pauses and the arrows jump 5 s; if not, click an empty spot first.</p>
+
+<h2 id="keep">What is kept</h2>
+<p><b>Add all to the current set</b> passes on tracks and their order, without transition points or ear marks. <b>+</b> on a card adds one track.</p>
+<div class="doc-notice"><span class="sb-chip warn">Order</span><span>New tracks go to the end and old ones stay. Clear a previous build in <a href="export.html">EXPORT</a> first, or the two will mix.</span></div>
+<div class="tw"><table><thead><tr><th style="width:28%">Item</th><th>After a rebuild</th><th>After a page reload</th><th>Tab closed or other database</th></tr></thead><tbody>
+<tr><td>Recipe</td><td>Kept</td><td>Kept</td><td>Lost</td></tr>
+<tr><td>Built set</td><td>Replaced</td><td>Kept</td><td>Lost</td></tr>
+<tr><td>Ear marks</td><td>Kept per pair</td><td>Kept</td><td>Lost</td></tr>
+<tr><td>Moved transition points</td><td>Reset</td><td>Kept</td><td>Lost</td></tr>
+<tr><td>Current set in EXPORT</td><td>Kept</td><td class="guess">Lost</td><td>Lost</td></tr>
+</tbody></table></div>
+<p>You cannot save a recipe by name. Save the finished set in EXPORT.</p>
+
+<h2 id="trouble">If something goes wrong</h2>
+<p>In messages, ANALYZE is <b>1. Database and analysis</b> and SEARCH is <b>3. Search and listening</b>.</p>
+<div class="doc-folds doc-help">
+<details open><summary><strong>“No tracks to choose from yet”</strong></summary><p>Run SONARA in LIBRARY, then press <b>Check again</b>.</p></details>
+<details><summary><strong>“Could not reach the library”</strong></summary><p>Choose a database or check that the DJTS server is running, then press <b>Retry</b>.</p></details>
+<details><summary><strong>“The set was not built”</strong></summary><p>No tracks left: raise <b>Tempo tolerance</b> or change BPM. Track not analyzed: analyze or remove it. Another library: switch back first. <b>Start over</b> erases the recipe and the set.</p></details>
+<details><summary><strong>Settings changed, tracks did not</strong></summary><p>Press <b>Rebuild set</b>. After a new Length this also brings back the timeline.</p></details>
+<details><summary><strong>The same set every time</strong></summary><p>Press <b>New version</b>.</p></details>
+<details><summary><strong>An anchor is missing</strong></summary><p><b>Guide only</b> stays out. Anchors beyond the Length are skipped without a warning.</p></details>
+<details><summary><strong>Excluded by mistake</strong></summary><p>Find the track through <b>Search artist or track</b> and add it as an anchor, then check the BPM.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>
+docHeader();
+for (const x of $$("[data-ic]")) x.outerHTML = icon(x.dataset.ic);
+// Thresholds come from the engine: they are provisional and may change.
+for (const x of $$("[data-t]")) { const v = Engine.T[x.dataset.t]; x.textContent = String(+(v > 0 && v < 1 ? v * 100 : v).toFixed(1)).replace("-", "−"); }
+for (const row of $$("#arcs tr")) {
+  const { name, points: p } = Engine.SHAPES[row.dataset.arc];
+  row.cells[0].innerHTML = `${name}<svg viewBox="0 0 120 40" width="120" height="40" aria-hidden="true" style="display:block;margin-top:4px"><path d="M${p.map((v, i) => `${4 + (i / (p.length - 1)) * 112},${38 - v * 0.36}`).join(" L")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+/* One slot per [loudness, onsets] mark; without marks, draw the tempo for 12 slots. */
+function chart(box, shape, mode, marks) {
+  const n = marks?.length ?? 12, W = Math.max(260, box.clientWidth), H = 138;
+  const slots = Engine.plan(Library.db, { refs: [], color: "none", points: Engine.SHAPES[shape].points, count: n, bpmFrom: 120, bpmTo: 130, bpmMode: mode });
+  const x = (i) => 38 + (i / (n - 1)) * (W - 52), y = (v) => 10 + (100 - Engine.clamp(v, 0, 100)), line = (f) => slots.map((s, i) => `${x(i)},${y(f(s))}`), tol = Engine.T.line;
+  const label = marks ? "Example timeline: six tracks on the Arch arc, track 5 has onset density below the band" : `${Engine.SHAPES[shape].name}, ${mode === "line" ? "Follow arc" : "Linear"}. BPM by slot: ${slots.map((s) => Math.round(s.bpm)).join(", ")}`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${[0, 50, 100].map((v) => `<line class="sb-gridline" x1="26" x2="${W - 14}" y1="${y(v)}" y2="${y(v)}"/><text x="20" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+  <path class="sb-band" d="M${line((s) => s.line + tol).join(" L")} L${line((s) => s.line - tol).reverse().join(" L")} Z"/><path class="sb-target" d="M${line((s) => s.line).join(" L")}"/>${marks ? "" : `<path class="sb-tempo-line" d="M${line((s) => (s.bpm - 120) * 10).join(" L")}"/>`}
+  ${slots.map((s, i) => `${marks ? `<line class="sb-stem" x1="${x(i)}" x2="${x(i)}" y1="${y(marks[i][0])}" y2="${y(marks[i][1])}"/><circle class="sb-loud" cx="${x(i)}" cy="${y(marks[i][0])}" r="6"/><rect class="sb-ons" x="${x(i) - 4}" y="${y(marks[i][1]) - 4}" width="8" height="8" transform="rotate(45 ${x(i)} ${y(marks[i][1])})"/>` : ""}<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${marks ? i + 1 : Math.round(s.bpm)}</text>`).join("")}</svg>`;
+}
+const pick = $("#arc-pick"); let mode = "even";
+for (const [k, s] of Object.entries(Engine.SHAPES)) pick.add(new Option(s.name, k, k === "arch", k === "arch"));
+function draw() {
+  chart($("#marks"), "arch", "even", [[14, 7], [30, 38], [78, 86], [88, 80], [44, 14], [5, 12]]);
+  chart($("#bpm"), pick.value, mode);
+}
+pick.onchange = draw; addEventListener("resize", draw); draw();
+for (const b of $$("#modes button")) b.onclick = () => { mode = b.dataset.mode; for (const c of $$("#modes button")) { c.classList.toggle("active", c === b); c.setAttribute("aria-pressed", c === b); } draw(); };
+</script></body></html>

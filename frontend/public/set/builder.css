@@ -162,6 +162,8 @@ body.has-deck .doc { padding-bottom: calc(var(--deck-height) + 90px); }
 .doc .toc a { padding: 6px 12px; text-decoration: none; font-size: 12px; color: var(--text-muted); transition: color 140ms; }
 .doc .toc a:not(.toc-page) { margin-left: 12px; border-left: 1px solid var(--border); }
 .doc .toc .toc-page { font-size: 13px; font-weight: 600; color: var(--text-strong); }
+.toc-group { padding: 16px 12px 4px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.toc-group:first-child { padding-top: 0; }
 .doc .toc a:is(:hover, [aria-current]) { color: var(--accent); }
 .doc .toc a[aria-current="location"] { border-left: 2px solid var(--accent); padding-left: 11px; }
 .toc select { display: none; }
@@ -262,7 +264,7 @@ details[open] .step-no { background: var(--accent-active-bg); color: var(--accen
 @media (max-width: 1130px) {
   .doc { grid-template-columns: minmax(0,1fr); gap: 18px; padding: 0 18px 60px; }
   .toc { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; top: 0; z-index: 15; padding: 10px 0; background: var(--app-bg); }
-  .toc a { display: none; }
+  .toc :is(a, .toc-group) { display: none; }
   .toc select { display: block; min-height: 36px; cursor: pointer; }
   html:has(.doc) { scroll-padding-top: 68px; }
 }

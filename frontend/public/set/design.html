@@ -1,72 +1,69 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Дизайн-система построителя</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
-<nav class="toc" aria-label="Справка SET">
-<a href="#idea">Лента сета</a>
-<a href="#data">Отображение данных</a>
-<a href="#new">Компоненты SET</a>
-<a href="#reuse">Компоненты DJTS</a>
-<a href="#color">Цвета и контраст</a>
-<a href="#space">Размеры и шрифт</a>
-<a href="#states">Состояния</a>
-<a href="#text">Тексты</a></nav>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Design system</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#idea">Set timeline</a>
+<a href="#data">Showing data</a>
+<a href="#new">SET components</a>
+<a href="#reuse">DJTS components</a>
+<a href="#color">Colors and contrast</a>
+<a href="#space">Sizes and type</a>
+<a href="#states">States</a>
+<a href="#text">Wording</a></nav>
 <article>
-<header class="doc-intro"><h1><span data-icon="sliders-horizontal"></span>Дизайн-система SET</h1>
-<p class="lead">Две деки задают ритм интерфейса. Треки чередуются между синей декой A и оранжевой B. По этим цветам можно связать позицию на ленте, карточку трека и его место в плане.</p></header>
-<h2 id="idea">Лента сета</h2>
-<p>Линия показывает развитие сета. После сборки ширина трека на ленте соответствует времени звучания. Нажми на трек или значок перехода, чтобы открыть разбор.</p>
+<header class="doc-intro"><h1><span data-icon="sliders-horizontal"></span>Design system</h1>
+<p class="lead">Two decks set the rhythm of SET. Tracks alternate between blue deck A and orange deck B, so the color links a place on the timeline, a track card and a slot in the plan.</p></header>
+<h2 id="idea">Set timeline</h2>
+<p>The line shows how the set develops. After a build, track width on the timeline matches playing time. Click a track or a transition mark to open <b>Details</b>.</p>
 <div class="demo" id="d-line"></div>
-<h2 id="data">Данные на экране</h2>
-<div class="tw"><table><thead><tr><th style="width:17%">Группа</th><th style="width:17%">Вид</th><th style="width:33%">Живой пример</th><th>Правило</th></tr></thead><tbody id="kinds"><tr><td colspan="4" role="status">Загружаем пример из библиотеки…</td></tr></tbody></table></div>
-<h2 id="new">Компоненты SET</h2><div id="comps"></div>
-<h2 id="reuse">Что берём готовым</h2>
-<div class="tw"><table><thead><tr><th style="width:30%">Из DJTS</th><th>Где в построителе</th></tr></thead><tbody>
-<tr><td><code>panel</code>, <code>panel-title</code></td><td>Три панели: Рецепт, Сет, Разбор. До сборки в центре открыта библиотека, справа виден план</td></tr>
-<tr><td><code>workbench-nav</code></td><td>Кнопка SET</td></tr>
-<tr><td><code>stage-start-button</code></td><td>Одно главное действие в панели: «Собрать сет», «Добавить все»</td></tr>
-<tr><td><code>segmented</code>, <code>stepper</code></td><td>Выбор одного из трёх, длина сета</td></tr>
-<tr><td><code>model-search-tab</code></td><td>Вкладки «Трек» и «Стык»</td></tr>
-<tr><td><code>icon-button</code>, иконки <code>lucide-react</code></td><td>Прослушать, закрепить, не брать, добавить</td></tr>
-<tr><td><code>empty-state</code></td><td>Сета ещё нет, данных нет</td></tr>
-<tr><td><code>player-dock</code></td><td>Его радужная кромка и место внизу. Содержимое новое, см. «Дека»</td></tr>
-<tr><td>Подсказки <code>useGlobalTooltip</code></td><td>В приложении заменят системные подсказки макета</td></tr>
+<h2 id="data">Data on screen</h2>
+<div class="tw"><table><thead><tr><th style="width:17%">Group</th><th style="width:17%">Form</th><th style="width:33%">Live example</th><th>Rule</th></tr></thead><tbody id="kinds"><tr><td colspan="4" role="status">Loading an example from the library…</td></tr></tbody></table></div>
+<h2 id="new">SET components</h2><div id="comps"></div>
+<h2 id="reuse">What comes from DJTS</h2>
+<div class="tw"><table><thead><tr><th style="width:30%">From DJTS</th><th>Where in SET</th></tr></thead><tbody>
+<tr><td><code>panel</code>, <code>panel-title</code></td><td>Three panels: <b>Recipe</b>, <b>Tracks and transitions</b>, <b>Details</b>. Before a build the center shows <b>Library</b> and the right side <b>Set plan</b></td></tr>
+<tr><td><code>workbench-nav</code></td><td>The <b>SET</b> button</td></tr>
+<tr><td><code>stage-start-button</code></td><td>One main action per panel: <b>Build set</b>, <b>Add all to the current set</b></td></tr>
+<tr><td><code>segmented</code>, <code>stepper</code></td><td>One of two or three options, set length</td></tr>
+<tr><td><code>model-search-tab</code></td><td>The <b>Track</b> and <b>Transition</b> tabs</td></tr>
+<tr><td><code>icon-button</code>, <code>lucide-react</code> icons</td><td>Play, pin, exclude, add</td></tr>
+<tr><td><code>empty-state</code></td><td>No tracks to choose from, no data</td></tr>
+<tr><td><code>player-dock</code></td><td>Its rainbow edge and place at the bottom. The content is new, see “Deck”</td></tr>
+<tr><td>Hints</td><td>SET uses system tooltips (<code>title</code>). <code>useGlobalTooltip</code> covers the rest of the app only</td></tr>
 </tbody></table></div>
-<h2 id="color">Цвета</h2>
-<p>Цвета берутся из <code>frontend/src/styles.css</code>. Контраст рассчитан относительно фона панели в текущей теме. Для текста ориентир составляет 4,5 к 1, для графики — 3 к 1.</p>
+<h2 id="color">Colors</h2>
+<p>Colors come from <code>frontend/src/styles.css</code>. Contrast is measured against the panel background in the current theme. The target is 4.5 to 1 for text and 3 to 1 for graphics.</p>
 <div class="sw" id="sw"></div>
-<h2 id="space">Отступы и шрифт</h2>
-<div class="tw"><table><thead><tr><th style="width:30%">Что</th><th>Значение</th></tr></thead><tbody>
-<tr><td>Шаг отступов</td><td>4, 6, 8, 12, 16 px. Между панелями 12, внутри строки 7–8</td></tr>
-<tr><td>Скругление</td><td>6 px у полей, 7 px у карточек, 10 px у панелей, 12 px у деки, полный круг у значков-чипов</td></tr>
-<tr><td>Высота элементов</td><td>Кнопка 30–34 px, главная 38 px, карточка трека от 54 px, связка от 29 px, лента сета 148 px, дека 66 px</td></tr>
-<tr><td>Крупное: сет, вывод о стыке, время деки</td><td>16–17 px, 650</td></tr><tr><td>Заголовок панели</td><td>15 px, 600</td></tr><tr><td>Название трека, заголовок раздела</td><td>13 px, 600</td></tr><tr><td>Текст и подписи</td><td>12–13 px</td></tr><tr><td>Чипы, оси графиков</td><td>11 px. Меньше не делаем, кроме подписей BPM и KEY в проигрывателе</td></tr>
-<tr><td>Числа</td><td><code>tabular-nums</code>, знак минуса «−», единица рядом с числом</td></tr>
-<tr><td>Движение</td><td>Только 120–140 мс на фоне и рамке, вращение при расчёте. Дека выезжает за 220 мс, её волна и диск движутся только вместе со звуком. При «уменьшить движение» диск стоит</td></tr>
-<tr><td>Ширина</td><td>Три колонки от 1241 px. До 1240 px разбор уходит вниз. До 860 px одна колонка</td></tr>
+<h2 id="space">Spacing and type</h2>
+<div class="tw"><table><thead><tr><th style="width:30%">What</th><th>Value</th></tr></thead><tbody>
+<tr><td>Spacing step</td><td>4, 6, 8, 12, 16 px. 12 between panels, 7–8 inside a row</td></tr>
+<tr><td>Corner radius</td><td>6 px for fields, 7 px for cards, 10 px for panels, 12 px for the deck, full round for chips</td></tr>
+<tr><td>Element height</td><td>Button 30–34 px, main button 38 px, track card from 54 px, transition row from 29 px, timeline 148 px, deck 66 px. In a low wide window: card 48, row 25, timeline 116</td></tr>
+<tr><td>Transition verdict</td><td>20 px, 650</td></tr><tr><td>Set title, deck time</td><td>16–17 px, 650</td></tr><tr><td>Panel title</td><td>15 px, 600</td></tr><tr><td>Track name, section title</td><td>13 px, 600</td></tr><tr><td>Text and labels</td><td>12–13 px</td></tr><tr><td>Chips, chart axes</td><td>11 px. Nothing smaller except the small text in the deck and “BPM” on cards, 10 px</td></tr>
+<tr><td>Numbers</td><td><code>tabular-nums</code>, minus sign “−”, the unit next to the number</td></tr>
+<tr><td>Motion</td><td>Only 120–140 ms on background and border, and a spinner while calculating. The deck slides in over 220 ms; its wave and disc move only with the sound. With reduced motion the disc stands still</td></tr>
+<tr><td>Width</td><td>Three columns from 1241 px. Up to 1240 px <b>Details</b> moves below. Up to 860 px one column</td></tr>
 </tbody></table></div>
-<h2 id="states">Состояния</h2>
-<div class="tw"><table><thead><tr><th style="width:20%">Состояние</th><th style="width:40%">Что видно</th><th>Что можно сделать</th></tr></thead><tbody>
-<tr><td>Пусто</td><td>Видны форма сета, план темпа по позициям и треки библиотеки</td><td>Выбрать опору или взять трек для пробы</td></tr>
-<tr><td>Идёт расчёт</td><td>«Место 7 из 12» и полоса. Рецепт остаётся на экране</td><td>Остановить. Прежний сет вернётся</td></tr>
-<tr><td>Данных не хватает</td><td>Трек остаётся на месте, вместо чисел «—», на линии «?», оба его стыка «Проверь на слух»</td><td>Запустить SONARA или убрать трек</td></tr>
-<tr><td>Низкая уверенность</td><td>Вывод «Проверь на слух» вместо уверенного «Подходит»</td><td>Послушать и отметить «Годится»</td></tr>
-<tr><td>Ошибка</td><td>Причина обычными словами: на каком месте кончились треки</td><td>Кнопка, которая исправляет, и кнопка возврата</td></tr>
-<tr><td>Рецепт изменён</td><td>Строка над кнопкой: сет собран по старому</td><td>Собрать заново. Сам сет не пересобирается</td></tr>
+<h2 id="states">States</h2>
+<div class="tw"><table><thead><tr><th style="width:20%">State</th><th style="width:40%">What you see</th><th>What you can do</th></tr></thead><tbody>
+<tr><td>Empty</td><td>The arc, the tempo plan by slot and the library tracks</td><td>Choose an anchor or play a track</td></tr>
+<tr><td>Building</td><td>“Slot 7 of 12” and a bar. The recipe stays on screen</td><td><b>Stop</b>. The previous set returns</td></tr>
+<tr><td>Missing data, in <b>Examples</b> only</td><td>The track keeps its slot, “—” replaces numbers, “?” on the line, both its transitions say “Check by ear”</td><td>Run SONARA or remove the track. A real track that loses its analysis leaves the set</td></tr>
+<tr><td>Low confidence</td><td>“Check by ear” instead of a confident “Good”</td><td>Listen and mark <b>Works</b></td></tr>
+<tr><td>Error</td><td>The reason in plain words: the slot where tracks ran out</td><td><b>Try 124–128 BPM</b> changes the tempo and builds. <b>Start over</b> erases the recipe and the set</td></tr>
+<tr><td>Recipe changed</td><td>“Recipe changed. Rebuild to apply it.” above the button</td><td><b>Rebuild set</b>. Nothing rebuilds by itself</td></tr>
 </tbody></table></div>
-<h2 id="text">Тексты</h2>
-<p>Пишем, что слышно и что сделать. Имена полей видны только на странице полей. Английские строки для приложения:</p>
-<div class="tw"><table><thead><tr><th>В макете</th><th>В приложении</th><th>Не пишем</th></tr></thead><tbody>
-<tr><td>Опорные треки</td><td>Anchor tracks</td><td>Seed, вектор запроса</td></tr>
-<tr><td>Открывает, Есть в сете, Закрывает, Только ориентир</td><td>Opens the set, In the set, Closes the set, Guide only</td><td>Pinned, reference</td></tr>
-<tr><td>Линия развития</td><td>Set arc</td><td>Энергия, интенсивность</td></tr>
-<tr><td>Разгон, Арка, Две вершины, Петля, Плато, Ступени, Спуск, Ровно</td><td>Accel, Arch, Summits, Loop, Plateau, Stairs, Descent, Steady</td><td>Preset 1</td></tr>
-<tr><td>Держаться опоры: Свободно, Средне, Крепко</td><td>Stay close: Loose, Medium, Tight</td><td>Similarity weight 0.8</td></tr>
-<tr><td>Подходит</td><td>Good</td><td>Score 0.91</td></tr>
-<tr><td>Подходит с оговоркой</td><td>Workable</td><td>Warning</td></tr>
-<tr><td>Проверь на слух</td><td>Check by ear</td><td>Low confidence</td></tr>
-<tr><td>Не подходит</td><td>Poor fit</td><td>Failed</td></tr>
-<tr><td>Собрать сет, Собрать заново</td><td>Build set, Rebuild set</td><td>Submit</td></tr>
-<tr><td>Рецепт изменился, сет собран по старому.</td><td>Recipe changed. This set uses the old one.</td><td>State is stale</td></tr>
-<tr><td>После сведения станет тише, чем было: напор просядет.</td><td>It will be quieter after the mix than before: the drive will sag.</td><td>Edge LUFS delta −5.2</td></tr>
+<h2 id="text">Wording</h2>
+<p>Say what is heard and what to do. Field names appear only in the guide.</p>
+<div class="tw"><table><thead><tr><th style="width:50%">We write</th><th>We avoid</th></tr></thead><tbody>
+<tr><td>Anchor tracks</td><td>Seed, query vector</td></tr>
+<tr><td>Opens the set, In the set, Closes the set, Guide only</td><td>Reference</td></tr>
+<tr><td>Set arc</td><td>Energy, intensity</td></tr>
+<tr><td>Accel, Arch, Summits, Loop, Plateau, Stairs, Descent, Steady</td><td>Preset 1</td></tr>
+<tr><td>Stay close to anchors: Loose, Medium, Tight</td><td>Similarity weight 0.8</td></tr>
+<tr><td>Good, Workable, Check by ear, Poor fit</td><td>Score 0.91, Warning, Failed</td></tr>
+<tr><td>Build set, Rebuild set</td><td>Submit</td></tr>
+<tr><td>Recipe changed. Rebuild to apply it.</td><td>State is stale</td></tr>
+<tr><td>The set gets quieter after the transition and loses drive. Try a longer transition.</td><td>Edge LUFS delta −5.2</td></tr>
 </tbody></table></div>
 </article>
 </main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script src="design.js"></script></body></html>

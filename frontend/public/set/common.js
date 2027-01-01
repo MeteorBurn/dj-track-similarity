@@ -9,28 +9,44 @@ const num = (v, d = 1) => v.toFixed(d).replace("-", "−");
 const signed = (v, d = 1) => `${v < -0.04 ? "−" : v > 0.04 ? "+" : ""}${num(Math.abs(v), d)}`;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } } };
 document.documentElement.dataset.theme = store.get("dj-track-similarity-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-const PAGES = [["design.html", "Design system"], ["fields.html", "SONARA fields"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]];
+const GUIDE = [
+  ["Start", [["overview.html", "Overview"]]],
+  ["Library", [["import.html", "Database and import"], ["analysis.html", "Analysis"], ["library.html", "Library and player"], ["track.html", "Track details"]]],
+  ["Search", [["reference.html", "REFERENCE"], ["map.html", "Results map"], ["prompt.html", "PROMPT"], ["classifier.html", "CLASSIFIER"]]],
+  ["Set", [["build.html", "Build a set"], ["fields.html", "SONARA fields"], ["export.html", "EXPORT"]]],
+  ["Maintenance", [["tools.html", "Tools"], ["dedup.html", "Audio Dedup"], ["safety.html", "Safety and fixes"]]],
+  ["How SET works", [["design.html", "Design system"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]]],
+];
 
 /* Страница справки: слева список страниц, под открытой — её разделы. */
 function docHeader() {
   const markIcon = $(".doc-intro [data-icon]");
   markIcon.innerHTML = icon(markIcon.dataset.icon);
   const toc = $(".toc"), links = $$("a", toc), here = location.pathname.split("/").pop();
-  const pages = PAGES.map(([href, name]) => Object.assign(document.createElement("a"), { className: "toc-page", href, textContent: name }));
-  const open = PAGES.findIndex(([href]) => href === here);
-  pages[open].setAttribute("aria-current", "page");
-  toc.prepend(...pages.slice(0, open + 1));
-  toc.append(...pages.slice(open + 1));
   const pagePicker = document.createElement("select");
-  pagePicker.setAttribute("aria-label", "Страница справки");
-  for (const [href, name] of PAGES) pagePicker.add(new Option(name, href, href === here, href === here));
+  pagePicker.setAttribute("aria-label", "Guide page");
+  const list = [];
+  for (const [group, pages] of GUIDE) {
+    list.push(Object.assign(document.createElement("b"), { className: "toc-group", textContent: group }));
+    const options = Object.assign(document.createElement("optgroup"), { label: group });
+    for (const [href, name] of pages) {
+      list.push(Object.assign(document.createElement("a"), { className: "toc-page", href, textContent: name }));
+      options.append(new Option(name, href, href === here, href === here));
+    }
+    pagePicker.append(options);
+  }
+  const open = list.findIndex((item) => item.getAttribute("href") === here);
+  list[open].setAttribute("aria-current", "page");
+  toc.prepend(...list.slice(0, open + 1));
+  toc.append(...list.slice(open + 1));
   pagePicker.onchange = () => { location.href = pagePicker.value; };
   const picker = document.createElement("select");
-  picker.setAttribute("aria-label", "Перейти к разделу");
-  picker.add(new Option("Разделы страницы", ""));
+  picker.setAttribute("aria-label", "Go to section");
+  picker.add(new Option("Page sections", ""));
   for (const link of links) picker.add(new Option(link.textContent, link.hash));
   picker.onchange = () => { location.hash = picker.value; };
   toc.append(pagePicker, picker);
+  toc.scrollTop = list[open].offsetTop - 48;
   let active;
   const mark = () => {
     const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
@@ -48,8 +64,8 @@ function docHeader() {
   addEventListener("resize", mark);
   mark();
   if (!Host.embedded) return;
-  // В окне справки построитель уже открыт под ним.
-  document.addEventListener("click", (e) => { if (e.target.closest?.('a[href="index.html"]')) { e.preventDefault(); Host.send("close"); } });
+  // Из окна справки ссылка на построитель открывает вид SET в самом приложении.
+  document.addEventListener("click", (e) => { if (e.target.closest?.('a[href="index.html"]')) { e.preventDefault(); Host.send("set"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) Host.send("close"); });
 }
 

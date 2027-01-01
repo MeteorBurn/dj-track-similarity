@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Results map</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#open">Open the map</a>
+<a href="#read">Read the map</a>
+<a href="#facets">Seven facets</a>
+<a href="#table">Table</a>
+<a href="#tabs">Details</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="chart-scatter"></span>Results map</h1>
+<p class="lead">The map shows how a model’s results differ from your references, using SONARA measurements. The model picks the tracks; SONARA places them by seven facets, such as rhythm or tempo.</p></header>
+<h2 id="open">Open the map</h2>
+<p>In <a href="reference.html">REFERENCE</a>, add a seed, choose any model except SONARA and click the chart button beside <b>Search</b>. You do not need to search first. <b>Limit</b> sets the number of dots.</p>
+<p>The first map in a library can take up to a minute while the scales are set; this repeats after an app restart. You can close the window while it works. <b>Recalculate</b> repeats the search with current data.</p>
+<div class="doc-notice"><span class="sb-chip warn">Not saved</span><span>The map goes away when you change the library, model, layer, seeds or limit.</span></div>
+<h2 id="read">Read the map</h2>
+<div class="demo"><svg class="cluster-map-plot" viewBox="0 0 520 384" role="img" aria-labelledby="map-svg-title" style="display:block;width:100%;max-width:580px;margin:auto"><title id="map-svg-title">Example map. Two reference stars sit at the center. Dot 1 is close to them, dot 2 is far out toward Dynamics and development, dot 3 has a dashed outline.</title>
+<circle cx="260" cy="200" r="140" class="cluster-map-face"/>
+<path d="M260,200 L199.3,73.9 A140,140 0 0 1 320.7,73.9 Z" class="cluster-map-sector" data-facet="0"/>
+<path d="M260,200 L320.7,73.9 A140,140 0 0 1 396.5,168.8 Z" class="cluster-map-sector" data-facet="1"/>
+<path d="M260,200 L396.5,168.8 A140,140 0 0 1 369.5,287.3 Z" class="cluster-map-sector" data-facet="2"/>
+<path d="M260,200 L369.5,287.3 A140,140 0 0 1 260.0,340.0 Z" class="cluster-map-sector" data-facet="3"/>
+<path d="M260,200 L260.0,340.0 A140,140 0 0 1 150.5,287.3 Z" class="cluster-map-sector" data-facet="4"/>
+<path d="M260,200 L150.5,287.3 A140,140 0 0 1 123.5,168.8 Z" class="cluster-map-sector" data-facet="5"/>
+<path d="M260,200 L123.5,168.8 A140,140 0 0 1 199.3,73.9 Z" class="cluster-map-sector" data-facet="6"/>
+<path d="M260,200 L199.3,73.9" class="cluster-map-spoke"/><path d="M201.7,65.1 A147,147 0 0 1 318.3,65.1" class="cluster-map-rim" style="stroke:var(--cluster-f0)"/>
+<text text-anchor="middle" class="cluster-map-sector-label" data-facet="0" style="font-size:14px"><tspan x="260.0" y="24.0">Groove &amp;</tspan><tspan x="260.0" y="40.0">rhythm</tspan></text>
+<path d="M260,200 L320.7,73.9" class="cluster-map-spoke"/><path d="M329.1,70.3 A147,147 0 0 1 401.9,161.5" class="cluster-map-rim" style="stroke:var(--cluster-f1)"/>
+<text text-anchor="start" class="cluster-map-sector-label" data-facet="1" style="font-size:14px"><tspan x="385.1" y="96.2">Dynamics &amp;</tspan><tspan x="385.1" y="112.2">development</tspan></text>
+<path d="M260,200 L396.5,168.8" class="cluster-map-spoke"/><path d="M404.5,173.2 A147,147 0 0 1 378.6,286.9" class="cluster-map-rim" style="stroke:var(--cluster-f2)"/>
+<text text-anchor="start" class="cluster-map-sector-label" data-facet="2" style="font-size:14px"><tspan x="416.0" y="231.6">Spectrum &amp;</tspan><tspan x="416.0" y="247.6">texture</tspan></text>
+<path d="M260,200 L369.5,287.3" class="cluster-map-spoke"/><path d="M371.1,296.3 A147,147 0 0 1 266.0,346.9" class="cluster-map-rim" style="stroke:var(--cluster-f3)"/>
+<text text-anchor="start" class="cluster-map-sector-label" data-facet="3" style="font-size:14px"><tspan x="334.6" y="359.0">Timbre</tspan></text>
+<path d="M260,200 L260.0,340.0" class="cluster-map-spoke"/><path d="M254.0,346.9 A147,147 0 0 1 148.9,296.3" class="cluster-map-rim" style="stroke:var(--cluster-f4)"/>
+<text text-anchor="end" class="cluster-map-sector-label" data-facet="4" style="font-size:14px"><tspan x="185.4" y="351.0">Harmony &amp;</tspan><tspan x="185.4" y="367.0">mode</tspan></text>
+<path d="M260,200 L150.5,287.3" class="cluster-map-spoke"/><path d="M141.4,286.9 A147,147 0 0 1 115.5,173.2" class="cluster-map-rim" style="stroke:var(--cluster-f5)"/>
+<text text-anchor="end" class="cluster-map-sector-label" data-facet="5" style="font-size:14px"><tspan x="104.0" y="231.6">Pitch</tspan><tspan x="104.0" y="247.6">(tonic)</tspan></text>
+<path d="M260,200 L123.5,168.8" class="cluster-map-spoke"/><path d="M118.1,161.5 A147,147 0 0 1 190.9,70.3" class="cluster-map-rim" style="stroke:var(--cluster-f6)"/>
+<text text-anchor="end" class="cluster-map-sector-label" data-facet="6" style="font-size:14px"><tspan x="134.9" y="104.2">Tempo</tspan></text>
+<circle cx="260" cy="200" r="32" class="cluster-map-ring"/>
+<circle cx="260" cy="200" r="50" class="cluster-map-ring"/>
+<circle cx="260" cy="200" r="64" class="cluster-map-ring"/>
+<circle cx="260" cy="200" r="86" class="cluster-map-ring"/>
+<circle cx="260" cy="200" r="112" class="cluster-map-ring" data-typical="true"/>
+<circle cx="260" cy="200" r="22" class="cluster-map-core"/>
+<text x="263" y="133" class="cluster-map-ring-label" style="font-size:13px">10%</text>
+<text x="263" y="111" class="cluster-map-ring-label" style="font-size:13px">25%</text>
+<text x="263" y="85" class="cluster-map-ring-label" data-typical="true" style="font-size:13px">50%</text>
+<g class="cluster-map-candidate" style="cursor:default"><circle cx="240.5" cy="240.5" r="12" class="cluster-map-dot"/><text x="240.5" y="245.0" text-anchor="middle" style="font-size:13px">1</text></g>
+<g class="cluster-map-candidate" style="cursor:default"><circle cx="362.3" cy="126.5" r="12" class="cluster-map-dot"/><text x="362.3" y="131.0" text-anchor="middle" style="font-size:13px">2</text></g>
+<g class="cluster-map-candidate" style="cursor:default" data-diffuse="true"><circle cx="184.0" cy="198.1" r="12" class="cluster-map-dot"/><text x="184.0" y="202.6" text-anchor="middle" style="font-size:13px">3</text></g>
+<path class="cluster-map-reference" style="cursor:default" d="M275.7,192.2L278.6,199.2L286.2,199.8L280.4,204.7L282.2,212.1L275.7,208.1L269.2,212.1L271.0,204.7L265.2,199.8L272.8,199.2Z"/>
+<path class="cluster-map-reference" style="cursor:default" d="M243.9,181.0L246.8,188.0L254.4,188.6L248.6,193.5L250.4,200.9L243.9,196.9L237.4,200.9L239.2,193.5L233.4,188.6L241.0,188.0Z"/>
+</svg>
+<p class="sb-hint" style="text-align:center;max-width:none">Example, not your library</p></div>
+<div class="tw"><table><thead><tr><th style="width:28%">On the map</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Star</td><td>A reference, one of your seeds</td></tr>
+<tr><td>Numbered dot</td><td>A result; the number is its place in the model’s list</td></tr>
+<tr><td>Distance from the center</td><td>Nearer means closer to the references by SONARA. Here 1 is close, 2 is far</td></tr>
+<tr><td>Direction</td><td>What makes the track different. Dot 2 differs mostly in dynamics</td></tr>
+<tr><td>Dashed outline</td><td>Differences are spread over several facets, so direction says little, as with 3</td></tr>
+<tr><td>Rings</td><td>At the 10% ring, a tenth of the library is closer to the references. The dashed 50% ring is a typical library track</td></tr>
+<tr><td>Shaded center</td><td>How far a typical reference sits; absent with one seed</td></tr>
+<tr><td>Colors</td><td>One per facet, the same in tables and charts</td></tr>
+</tbody></table></div>
+<p>Two neighboring dots may sound nothing alike: the map does not show distances between results. Set <b>Radius</b> to one facet to measure distance by that alone; directions stay put.</p>
+<h2 id="facets">Seven facets</h2>
+<div class="tw"><table><thead><tr><th style="width:28%">Facet</th><th>What it covers</th></tr></thead><tbody>
+<tr><td>Groove &amp; rhythm</td><td>Density, regularity and placement of hits</td></tr>
+<tr><td>Dynamics &amp; development</td><td>Loudness, breaks, section changes</td></tr>
+<tr><td>Spectrum &amp; texture</td><td>Brightness, noisiness, contrast</td></tr>
+<tr><td>Timbre</td><td>Tone color</td></tr>
+<tr><td>Harmony &amp; mode</td><td>Major or minor, chords, dissonance</td></tr>
+<tr><td>Pitch (tonic)</td><td>Which notes dominate. Counts for a quarter</td></tr>
+<tr><td>Tempo</td><td>BPM. Counts for a quarter</td></tr>
+</tbody></table></div>
+<h2 id="table">Table</h2>
+<p><b>Facets by candidate</b> shows how much of the library is closer to the references: 0 is very close, 50 is typical, 100 is far. Click a line to select the track.</p>
+<ul><li><b>compare with</b>: <b>library</b> shows how close a track is; <b>model pool</b> compares it with the tracks this model could have returned.</li>
+<li><b>order</b>: <b>rank</b> is the model’s order, <b>SONARA</b> is by distance.</li></ul>
+<h2 id="tabs">Details</h2>
+<div class="tw"><table><thead><tr><th style="width:20%">Tab</th><th>Use it to</th></tr></thead><tbody>
+<tr><td>Candidate</td><td>See what the selected track keeps, what differs and how it changes over time. <b>Show bands over time</b> reads the audio for bass, mids and highs</td></tr>
+<tr><td>Results</td><td>See which facets the whole list keeps. <b>Outliers</b> lists tracks outside the closest 10%</td></tr>
+<tr><td>Method</td><td>Check how the map is calculated and what it cannot tell</td></tr>
+</tbody></table></div>
+<p>Play tracks with the player at the bottom and let your ears decide.</p>
+<p>If the button is gray, hover over it for the reason; often the model needs its <a href="analysis.html">analysis</a>. If the map fails, check that the seeds and at least 50 library tracks have SONARA data, then press <b>Try again</b>.</p>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

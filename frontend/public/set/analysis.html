@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Analysis</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#run">Run an analysis</a>
+<a href="#models">What each model gives</a>
+<a href="#bpm">BPM range</a>
+<a href="#reading">Speed and device</a>
+<a href="#progress">Progress and log</a>
+<a href="#reset">Reset</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="audio-lines"></span>Analysis</h1>
+<p class="lead">Analysis listens to each track once and stores what it finds, so search and SET can use it. Audio files are not changed.</p></header>
+<h2 id="run">Run an analysis</h2>
+<div class="demo"><ol class="sequence">
+<li>Open <b>SONARA analysis settings</b> and choose the <b>BPM range</b>. The first run locks it.</li>
+<li>Check <b>SONARA</b> and press <b>Start</b>.</li>
+<li>Then check one or more ML models and press <b>Start</b> again. They take only tracks that SONARA has finished.</li></ol></div>
+<p><b>Track limit</b> sets how many unfinished tracks to take; 0 means all. Try 20 first, then continue with 0. Finished tracks are skipped, and failed ones are tried again.</p>
+
+<h2 id="models">What each model gives</h2>
+<p>SONARA is required, each ML model is optional.</p>
+<div class="tw"><table><thead><tr><th style="width:19%">Model</th><th style="width:38%">What it gives</th><th>What needs it</th></tr></thead><tbody>
+<tr><td>SONARA</td><td>BPM, key, loudness, rhythm, timbre, structure and an audio fingerprint</td><td>All ML models, SET, <b>Audio Dedup</b>, <b>REFERENCE</b> with SONARA, <b>Results map</b> (also needs an ML model)</td></tr>
+<tr><td>MAEST</td><td>Up to three genres and a syncopated rhythm mark</td><td>Genre search in the library, the syncopated filter, <b>Save Genres</b>, <b>REFERENCE</b></td></tr>
+<tr><td>MERT-v2</td><td>A sound profile: key, timbre, rhythm, groove</td><td><b>REFERENCE</b></td></tr>
+<tr><td>SHEETSAGE-v2</td><td>Beats, sections, keys and melody</td><td>Its block in <a href="track.html">Track details</a>, <b>REFERENCE</b></td></tr>
+<tr><td>MUQ</td><td>A sound profile: transients, instruments, vocals</td><td><b>REFERENCE</b></td></tr>
+<tr><td>MULAN</td><td>A link between sound and words: mood, style, instruments</td><td><b>PROMPT</b>, <b>REFERENCE</b></td></tr>
+<tr><td>CLAP</td><td>A link between sound and words: sound traits and events</td><td><b>PROMPT</b>, <b>REFERENCE</b></td></tr>
+</tbody></table></div>
+<p>A classifier may need several models. Its card in <a href="classifier.html">CLASSIFIER</a> names them.</p>
+
+<h2 id="bpm">BPM range</h2>
+<p>Tempo detection can confuse 64 with 128. SONARA doubles or halves a tempo until it falls inside your range. Choose the range of the program you mix with, so the numbers agree.</p>
+<div class="tw"><table><thead><tr><th style="width:24%">Choice</th><th>Range</th></tr></thead><tbody>
+<tr><td>Rekordbox</td><td>70 to 180, the default</td></tr>
+<tr><td>Mixed In Key</td><td>79 to 192</td></tr>
+<tr><td>Custom range</td><td>Your <b>BPM Min</b> and <b>BPM Max</b>. The maximum must be at least about twice the minimum: 68 and 135 works</td></tr>
+<tr><td>Don’t use</td><td>Keeps the tempo as SONARA detected it</td></tr>
+</tbody></table></div>
+<div class="doc-notice"><span class="sb-chip warn">Locked by the first run</span><span>Even a short trial or a stopped run locks the range for the whole database. To change it, press <b>Reset SONARA</b> and analyze every track again.</span></div>
+
+<h2 id="reading">Speed and device</h2>
+<p><b>File reading</b> in both settings windows affects speed, not what is analyzed.</p>
+<div class="tw"><table><thead><tr><th style="width:16%">Mode</th><th style="width:36%">When to choose it</th><th>Settings and defaults</th></tr></thead><tbody>
+<tr><td>Direct</td><td>Music on an SSD. Reads files where they are</td><td>SONARA: <b>BatchSize</b> 32, files analyzed at once</td></tr>
+<tr><td>Staged</td><td>Music on an HDD, USB or network drive. Copies tracks to a temporary folder, then deletes the copies</td><td>A folder on a fast disk, chosen again after a page reload. <b>StageSize</b> 64: most copies held at once.<br>SONARA: <b>Processes</b> 4, <b>Threads</b> 5 in each, <b>BatchSize</b> 8 for each.<br>ML: <b>Workers</b> 4, tracks prepared at once</td></tr>
+</tbody></table></div>
+
+<p>SONARA always runs on the processor. <b>ML model analysis settings</b> has two more choices:</p>
+<div class="tw"><table><thead><tr><th style="width:22%">Setting</th><th>What to choose</th></tr></thead><tbody>
+<tr><td>Device</td><td>Keep <b>AUTO</b>: it takes a suitable NVIDIA card if there is one, otherwise the processor. <b>CUDA</b> insists on the card. <b>CPU</b> works anywhere, but slowly</td></tr>
+<tr><td>Batch sizes</td><td><b>Inference batch</b> 16: audio pieces per pass. <b>Track batch</b> 8: tracks held in memory in Direct. If memory runs out, lower the first, then the second</td></tr>
+</tbody></table></div>
+<p class="sb-hint">These choices and <b>Track limit</b> return to their defaults after a page reload.</p>
+
+<h2 id="progress">Progress and log</h2>
+<p>The number beside a model shows how many tracks have its result. It updates when the run ends; compare it with <b>DATABASE</b>. <b>Open log</b> shows live progress, time left and errors. ML models load first, so counting starts after a pause.</p>
+<p>The square stop button finishes the work in hand. Results are kept: press <b>Start</b> to continue. If nothing happens, every track is probably done.</p>
+
+<h2 id="reset">Reset</h2>
+<p>The bin beside a model deletes its results for all tracks. Other models keep theirs.</p>
+<div class="doc-notice"><span class="sb-chip warn">Only a new analysis brings them back</span><span><b>Reset SONARA</b> also unlocks the BPM range, and SET, ML analysis and duplicate search wait for a new SONARA run. <b>Reset MAEST</b> removes genres from search, but not from your files.</span></div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

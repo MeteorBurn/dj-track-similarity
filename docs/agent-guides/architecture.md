@@ -95,6 +95,6 @@ entries refer to `frontend/src/`. Verify definitions and callers before edits.
   Python and `frontend/package-lock.json` for the frontend. Do not hand-edit locks.
 - The pages in `frontend/public/set/` are plain scripts outside the typecheck and
   the test suites: check a change with `node --check` and in the browser. They
-  exchange `postMessage` events with `SetWorkspace.tsx` and `SetGuideDialog`;
+  exchange `postMessage` events with `SetWorkspace.tsx` and `GuideDialog`;
   change both sides together.
 - UI work follows [DESIGN.md](../../DESIGN.md).

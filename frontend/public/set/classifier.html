@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CLASSIFIER</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#source">Where classifiers come from</a>
+<a href="#score">Score the library</a>
+<a href="#filter">Filter by score</a>
+<a href="#help">If something looks wrong</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="tags"></span>CLASSIFIER</h1>
+<p class="lead">A classifier scores every track for one quality, such as vocals. Use the score to narrow the library list in panel 2.</p></header>
+<h2 id="source">Where classifiers come from</h2>
+<p>You train a classifier on your own labels in Rhythm Lab and promote it there. It then appears in <b>CLASSIFIER</b> in panel 3. Every library can use it, but each library keeps its own scores.</p>
+<p>The card shows what to check before you use it:</p>
+<div class="tw"><table><thead><tr><th style="width:24%">On the card</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Status, Type</td><td>Whether it can score, and what kind of classifier it is</td></tr>
+<tr><td>Models</td><td>The analyses each track must already have</td></tr>
+<tr><td>Calibrated</td><td><b>false</b> means 0.80 does not stand for “80% sure”</td></tr>
+<tr><td>Labels, Features</td><td>How many examples it learned from, and how many values it reads per track</td></tr>
+<tr><td>Validation, Promoted</td><td>Its test result (F1, higher is better) and the date it was promoted</td></tr>
+</tbody></table></div>
+<h2 id="score">Score the library</h2>
+<div class="demo"><ol class="sequence">
+<li>Run the <a href="analysis.html">analyses</a> named in <b>Models</b>.</li>
+<li>Press the play button on the card. It scores from saved analysis and does not read the audio. Progress is in the analysis log.</li>
+<li>Check the number of tracks beside the slider. If it is lower than your library, some tracks lack an analysis.</li></ol></div>
+<div class="doc-notice"><span class="sb-chip warn">Deletes old scores</span><span>Play first deletes this classifier’s scores in the library, without asking, then starts again from zero. If the run stops early, the old scores are gone.</span></div>
+<p>New tracks are not scored by themselves. Analyze them and press play again. The bin deletes this classifier’s scores after a confirmation; audio and other classifiers are untouched.</p>
+<h2 id="filter">Filter by score</h2>
+<p>The slider sets the lowest score to show, from 0.00 to 1.00. It changes the list in panel 2, not your search results. At 0.00 the filter is off.</p>
+<ul><li>Start near 0.50, listen to tracks around the limit and move it up or down.</li>
+<li>The highest scores come first.</li>
+<li>With several sliders raised, a track must pass all of them, and the order follows only one. Other <a href="library.html">library filters</a> still apply.</li>
+<li>Tracks without a score disappear while the slider is above zero.</li></ul>
+<div class="doc-notice"><span class="sb-chip">Stays on</span><span>The filter keeps working when you open another tab. If the library suddenly looks short, return the sliders to 0.00.</span></div>
+<h2 id="help">If something looks wrong</h2>
+<div class="doc-folds doc-help">
+<details><summary>There are no classifiers</summary><p>Promote one in Rhythm Lab, then open this tab again.</p></details>
+<details><summary>A card is blocked</summary><p>Its files are missing or damaged; the card gives the reason. Promote the classifier again in Rhythm Lab.</p></details>
+<details><summary>The slider is gray</summary><p>This library has no scores for it yet. Press play.</p></details>
+<details><summary>Some tracks have no score</summary><p>Tracks that lack a needed analysis are skipped and not listed. Run that analysis, then press play. A <b>failed</b> number counts tracks that could not be scored in the last run.</p></details>
+<details><summary>Play reports that jobs are running</summary><p>Wait for the scan or analysis to finish, or stop it. Nothing has been deleted.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

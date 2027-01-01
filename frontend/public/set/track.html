@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track details</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#tags">Tags and genres</a>
+<a href="#sonara">SONARA numbers</a>
+<a href="#sheetsage">SheetSage2</a>
+<a href="#timeline">Track structure</a>
+<a href="#delete">Delete a track</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="info"></span>Track details</h1>
+<p class="lead">One window with everything DJTS knows about a track. Press <b>Tags and genres</b> in any track row or in the player. <b>Play</b> is next to the title. Close the window with the cross, not Esc.</p></header>
+<h2 id="tags">Tags and genres</h2>
+<p>At the top are up to three MAEST genres. The percentage is how sure the model is of that genre alone, so the numbers need not add up to 100. A waveform icon marks a broken-beat genre.</p>
+<p><b>Track Details</b> has buttons to copy the file name or path and to <b>Open containing folder</b>. <b>Tags</b> shows what was last read from the file. Edit tags in other programs before you import: for tracks already in, see <a href="safety.html">Safety and fixes</a>. BPM and key in tags may differ from SONARA.</p>
+<p>Below are file quality under <b>Data</b>, your <b>Classifier scores</b> and, under <b>Scan analyses details</b>, what was analyzed and when.</p>
+<h2 id="sonara">SONARA numbers</h2>
+<p><b>Features</b> opens on <b>SONARA</b>. Each number is explained next to it; <b>Expand</b> gives more room. Before a mix, read these:</p>
+<div class="tw"><table><thead><tr><th style="width:16%">Group</th><th style="width:32%">Look at</th><th>How to read it</th></tr></thead><tbody>
+<tr><td><b>Tempo</b></td><td><b>BPM</b>, <b>Tempo variability</b>, <b>Onset density</b></td><td>If BPM looks half or double, open <b>BPM candidates</b>. Variability near 0% means a steady beat. Onset density is hits per second</td></tr>
+<tr><td><b>Tonal</b></td><td><b>Key camelot</b>, <b>Key candidates</b></td><td>If the key sounds wrong, check the runners-up</td></tr>
+<tr><td><b>Loudness</b></td><td><b>Integrated loudness</b>, <b>Crest factor</b>, <b>True peak</b></td><td>Loudness closer to 0 is louder. A low crest factor means dense, compressed sound. A true peak above 0 can clip</td></tr>
+<tr><td><b>Stereo</b></td><td><b>Side share below 150 Hz</b></td><td>0 is mono bass, higher is wider</td></tr>
+<tr><td><b>Structure</b></td><td><b>Intro end</b>, <b>Outro start</b>, <b>Segments</b></td><td>Possible places to mix in and out</td></tr>
+<tr><td><b>Spectral</b></td><td><b>Spectral centroid</b>, <b>Percussive share</b>, <b>Foreground share</b></td><td>Higher means brighter, more drums, and more vocals or leads</td></tr>
+</tbody></table></div>
+<p class="sb-hint"><b>Rhythm</b>, <b>Shape</b>, <b>Texture</b>, <b>Statistics</b> and <b>Timbral</b> are finer detail you can skip.</p>
+<h2 id="sheetsage">SheetSage2</h2>
+<p>Switch to <b>SheetSage2</b> for a second opinion on beats, key and sections, plus the melody. It needs its own <a href="analysis.html">analysis</a>. If it disagrees with SONARA, trust your ears. In the <b>Melody</b> group, choose which notes to count: <b>All</b>, <b>Vocal</b> or <b>Instrumental</b>.</p>
+<h2 id="timeline">Track structure</h2>
+<p>The timeline under the summary shows five rows: sections, tempo, beats, melody notes and key. Taller beat marks start a bar. The tempo scale fits the data, so a tiny wobble can look big.</p>
+<ul>
+<li>Click a row to jump to that moment. If this track is not loaded in the player, it starts playing.</li>
+<li>Point at a block or note to see its exact times.</li>
+<li><b>+</b> and <b>−</b> zoom, <b>Whole track</b> resets. <b>Start, s</b> and <b>End, s</b> set the visible part, and <b>Pan</b> moves it.</li>
+<li><b>Melody</b> buttons under the chart filter its notes. The <b>Position</b> slider also jumps.</li>
+</ul>
+<h2 id="delete">Delete a track</h2>
+<p>The bin next to the title, <b>Delete from the database</b>, removes the track from DJTS after you confirm. The audio file stays on disk. Wait for running jobs to finish first.</p>
+<div class="doc-notice"><span class="sb-chip warn">No undo</span><span>The like, all analysis and scores go with it, and the track leaves your seeds and current set. Importing the folder again brings it back as a new track without them.</span></div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

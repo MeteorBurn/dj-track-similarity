@@ -1,95 +1,95 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Порядок внедрения</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
-<nav class="toc" aria-label="Справка SET">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rollout plan</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
 <a href="#sonara">01–06 · SONARA</a>
-<a href="#models">07–08 · Модели</a>
-<a href="#evidence">Что проверено</a>
-<a href="#limits">Пороги</a>
-<a href="#decisions">Решения</a></nav>
+<a href="#models">07–08 · Models</a>
+<a href="#evidence">What is checked</a>
+<a href="#limits">Thresholds</a>
+<a href="#decisions">Decisions</a></nav>
 <article>
-<header class="doc-intro"><h1><span data-icon="list-music"></span>План внедрения</h1>
-<p class="lead">Восемь этапов с отдельными проверками. Первые шесть охватывают SONARA и интерфейс SET, последние два — подключение моделей. Каждый этап начинается после твоего подтверждения.</p></header>
-<h2 id="sonara">Сборка на данных SONARA</h2>
+<header class="doc-intro"><h1><span data-icon="list-music"></span>Rollout plan</h1>
+<p class="lead">Eight steps with their own checks. The first six cover SONARA and SET: they work, but listening checks are open. The last two connect models and have not started.</p></header>
+<h2 id="sonara">Building on SONARA data</h2>
 <div class="doc-folds rollout">
 <details open>
-<summary><span class="step-no">01</span><span><strong>Чтение полей</strong><span class="fact">Сделано 25.12.2026</span><span class="step-body">Один модуль берёт выбранные поля из базы, считает место в библиотеке и три полосы. Только чтение</span></span></summary>
+<summary><span class="step-no">01</span><span><strong>Reading fields</strong><span class="fact">Done 25 December 2026</span><span class="step-body">One module reads the selected fields. Which axes you can hear is still open</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Числа совпадают с этой страницей полей на том же снимке. Пустые поля не превращаются в среднее. База не меняется</dd></div>
-<div><dt>Проверка на слух</dt><dd>Тройки отрывков на странице полей: слышна ли разница в нужную сторону</dd></div>
-<div><dt>Критерий готовности</dt><dd>Ты подтвердил, какие оси слышны. Неслышные убираем</dd></div>
+<div><dt>Calculated check</dt><dd>Numbers match the <a href="fields.html">SONARA fields</a> page on the same data. Empty fields do not become averages. The database does not change</dd></div>
+<div><dt>Listening check</dt><dd>The example tracks on that page: does the difference go the right way</dd></div>
+<div><dt>Ready when</dt><dd>You confirm which axes are audible. Inaudible ones go</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">02</span><span><strong>Проверка стыка</strong><span class="step-body">Отдельный расчёт для двух любых треков: точка вывода, четыре проверки, вывод</span></span></summary>
+<summary><span class="step-no">02</span><span><strong>Checking a transition</strong><span class="fact">Built, blind test open</span><span class="step-body">A separate calculation for any two tracks: exit point, four checks, verdict</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Тест на сгенерированных сигналах: провал, рывок, тишина в конце, темп ×2, сетка мимо атак. Доли выводов на случайных парах</dd></div>
-<div><dt>Проверка на слух</dt><dd>30 пар вслепую: по 10 «Подходит», «С оговоркой», «Не подходит». Ты отвечаешь, не видя вывода</dd></div>
-<div><dt>Критерий готовности</dt><dd>Ответы совпали минимум в 24 из 30. Иначе двигаем пороги и берём новые 30 пар</dd></div>
+<div><dt>Calculated check</dt><dd>Generated signals: a dip, a jump, silence at the end, tempo ×2, beatgrid off the onsets. Verdict shares on random pairs</dd></div>
+<div><dt>Listening check</dt><dd>30 blind pairs: 10 each of <b>Good</b>, <b>Workable</b> and <b>Poor fit</b>. You answer without seeing the verdict</dd></div>
+<div><dt>Ready when</dt><dd>At least 24 of 30 answers match. Otherwise the thresholds move and 30 new pairs follow</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">03</span><span><strong>Сборка</strong><span class="step-body">Линия, характер, темп и стыки вместе. Ответ сервера с причинами и отсевом</span></span></summary>
+<summary><span class="step-no">03</span><span><strong>Build</strong><span class="fact">Built, listening check open</span><span class="step-body">Arc, character, tempo and transitions together. The browser builds the set and explains each choice</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Нет повторов, закреплённые на месте, темп в допуске, одинаковый рецепт даёт одинаковый сет, время сборки</dd></div>
-<div><dt>Проверка на слух</dt><dd>Три сета по 12 треков: слышна ли форма, не выбивается ли кто-то по звучанию</dd></div>
-<div><dt>Критерий готовности</dt><dd>Не больше одного чужого трека на сет</dd></div>
+<div><dt>Calculated check</dt><dd>No repeats, pinned tracks in place, tempo within tolerance, the same recipe gives the same set, build time</dd></div>
+<div><dt>Listening check</dt><dd>Three sets of 12 tracks: is the shape audible, does any track stand out by sound</dd></div>
+<div><dt>Ready when</dt><dd>No more than one stranger per set</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">04</span><span><strong>Экран: рецепт и сет</strong><span class="step-body">Область SET, график линии, карточки, все пять состояний</span></span></summary>
+<summary><span class="step-no">04</span><span><strong>Screen: recipe and set</strong><span class="fact">Built, your confirmation open</span><span class="step-body">SET view, arc chart, cards, all six <a href="design.html#states">states</a></span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Проверка типов, сборка фронтенда, клавиатура, обе темы, узкое окно</dd></div>
-<div><dt>Проверка на слух</dt><dd>Понятны ли слова в рецепте без подсказок</dd></div>
-<div><dt>Критерий готовности</dt><dd>Ты собрал сет сам от начала до экспорта</dd></div>
+<div><dt>Calculated check</dt><dd>Type check, frontend build, keyboard, both themes, narrow window</dd></div>
+<div><dt>Reader check</dt><dd>Are the words in the recipe clear without hints</dd></div>
+<div><dt>Ready when</dt><dd>You have built a set yourself from start to export</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">05</span><span><strong>Экран: стык</strong><span class="step-body">Кривые, атаки, такты, сдвиг точки, прослушивание, «Годится» и «Не годится». Ответы идут в готовую таблицу <code>transition_feedback</code></span></span></summary>
+<summary><span class="step-no">05</span><span><strong>Screen: transition</strong><span class="fact">Partly done</span><span class="step-body">Curves, onsets, bars, moving the point, listening, <b>Works</b> and <b>Does not work</b> are built. Answers stay in the browser tab, not in the database</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Кривая на экране совпадает с базой, точки стоят в середине окна 3 с. Запись ответа и чтение обратно</dd></div>
-<div><dt>Проверка на слух</dt><dd>Совпадает ли картинка с тем, что слышно</dd></div>
-<div><dt>Критерий готовности</dt><dd>По 50 ответам видно, какая проверка ошибается чаще</dd></div>
+<div><dt>Calculated check</dt><dd>The curve on screen matches the database, points sit in the middle of the 3 s window. An answer is saved and read back</dd></div>
+<div><dt>Listening check</dt><dd>Does the picture match what you hear</dd></div>
+<div><dt>Ready when</dt><dd>50 answers show which check is wrong most often</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">06</span><span><strong>Замена</strong><span class="step-body">Старый <code>djset/</code> и вкладка DJ SET убраны. Осталось уточнить пороги по ответам</span></span></summary>
+<summary><span class="step-no">06</span><span><strong>Replacement</strong><span class="fact">Partly done</span><span class="step-body">The old <code>djset/</code> and the DJ SET tab are gone. Thresholds still need tuning from your answers</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Старый код нигде не вызывается, тесты проходят</dd></div>
-<div><dt>Проверка на слух</dt><dd>Слепого сравнения со старым не было: ты решил убрать его без сравнения</dd></div>
-<div><dt>Критерий готовности</dt><dd>Ты сказал убирать старое</dd></div>
+<div><dt>Calculated check</dt><dd>Nothing calls the old code, tests pass</dd></div>
+<div><dt>Listening check</dt><dd>None against the old builder: you decided to remove it without one</dd></div>
+<div><dt>Ready when</dt><dd>Thresholds are tuned</dd></div>
 </dl></details>
 </div>
-<h2 id="models">Подключение моделей</h2>
+<h2 id="models">Connecting models</h2>
 <div class="doc-folds rollout">
 <details>
-<summary><span class="step-no">07</span><span><strong>Структура и звучание</strong><span class="step-body">Сначала SheetSage2 на стыке: мелодия и голос. Затем MuQ или MERT для опоры</span></span></summary>
+<summary><span class="step-no">07</span><span><strong>Structure and sound</strong><span class="step-body">Not started. First SheetSage2 on the transition: melody and voice. Then MuQ or MERT for the anchor</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Доля треков с концовкой, сколько стыков сменили точку. Без моделей результат шага 6 не изменился ни на один трек</dd></div>
-<div><dt>Проверка на слух</dt><dd>20 стыков с точкой SONARA и с точкой по концовке. 10 опор: MuQ против MERT вслепую</dd></div>
-<div><dt>Критерий готовности</dt><dd>Модель выиграла на слух. Не выиграла: не подключаем</dd></div>
+<div><dt>Calculated check</dt><dd>Share of tracks with an outro, how many transitions moved their point. Without models the result of step 06 is the same for every track</dd></div>
+<div><dt>Listening check</dt><dd>20 transitions with the SONARA point and with a point at the outro. 10 anchors: MuQ against MERT, blind</dd></div>
+<div><dt>Ready when</dt><dd>The model wins by ear. If not, it is not connected</dd></div>
 </dl></details>
 <details>
-<summary><span class="step-no">08</span><span><strong>Стиль, слова, классификаторы</strong><span class="step-body">MAEST, CLAP и MuLan, Rhythm Lab. По одному</span></span></summary>
+<summary><span class="step-no">08</span><span><strong>Style, words, classifiers</strong><span class="step-body">Not started. MAEST, CLAP and MuLan, Rhythm Lab, one at a time</span></span></summary>
 <dl class="compare">
-<div><dt>Проверка расчётом</dt><dd>Каждая модель включается и выключается отдельно, причина отсева видна в списке</dd></div>
-<div><dt>Проверка на слух</dt><dd>Совпадает ли линия энергии с ощущением</dd></div>
-<div><dt>Критерий готовности</dt><dd>Каждая отвечает на свой вопрос, лишние не остались</dd></div>
+<div><dt>Calculated check</dt><dd>Each model switches on and off separately, and the list shows why a track was removed</dd></div>
+<div><dt>Listening check</dt><dd>Does the energy curve match what you feel</dd></div>
+<div><dt>Ready when</dt><dd>Each answers its own question and no spare ones remain</dd></div>
 </dl></details>
 </div>
-<h2 id="evidence">Результаты и предположения</h2>
-<div class="grid2"><div class="demo"><h3 style="margin-top:0"><span class="fact">Проверено расчётом</span></h3><ul style="margin:0"><li>Связи и разбросы полей: старый замер на прежней базе из 10 000 треков, до новой SONARA.</li><li>Точки по фразам, 01.01.2027: обе точки стоят на начале фразы в 99,8 % из 3000 случайных пар (840 треков), раньше в 46 % (488 треков). Ступенек больше 4 LU 3,9 %, раньше 4,3 %. Басы вместе не меньше половины наложения в двух парах из трёх, выбором точки это не лечится.</li><li>Пять форм собираются: 12 треков, без повторов, от долей секунды до 3 с на сборку.</li><li>Закрепление, исключение, пустые данные, повторяемость результата.</li><li>2816 случайных пар с близким темпом (прежняя база, 9992 трека, заново не считал): 39 % «Подходит», 49 % «С оговоркой», 5 % «Не подходит», 7 % «Проверь на слух». Пороги вывод различают, но верны ли они, скажет слух.</li></ul></div>
-<div class="demo"><h3 style="margin-top:0"><span class="guess">Предположения</span></h3><ul style="margin:0"><li>Все пороги стыка и допуски линии.</li><li>Что пять осей характера достаточно без моделей. Я жду, что нет: в твоём сентябрьском прослушивании яркие чужаки проходили по тембру SONARA.</li><li>Что 16 тактов подходят по умолчанию.</li><li>Что «раз» стоит верно. В отчёте SONARA на размеченном наборе RWC-P попадание около 0,72, на твоей музыке не мерил.</li></ul></div></div>
-<h2 id="limits">Пороги в SET</h2><p class="sb-hint">Предварительные значения для проверки на слух.</p>
+<h2 id="evidence">Results and assumptions</h2>
+<div class="grid2"><div class="demo"><h3 style="margin-top:0"><span class="fact">Checked by calculation</span></h3><ul style="margin:0"><li>Links and spreads of fields: an old measurement on an earlier database of 10,000 tracks, before the new SONARA.</li><li>Phrase points, 1 January 2027: both points sit on a phrase start in 99.8% of 3000 random pairs (840 tracks), earlier 46% (488 tracks). Steps over 4 LU: 3.9%, earlier 4.3%. Basses overlap for at least half the transition in two pairs of three, and moving the point does not cure that.</li><li>All eight arcs build: 12 tracks, no repeats. Measured build time: 4–6 s for 10,000 tracks, about 10 s for 40,000.</li><li>Pinning, excluding, empty data, repeatable results.</li><li>2816 random pairs of similar tempo (earlier database, 9992 tracks, not recalculated): 39% <b>Good</b>, 49% <b>Workable</b>, 5% <b>Poor fit</b>, 7% <b>Check by ear</b>. Only listening can say whether the thresholds are right.</li></ul></div>
+<div class="demo"><h3 style="margin-top:0"><span class="guess">Assumptions</span></h3><ul style="margin:0"><li>All transition thresholds and arc tolerances.</li><li>That five character axes are enough without models. Probably not: in your September listening, bright strangers passed on SONARA timbre.</li><li>That 16 bars suit as the default.</li><li>That the “one” is right. SONARA reports about 0.72 on the labeled RWC-P set; not measured on your music.</li></ul></div></div>
+<h2 id="limits">Thresholds in SET</h2><p class="sb-hint">Provisional values, still to be checked by ear.</p>
 <div class="tw"><table id="thr"></table></div>
-<h2 id="decisions">Решения по интерфейсу и подбору</h2>
-<div class="tw"><table><thead><tr><th style="width:34%">Решение</th><th>Почему</th></tr></thead><tbody>
-<tr><td>Отдельная область SET, а не вкладка в панели поиска</td><td>График линии и стык не читаются в узкой колонке. SET открывается отдельно.</td></tr>
-<tr><td>Основа экрана: лента сета во всю ширину, под ней рецепт, треки и разбор</td><td>На ленте сразу видны форма сета, длина треков, наложения и слабые стыки. Полная дорожка, как в DAW, мелковата для работы со стыком, поэтому стык крупно открывается в «Разборе». Выбор по одному треку прост, но не видно, куда идёт сет</td></tr>
-<tr><td>Громкость и частота атак показаны порознь</td><td>Они не связаны. Одно число «энергия» врало бы. Слово «энергия» оставлено классификатору</td></tr>
-<tr><td>Вывод о стыке решает худшая проверка</td><td>Сумма баллов спрятала бы провал за хорошим темпом</td></tr>
-<tr><td>Вывод по форме громкости, разница LUFS отдельно</td><td>Разницу уровней ты убираешь ручкой гейна, провал в форме ручкой не убрать</td></tr>
-<tr><td><code>crest_factor_db</code>, средняя корреляция, шумность, верх, максимумы громкости не участвуют</td><td>Повторяют другие поля: от 0,81 до 0,96</td></tr>
-<tr><td><code>detected_bpm</code> верим, <code>bpm_confidence</code> не используем</td><td>Ты проверил сам: темп практически точный, а уверенность не отражает действительность. Ни отсева, ни значков по ней нет</td></tr>
-<tr><td>Из тональной группы только <code>detected_key_camelot</code></td><td>Остальные поля повторяют его или шумят. Три режима: выключена, авто, задать самому. В авто тональность идёт за линией сета, опорные треки остаются на своих, плавный переход важнее плана. Вывод о стыке от неё не зависит</td></tr>
-<tr><td>Темп стоит в одном блоке с аркой и по умолчанию растёт: 125 → 128</td><td>Твоё решение. Режим «За аркой» ведёт темп по форме: внизу первое число, на пике второе. Опора задаёт начало, конец на 3 BPM выше. Обратный ход, например 125 → 123, ставишь сам</td></tr>
-<tr><td>Характер плавно идёт от опоры к опоре</td><td>Среднее из трёх разных опор давало бы характер, которого нет ни у одной</td></tr>
-<tr><td>«Поставить» и «Не брать» меняют рецепт и пересобирают сет</td><td>В приложении кнопка «+» добавляет один трек в текущий сет. В конце списка можно добавить все оставшиеся треки в порядке сборки.</td></tr>
-<tr><td>Язык интерфейса и справки</td><td>Построитель использует английские названия, как и основное приложение. Пояснения к ним есть в <a href="design.html#text">дизайн-системе</a></td></tr>
+<h2 id="decisions">Interface and selection decisions</h2>
+<div class="tw"><table><thead><tr><th style="width:34%">Decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>A separate SET view, not a tab in the search panel</td><td>The arc chart and a transition are unreadable in a narrow column</td></tr>
+<tr><td>A full-width timeline on top; recipe, tracks and details below</td><td>The timeline shows the shape, track lengths, overlaps and weak transitions at once. A transition needs more room, so it opens large in <b>Details</b>. Picking track by track hides where the set is heading</td></tr>
+<tr><td>Loudness and onset density shown apart</td><td>They are unrelated, so one “energy” number would mislead. The word “energy” is left to the classifier</td></tr>
+<tr><td>The worst check decides a transition</td><td>A sum of points would hide a dip behind a good tempo</td></tr>
+<tr><td>Verdict from loudness shape, LUFS difference apart</td><td>You fix a level difference with the gain knob, but not a dip in the shape</td></tr>
+<tr><td><code>crest_factor_db</code>, mean correlation, noisiness, highs and loudness maximums are not used</td><td>They repeat other fields: 0.81 to 0.96</td></tr>
+<tr><td><code>detected_bpm</code> is trusted, <code>bpm_confidence</code> is not used</td><td>You checked: the tempo is practically exact, the confidence does not reflect reality</td></tr>
+<tr><td>Of the key fields, only <code>detected_key_camelot</code></td><td>The others repeat it or add noise. <b>Auto</b> follows the arc, anchors keep their keys, and a smooth move matters more than the plan. The verdict does not depend on key</td></tr>
+<tr><td>Tempo sits with the arc and rises by default: 125 → 128</td><td>Your decision. <b>Follow arc</b> puts the first number at the bottom and the second at the peak. The first anchor added sets the start, with the end 3 BPM higher. You set a falling tempo such as 125 → 123 yourself</td></tr>
+<tr><td>Character moves gradually from anchor to anchor</td><td>An average of three different anchors would be a character none of them has</td></tr>
+<tr><td><b>Use</b> and <b>Exclude from this set</b> change the recipe and rebuild the set</td><td><b>+</b> only adds a track to the current set, <b>Add all to the current set</b> adds the rest in build order</td></tr>
+<tr><td>English interface and guide</td><td>The same names as in the rest of DJTS. Wording rules are in the <a href="design.html#text">design system</a></td></tr>
 </tbody></table></div>
 </article>
-</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();const T=Engine.T;$("#thr").innerHTML=`<thead><tr><th>Проверка</th><th>Подходит</th><th>С оговоркой</th><th>Не подходит или «Проверь на слух»</th></tr></thead><tbody>`+[["Подстройка темпа",`до ${T.tempoGood} %`,`до ${T.tempoOk} %`,`больше ${T.tempoOk} %`],["Ступенька громкости по форме",`до ${T.stepGood} LU`,`до ${T.stepOk} LU`,`больше ${T.stepOk} LU`],["Провал в наложении",`не ниже ${T.holeOk} LU`,`до ${T.hole} LU`,`ниже ${T.hole} LU`],["Атаки вместе",`до ${T.denseOk} в с`,`до ${T.dense} в с`,`больше ${T.dense} в с`],["Сетка ложится на атаки",`от ${T.gridOk*100} %`,`от ${T.grid*100} %`,`ниже ${T.grid*100} %: «Проверь на слух»`],["Допуск от линии",`±${T.line} мест из 100`,"",""],["Тональность в «Авто»",`шаг вверх на каждые ${T.keyRise} пунктов линии`,"",""],["Допуск характера",`±${T.kin} мест из 100 в среднем`,"",""]].map(r=>`<tr>${r.map(c=>`<td>${String(c).replace(/-/g,"−")}</td>`).join("")}</tr>`).join("")+"</tbody>";</script></body></html>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();const T=Engine.T;$("#thr").innerHTML=`<thead><tr><th>Check</th><th>Good</th><th>Workable</th><th>Poor fit or Check by ear</th></tr></thead><tbody>`+[["Tempo",`up to ${T.tempoGood}%`,`up to ${T.tempoOk}%`,`over ${T.tempoOk}%`],["Loudness after: level step",`up to ${T.stepGood} LU`,`up to ${T.stepOk} LU`,`over ${T.stepOk} LU`],["Loudness after: dip in the overlap",`no lower than ${T.holeOk} LU`,`down to ${T.hole} LU`,`below ${T.hole} LU`],["Combined onsets",`up to ${T.denseOk}/s`,`up to ${T.dense}/s`,`over ${T.dense}/s`],["Steady beat",`from ${T.gridOk*100}%`,`from ${T.grid*100}%`,`below ${T.grid*100}%: Check by ear`],["Arc tolerance",`±${T.line} places of 100`,"",""],["Key in Auto",`one step up per ${T.keyRise} points of the arc`,"",""],["Character tolerance",`±${T.kin} places of 100 on average`,"",""]].map(r=>`<tr>${r.map(c=>`<td>${String(c).replace(/-/g,"−")}</td>`).join("")}</tr>`).join("")+"</tbody>";</script></body></html>

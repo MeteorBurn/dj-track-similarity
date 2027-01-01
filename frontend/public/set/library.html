@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Library and player</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#search">Search</a>
+<a href="#filters">Filters and order</a>
+<a href="#rows">Row buttons</a>
+<a href="#player">Player</a>
+<a href="#next">What plays next</a>
+<a href="#trouble">A track is not there</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="headphones"></span>Library and player</h1>
+<p class="lead">Panel <b>2. Library and listening</b> is where you find tracks, listen and collect them for the set.</p></header>
+<h2 id="search">Search</h2>
+<p>Results appear as you type. Both modes look in the file path, tags and MAEST genres, but not in the genre tag of the file.</p>
+<div class="tw"><table><thead><tr><th style="width:14%">Mode</th><th style="width:43%">Use it for</th><th>Keep in mind</th></tr></thead><tbody>
+<tr><td><b>LIKE</b></td><td>Part of a name or folder: <code>hous</code> finds House. On by default</td><td>The text must match as one piece. Accents matter, and so do capitals in non-Latin text</td></tr>
+<tr><td><b>FTS</b></td><td>Several words in any order, accents, Cyrillic</td><td>Words must be whole: <code>hous</code> does not find House</td></tr>
+</tbody></table></div>
+<h2 id="filters">Filters and order</h2>
+<p>A track must pass the search and every filter.</p>
+<div class="tw"><table><thead><tr><th style="width:34%">Control</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Heart, <b>Show only liked tracks</b></td><td>Only tracks you liked</td></tr>
+<tr><td>Waveform, <b>Show only tracks with the stored MAEST syncopated rhythm flag</b></td><td>Broken-beat genres such as Breakbeat, Jungle or UK Garage. Needs MAEST analysis</td></tr>
+<tr><td>Slider in the <b>CLASSIFIER</b> tab</td><td>Keeps tracks at or above that <a href="classifier.html">score</a>, highest first. Return it to 0.00 when done</td></tr>
+<tr><td><b>Previous library page</b>, <b>Next library page</b></td><td>100 tracks a page. You can also type a number</td></tr>
+<tr><td>Arrows, <b>Show the loaded tracks in reverse order</b></td><td>Flips the current page only</td></tr>
+<tr><td>Shuffle, <b>Turn on shuffle on the current page</b></td><td>Plays this page at random. Tracks can repeat</td></tr>
+<tr><td>Plus, <b>Add the tracks on the current page to the set</b></td><td>Adds the whole page. No bulk undo. Unavailable while an analysis runs</td></tr>
+</tbody></table></div>
+<p>Rows show file names but are sorted by artist tag, then title, so the list can look unsorted.</p>
+<h2 id="rows">Row buttons</h2>
+<p>BPM and key come from SONARA. A dash usually means the track needs <a href="analysis.html">analysis</a>.</p>
+<ul>
+<li><b>Play</b> starts the track; press again to pause.</li>
+<li><b>Like</b> is saved in the database, not in the audio file.</li>
+<li><b>Tags and genres</b> opens <a href="track.html">Track details</a>.</li>
+<li><b>Use as a search seed</b> adds it to <a href="reference.html">REFERENCE</a> as a track to search from, up to 5. Remove it there.</li>
+<li><b>Add to the set</b> puts it at the end of the <a href="export.html">current set</a>. Press again to remove.</li>
+</ul>
+<h2 id="player">Player</h2>
+<p><b>Previous track</b> and <b>Next track</b> move through the list. Drag the position bar to jump. Like, <b>Tags and genres</b> and <b>Add to Seed</b> work as in a row. <b>Repeat track</b> loops one track. <b>Volume</b> returns to full after a page reload.</p>
+<div class="tw"><table><thead><tr><th style="width:34%">Key</th><th>Action</th></tr></thead><tbody>
+<tr><td><b>Space</b></td><td>Play or pause</td></tr>
+<tr><td><b>←</b> and <b>→</b></td><td>Back or forward 5 s</td></tr>
+<tr><td><b>L</b></td><td>Like, or remove the like</td></tr>
+<tr><td><b>+</b></td><td>Add to the set. It never removes</td></tr>
+</tbody></table></div>
+<p class="sb-hint">Keys need a loaded track and do not work while you type or a slider is selected.</p>
+<h2 id="next">What plays next</h2>
+<p>The player follows the list you started from: this page, the search results or the set in <b>EXPORT</b>. It stops at the end and does not open the next library page.</p>
+<p>If you change the page or filter while a library track plays, it finishes. The next one starts only if the finished track is still on the page shown.</p>
+<h2 id="trouble">A track is not there</h2>
+<div class="doc-folds doc-help">
+<details><summary>The file is in my folder, but not in the list</summary><p>Clear the search and every filter, including <b>CLASSIFIER</b> sliders: this panel does not show that they are on. Still missing? <a href="import.html">Import</a> the folder. Tracks marked as missing from disk are hidden.</p></details>
+<details><summary>The track is listed but does not play</summary><p><b>Audio file is missing</b>: it was moved or deleted, or its drive is off. See <a href="safety.html">Safety and fixes</a>.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

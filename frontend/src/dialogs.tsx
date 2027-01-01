@@ -20,9 +20,11 @@ function useDialogFocus() {
   return dialogRef;
 }
 
-/** The guide pages of the SET view, in a frame. A key pressed inside the frame never reaches
+/** The guide pages, in a frame. A key pressed inside the frame never reaches
  * this document, so the page itself reports Escape. */
-export function SetGuideDialog({ onClose, onPlaying }: {
+export function GuideDialog({ page, onOpenSet, onClose, onPlaying }: {
+  page: string;
+  onOpenSet: () => void;
   onClose: () => void;
   onPlaying: () => void;
 }) {
@@ -34,7 +36,10 @@ export function SetGuideDialog({ onClose, onPlaying }: {
     function receive(event: MessageEvent) {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow || event.data?.source !== "djts-set") return;
       if (event.data.type === "close") onClose();
-      else if (event.data.type === "playing") onPlaying();
+      else if (event.data.type === "set") {
+        onClose();
+        onOpenSet();
+      } else if (event.data.type === "playing") onPlaying();
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -52,16 +57,16 @@ export function SetGuideDialog({ onClose, onPlaying }: {
 
   return (
     <div className="log-frame-backdrop" onClick={onClose}>
-      <section ref={dialogRef} className="log-frame-dialog set-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="set-guide-title"
+      <section ref={dialogRef} className="log-frame-dialog guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title"
         tabIndex={-1} onKeyDown={handleKeyDown} onClick={(event) => event.stopPropagation()}>
         <header className="log-frame-title">
           <BookOpen size={19} aria-hidden="true" />
-          <h2 id="set-guide-title">SET guide</h2>
+          <h2 id="guide-title">Guide</h2>
           <button ref={closeRef} className="icon-button" title="Close guide (Esc)" aria-label="Close guide" onClick={onClose} type="button">
             <X size={16} />
           </button>
         </header>
-        <iframe ref={frameRef} src="/set/design.html" aria-label="SET guide pages" />
+        <iframe ref={frameRef} src={`/set/${page}`} aria-label="Guide pages" />
         <span tabIndex={0} aria-hidden="true" onFocus={() => closeRef.current?.focus()} />
       </section>
     </div>

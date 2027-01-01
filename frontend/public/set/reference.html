@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Search by reference track</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#seeds">First search</a>
+<a href="#models">Models and layers</a>
+<a href="#sonara">SONARA mixer</a>
+<a href="#modifiers">SONARA modifiers</a>
+<a href="#results">Reading the list</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="search"></span>Search by reference track</h1>
+<p class="lead">Pick one to five tracks you like, and REFERENCE ranks your library by how close each track is to them.</p></header>
+<h2 id="seeds">First search</h2>
+<div class="demo"><ol class="sequence">
+<li>In panel 3, open <b>REFERENCE</b>. Click the magnifier on a track to make it a seed, or press <b>Random seed</b>.</li>
+<li>Choose a <b>Model</b>. It needs its own <a href="analysis.html">analysis</a> first.</li>
+<li>Set <b>Limit</b>, the most results to show: 1 to 1000, 20 at the start. PROMPT uses the same number.</li>
+<li>Press <b>Search</b>. Press <b>+</b> on a track to add it to the set. The <b>+</b> above the list adds every track shown.</li></ol></div>
+<p>You can hold five seeds. They act as one average, so similar seeds give a clearer search. The cross on a seed removes it, the bin removes all; the set stays.</p>
+<h2 id="models">Models and layers</h2>
+<p>Each model hears a track its own way. Try the same seeds with two or three and listen.</p>
+<div class="tw"><table><thead><tr><th style="width:20%">Model</th><th>What it compares</th><th style="width:20%">Layers</th></tr></thead><tbody>
+<tr><td>SONARA</td><td>Measured timbre, rhythm, dynamics, harmony and tempo. You can tune it</td><td>None</td></tr>
+<tr><td>MAEST</td><td>Features learned by recognizing genres and styles</td><td>1–13, and 13+12</td></tr>
+<tr><td>MERT-v2</td><td>General music features, heard in long stretches</td><td>1–24</td></tr>
+<tr><td>SHEETSAGE-v2</td><td>MERT-v2 trained further on rhythm, chords and melody</td><td>1–24</td></tr>
+<tr><td>MuQ</td><td>Learned sound features, heard in 30-second parts</td><td>1–13</td></tr>
+<tr><td>MuQ-MuLan</td><td>Sound linked to words; also used in <a href="prompt.html">PROMPT</a></td><td>None</td></tr>
+<tr><td>CLAP</td><td>Sound linked to words; also used in PROMPT</td><td>None</td></tr>
+</tbody></table></div>
+<p>A layer is one of several views inside the same model. Start with the last one, which is preselected. Notes beside layers come from published tests and are only hints. Gray ones have no data.</p>
+<h2 id="sonara">SONARA mixer</h2>
+<p><b>Mixer</b> sets how much each kind of similarity counts, from 0 to 5. Only the proportions matter. Zero turns a slider off. To hear one alone, set the others to zero. <b>Reset</b> restores the mixer and modifiers.</p>
+<div class="tw"><table><thead><tr><th style="width:20%">Slider</th><th style="width:14%">Default</th><th>Compares</th></tr></thead><tbody>
+<tr><td>Timbre</td><td>1.00</td><td>Tone color, brightness, noisiness</td></tr>
+<tr><td>Rhythm</td><td>1.00</td><td>Density of hits and pace of chord changes, not the drum pattern</td></tr>
+<tr><td>Dynamics</td><td>0.80</td><td>Loudness and its swings</td></tr>
+<tr><td>Harmonic</td><td>0.80</td><td>Key, chords, dissonance</td></tr>
+<tr><td>Tempo</td><td>0.35</td><td>BPM; half and double tempo also match</td></tr>
+</tbody></table></div>
+<h2 id="modifiers">SONARA modifiers</h2>
+<p><b>Modifiers</b> push results to one side of your seeds, from −1 to +1. Use one at a time: several at full outweigh similarity. <b>Off</b> returns a slider to zero.</p>
+<div class="tw"><table><thead><tr><th style="width:24%">Slider</th><th>Minus</th><th>Plus</th></tr></thead><tbody>
+<tr><td>Brightness</td><td>Warmer, darker</td><td>Crisper, more top end</td></tr>
+<tr><td>Rhythm density</td><td>More space</td><td>More hits and small details</td></tr>
+<tr><td>Dynamic range</td><td>Even pressure</td><td>More contrast, quiet to loud</td></tr>
+<tr><td>LUFS</td><td>Mastered quieter</td><td>Mastered louder</td></tr>
+</tbody></table></div>
+<h2 id="results">Reading the list</h2>
+<p>A higher score means closer by this model, and 1.000 is the top. It is not a percentage or a quality mark. Compare scores only within one list. With SONARA, hover over a score to see each slider’s part. Seeds and tracks without the needed analysis are left out.</p>
+<p>The chart button beside <b>Search</b> opens the <a href="map.html">results map</a>.</p>
+<div class="doc-notice"><span class="sb-chip warn">List clears</span><span>Changing seeds, model, layer, limit or any slider clears the results, and so does changing labels in PROMPT. Add good tracks to the set first, then search again.</span></div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

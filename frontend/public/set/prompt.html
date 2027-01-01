@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Search by sound: PROMPT</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#search">First search</a>
+<a href="#labels">Labels</a>
+<a href="#ab">One or both models</a>
+<a href="#ratings">Teach a search</a>
+<a href="#help">If something looks wrong</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="message-square-text"></span>Search by sound: PROMPT</h1>
+<p class="lead">Choose ready-made sound labels, and PROMPT ranks your library by how well each track matches them. No reference track is needed.</p></header>
+<h2 id="search">First search</h2>
+<div class="demo"><ol class="sequence">
+<li>Run <b>CLAP</b> or <b>MuQ-MuLan</b> in <a href="analysis.html">Analysis</a>, then open <b>PROMPT</b> in panel 3.</li>
+<li>Press <b>Presets</b> and choose a label. Hover over labels to preview their text.</li>
+<li>Choose the <b>Model</b> and <b>Limit</b> (1 to 1000, shared with REFERENCE), then press <b>Search</b>.</li>
+<li>Listen, then add one more label if the results are too broad.</li></ol></div>
+<p>The first search takes longer because the model has to load. It stays ready for about ten minutes after you last use it.</p>
+<p>The whole analyzed library is searched, whatever filters you set in panel 2. A higher score is a closer match within that list, not a percentage.</p>
+<h2 id="labels">Labels</h2>
+<p>You cannot type your own text. Take one label per axis at most; a new one replaces the old. Labels blend into one search, so a result may match one more than another. Click a chosen label to remove it, or press <b>Clear</b> to remove all.</p>
+<div class="tw"><table><thead><tr><th style="width:20%">Axis</th><th>Labels</th></tr></thead><tbody>
+<tr><td>Rhythm</td><td>4/4, Breakbeat, Syncopated, Polyrhythm, Shuffle</td></tr>
+<tr><td>Groove</td><td>Straight, Swing, Laid-back, Driving, Bouncy</td></tr>
+<tr><td>Percussion</td><td>Wooden, Shakers, Machine, Micro, Tribal</td></tr>
+<tr><td>Bass</td><td>808-Bass, Sub-bass, Rolling-Bass, Reese, Wobble</td></tr>
+<tr><td>Instruments</td><td>Guitar, Piano, Strings, Brass, Woodwinds</td></tr>
+<tr><td>Texture</td><td>Clean, Noisy, Saturated, Granular, Glitchy, Organic, Metallic, Dry, Reverberant, Sparse</td></tr>
+<tr><td>Mood</td><td>Euphoric, Tense, Melancholic, Aggressive, Calm, Dreamy, Mysterious, Playful, Introspective, Dark</td></tr>
+</tbody></table></div>
+<p><b>Prompt bank</b> shows the text sent to the model; you can copy it. <b>Negatives</b> is meant to push unwanted sounds away, but no label has any yet, so it changes nothing.</p>
+<h2 id="ab">One or both models</h2>
+<p>MuQ-MuLan is preselected. To compare it with CLAP, turn on <b>A/B</b> and press <b>Search · A/B</b>. You get two separate lists. Compare the tracks and their order, not the scores: the scales differ.</p>
+<p>With one label chosen, you can note your verdict: <b>CLAP</b>, <b>MuQ-MuLan</b>, <b>Both</b> or <b>Both poor</b>. It appears as a badge in the label list. It is only a reminder and does not switch the model.</p>
+<h2 id="ratings">Teach a search</h2>
+<p>Use thumb up when a track fits the labels and thumb down when it misses. Click again to clear. Ratings are saved in this library.</p>
+<ol class="principles"><li><b>Three approvals</b>Ratings start to work after three thumbs up. After that, thumbs down count too, once there are three of them.</li>
+<li><b>Search again</b>The list does not move while you rate. The next single-model search leans toward approved tracks.</li>
+<li><b>Same search only</b>Another model, other labels or another order of choosing them starts a separate history. A/B ignores ratings.</li></ol>
+<p>Open <b>Executed query</b> above the list to see whether ratings were used.</p>
+<h2 id="help">If something looks wrong</h2>
+<div class="doc-folds doc-help">
+<details><summary>Search is gray</summary><p>Choose a label, run the analysis the message names, or wait for the current task.</p></details>
+<details><summary>The list disappeared</summary><p>Changing labels, model, limit, <b>A/B</b> or REFERENCE settings clears it, and so does adding a result as a seed. Search again; saved ratings remain.</p></details>
+<details><summary>A rating is refused or the thumbs are missing</summary><p>Search again. A list can be rated for 30 minutes and until the app restarts.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

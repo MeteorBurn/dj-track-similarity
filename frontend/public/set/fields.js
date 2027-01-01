@@ -1,101 +1,101 @@
 "use strict";
 docHeader();
-let db = Library.db; const n1 = (v, d = 1) => v.toFixed(d).replace(".", ",").replace("-", "−");
+let db = Library.db; const n1 = (v, d = 1) => v.toFixed(d).replace("-", "−");
 const F = {
-  lufs: ["LUFS", (v) => n1(v)], stm: ["LUFS", (v) => n1(v)], mom: ["LUFS", (v) => n1(v)], tp: ["dBTP", (v) => n1(v)], crest: ["дБ", (v) => n1(v)], crestF: ["дБ", (v) => n1(v)], lra: ["LU", (v) => n1(v)],
-  side: ["%", (v) => n1(v * 100)], sideLow: ["%", (v) => n1(v * 100, 2)], corr: ["", (v) => n1(v, 2)], p05: ["", (v) => n1(v, 2)], cent: ["Гц", (v) => Math.round(v)], flat: ["", (v) => n1(v, 3)], bass: ["дБ", (v) => n1(v)], high: ["дБ", (v) => n1(v)], ons: ["в с", (v) => n1(v)], perc: ["%", (v) => Math.round(v * 100)], front: ["%", (v) => n1(v * 100)], bpm: ["BPM", (v) => n1(v)],
+  lufs: ["LUFS", (v) => n1(v)], stm: ["LUFS", (v) => n1(v)], mom: ["LUFS", (v) => n1(v)], tp: ["dBTP", (v) => n1(v)], crest: ["dB", (v) => n1(v)], crestF: ["dB", (v) => n1(v)], lra: ["LU", (v) => n1(v)],
+  side: ["%", (v) => n1(v * 100)], sideLow: ["%", (v) => n1(v * 100, 2)], corr: ["", (v) => n1(v, 2)], p05: ["", (v) => n1(v, 2)], cent: ["Hz", (v) => Math.round(v)], flat: ["", (v) => n1(v, 3)], bass: ["dB", (v) => n1(v)], high: ["dB", (v) => n1(v)], ons: ["per s", (v) => n1(v)], perc: ["%", (v) => Math.round(v * 100)], front: ["%", (v) => n1(v * 100)], bpm: ["BPM", (v) => n1(v)],
 };
 const q = (k, p) => { const a = db.sorted[k]; return a[Math.round(p * (a.length - 1))]; };
-const TEXT = { conf: "не читаем", key: "1A … 12A, 1B … 12B", kn: "слово", kc: "0 … 1, список", pc: "слово", cc: "1,2 … <b>1,7</b> … 2,0 в с", ds: "0,05 … <b>0,16</b> … 0,34" };
+const TEXT = { conf: "not read", key: "1A … 12A, 1B … 12B", kn: "a word", kc: "0 … 1, a list", pc: "a word", cc: "1.2 … <b>1.7</b> … 2.0 per s", ds: "0.05 … <b>0.16</b> … 0.34" };
 function scaleText(k) {
   if (k in TEXT) return TEXT[k];
-  if (!(k in F)) return "по времени";
+  if (!(k in F)) return "over time";
   if (!db.sorted[k].length) return "—";
   const [unit, format] = F[k];
-  return `${format(q(k, 0.05))} … <b>${format(q(k, 0.5))}</b> … ${format(q(k, 0.95))} ${unit}`;
+  return `${format(q(k, 0.05))} … <b>${format(q(k, 0.5))}</b> … ${format(q(k, 0.95))} ${unit}`.replace(" %", "%");
 }
-// [ключ, поле, на слух, роль, влияет, пусто / слабый темп]
-// заголовок блока и что слышно на низком, среднем и высоком
+// [key, field, by ear, role, affects, when empty or the beat is weak]
+// block title and what you hear at low, medium and high
 const LISTEN = {
-  lufs: ["Громкость трека","Низкое: звук мягче и дальше, хочется прибавить. Среднее: обычная громкость. Высокое: звук стоит вплотную и давит. Ручку громкости не трогай."],
-  crestF: ["Пики над фоном","Низкое: ровная плотная стена, бочка не выделяется. Среднее: удары слышны отдельно. Высокое: удары торчат и щёлкают, между ними воздух."],
-  lra: ["Перепад тихих и громких частей","Сначала 10 с тихого места, потом 10 с громкого. Низкое: сила звука почти не меняется. Среднее: заметно прибавляет. Высокое: резкий скачок."],
-  side: ["Ширина","Слушай в наушниках. Низкое: всё в середине головы, как из одной колонки. Среднее: хэты и эхо немного по бокам. Высокое: эффекты и пэды явно слева и справа."],
-  sideLow: ["Ширина низа","Сначала 10 с стерео, потом тот же кусок в моно. Низкое и среднее: бас в моно не меняется. Высокое: бас в моно слабеет или меняет окраску."],
-  p05: ["Риск провала в моно","Сначала 10 с стерео, потом тот же кусок в моно. Здесь наоборот, низкое хуже: в моно часть звука пропадает. Среднее: чуть тише. Высокое: ничего не пропадает."],
-  cent: ["Яркость","Низкое: темно и глухо, как за дверью. Среднее: верх и низ в равновесии. Высокое: звонко, хэты и шипящие впереди."],
-  bass: ["Сколько низа относительно середины","Низкое: впереди синты, аккорды, голос. Среднее: бас и середина на равных. Высокое: ведут бас и бочка."],
-  flat: ["Шумность","Низкое: чистые тоны, шипения почти нет. Среднее: ноты и шорох вместе. Высокое: много шипения или перегруза."],
-  ons: ["Частота атак","Низкое: просторно, каждый звук отдельно. Среднее: обычный танцевальный рисунок. Высокое: суетно, мелкая перкуссия заполняет паузы."],
-  perc: ["Доля ударного","Сравнивай не число ударных, а какие они: хвост гулкой бочки считается тянущимся звуком. Низкое: гулко и слитно, бочка и бас тянутся. Среднее: поровну. Высокое: сухо, впереди короткие удары, щелчки и хэты."],
-  front: ["Меняющийся передний план","Слушай всё, что выше баса. Низкое: одна и та же петля крутится почти без изменений. Среднее: петля и редкие вставки. Высокое: голос, соло или партия, которая всё время идёт по-новому."],
-  bpm: ["Темп","Низкое: шаг спокойнее. Среднее: привычный клубный шаг. Высокое: шаг заметно торопит. Постучи в такт и сверь число."],
+  lufs: ["Track loudness","Low: softer and farther, you want to turn it up. Medium: usual loudness. High: the sound is right in your face and presses. Leave the volume alone."],
+  crestF: ["Peaks above the background","Low: an even dense wall, the kick does not stand out. Medium: hits are heard separately. High: hits stick out and click, with air between them."],
+  lra: ["Swing between quiet and loud parts","First 10 s of a quiet place, then 10 s of a loud one. Low: the level barely changes. Medium: a clear lift. High: a sharp jump."],
+  side: ["Width","Use headphones. Low: everything in the middle of your head, as from one speaker. Medium: hats and echo slightly to the sides. High: effects and pads clearly left and right."],
+  sideLow: ["Low-end width","First 10 s in stereo, then the same in mono. Low and medium: the bass does not change in mono. High: it weakens or changes color."],
+  p05: ["Risk of loss in mono","First 10 s in stereo, then the same in mono. Here low is worse: part of the sound vanishes in mono. Medium: slightly quieter. High: nothing is lost."],
+  cent: ["Brightness","Low: dark and muffled, as behind a door. Medium: highs and lows in balance. High: ringing, hats and hiss in front."],
+  bass: ["Low end against the mids","Low: synths, chords, voice in front. Medium: bass and mids are equal. High: bass and kick lead."],
+  flat: ["Noisiness","Low: clean tones, almost no hiss. Medium: notes and rustle together. High: a lot of hiss or distortion."],
+  ons: ["Onset density","Low: spacious, every sound apart. Medium: a usual dance pattern. High: restless, small percussion fills the gaps."],
+  perc: ["Share of percussion","Compare the kind of hits, not their number: the tail of a boomy kick counts as sustained sound. Low: boomy and fused, kick and bass ring on. Medium: half and half. High: dry, with short hits, clicks and hats in front."],
+  front: ["Changing foreground","Listen to everything above the bass. Low: one loop runs almost unchanged. Medium: a loop with rare inserts. High: a voice, a solo or a part that keeps changing."],
+  bpm: ["Tempo","Low: a calmer step. Medium: the usual club step. High: clearly rushing. Tap along and check the number."],
 };
 const G = [
-  ["g1", "1. Громкость", "Насколько громким трек кажется целиком и как эта громкость идёт по времени.", [
-    ["lufs", "integrated_loudness_lufs", "Тише и мягче или громче и напористее, трек целиком", "Настройка: ось линии развития. Ещё подсказка по гейну", "Развитие сета, гейн на стыке", "Пусто: трек сам не предлагается"],
-    ["lc", "loudness_curve", "Где трек дышит: вступление, брейк, спад в конце", "Переход", "Точка вывода, ступенька и провал на стыке, график в карточке", "Пусто: стык получает «нет данных»"],
-    ["stm", "loudness_short_term_max_db", "Самое громкое место за 3 с", "Справка. Повторяет LUFS (0,96)", "Ни на что", "Не показываем"],
-    ["mom", "max_momentary_loudness_lufs", "Самый громкий миг за 0,4 с", "Справка. Повторяет LUFS (0,91)", "Ни на что", "Не показываем"],
-    ["tp", "true_peak_dbtp", "На слух не определить", "Справка: у 56 % треков выше 0", "Ни на что", "Не показываем"]],
+  ["g1", "1. Loudness", "How loud a track feels as a whole and how that loudness moves over time.", [
+    ["lufs", "integrated_loudness_lufs", "Quieter and softer, or louder and more driving, over the whole track", "Setting: an axis of the set arc. Also the gain hint", "The shape of the set, gain at a transition", "Empty: never picked; as an anchor it stops the build"],
+    ["lc", "loudness_curve", "Where the track breathes: intro, break, decline at the end", "Transition", "Exit point, loudness step and dip in a transition, chart on the card", "Empty: never picked; as an anchor it stops the build"],
+    ["stm", "loudness_short_term_max_db", "The loudest 3 s", "Info. Repeats LUFS (0.96)", "Nothing", "Not shown"],
+    ["mom", "max_momentary_loudness_lufs", "The loudest 0.4 s", "Info. Repeats LUFS (0.91)", "Nothing", "Not shown"],
+    ["tp", "true_peak_dbtp", "Cannot be told by ear", "Info: 56% of tracks are above 0", "Nothing", "Not shown"]],
     ["lufs"]],
-  ["g2", "2. Динамика", "Есть ли у ударов место, чтобы выстрелить, и сильно ли отличаются тихие и громкие части.", [
-    ["crestF", "crest_factor_frame_mean_db", "Низкое: плотная стена. Высокое: щелчки и бочка выпирают из фона", "Скрытый расчёт: ось характера «Пики»", "Выбор трека", "Пусто: ось пропускаем, решают остальные четыре"],
-    ["lra", "loudness_range_lu", "Низкое: трек идёт ровно. Высокое: есть глубокий брейк или долгий разгон", "Признак для Rhythm Lab и строка в справке о треке", "Не выбирает трек. Где перепад, видно на кривой", "Пусто: строки нет"],
-    ["crest", "crest_factor_db", "То же, что громкость, только наоборот", "Не используем: повторяет LUFS (−0,91)", "Ни на что", "Не показываем"]],
+  ["g2", "2. Dynamics", "Whether hits have room to punch, and how far quiet and loud parts differ.", [
+    ["crestF", "crest_factor_frame_mean_db", "Low: a dense wall. High: clicks and kick stand out", "Hidden calculation: character axis “Punch”", "Track choice", "Empty: the axis is skipped, the other four decide"],
+    ["lra", "loudness_range_lu", "Low: the track runs evenly. High: a deep break or a long build-up", "Feature for Rhythm Lab", "Does not pick tracks. The curve shows where the swing is", "Not shown in Details"],
+    ["crest", "crest_factor_db", "The same as loudness, reversed", "Not used: repeats LUFS (−0.91)", "Nothing", "Not shown"]],
     ["crestF","lra"]],
-  ["g3", "3. Стерео", "Насколько звук раскрыт в стороны и что с ним станет в моно.", [
-    ["side", "stereo_side_ratio", "0: всё в центре. Больше: пэды и эффекты расходятся в стороны", "Скрытый расчёт: ось характера «Ширина»", "Выбор трека", "Пусто: ось пропускаем"],
-    ["sideLow", "stereo_side_ratio_low", "Бас стоит в центре или расползается. В моно широкий бас слабеет", "Предупреждение выше 5 %", "Подсказка у стыка: «по треку в целом»", "Пусто: «моно не проверено»"],
-    ["p05", "stereo_correlation_p05", "Ниже нуля: в отдельные моменты часть звука исчезает в моно", "Предупреждение ниже 0", "Значок в карточке, подсказка у стыка", "Пусто: «моно не проверено»"],
-    ["corr", "stereo_correlation_mean", "То же, что ширина, только наоборот", "Не используем: повторяет ширину (−0,81)", "Ни на что", "Не показываем"]],
+  ["g3", "3. Stereo", "How far the sound opens to the sides and what happens to it in mono.", [
+    ["side", "stereo_side_ratio", "0: all in the center. More: pads and effects spread to the sides", "Hidden calculation: character axis “Width”", "Track choice", "Empty: the axis is skipped"],
+    ["sideLow", "stereo_side_ratio_low", "Bass stays centered or spreads. A wide bass weakens in mono", "Warning above 5%", "A hint at the transition: “Across the whole tracks”", "Empty: no hint appears"],
+    ["p05", "stereo_correlation_p05", "Below zero: at moments part of the sound vanishes in mono", "Warning below 0", "Chip on the card, hint at the transition", "Empty: no chip or hint appears"],
+    ["corr", "stereo_correlation_mean", "The same as width, reversed", "Not used: repeats width (−0.81)", "Nothing", "Not shown"]],
     ["side","sideLow","p05"]],
-  ["g4", "4. Тембр", "Тёмный или яркий, чистый или шумный, сколько низа относительно середины.", [
-    ["cent", "spectral_centroid_hz", "Низкое: глухо и темно. Высокое: много верха, хэтов, воздуха", "Скрытый расчёт: ось характера «Яркость». Настройка в расширенных: «ярче» или «темнее» к концу", "Выбор трека", "Пусто: ось пропускаем"],
-    ["bass", "mel_bands_mean_blob: низ минус середина", "Высокое: бас и бочка впереди. Низкое: впереди голос, синты, аккорды", "Скрытый расчёт: ось характера «Низ»", "Выбор трека", "Пусто: ось пропускаем"],
-    ["high", "mel_bands_mean_blob: верх минус среднее", "Почти то же, что яркость (0,93)", "Признак для Rhythm Lab", "Ни на что", "Не показываем"],
-    ["flat", "spectral_flatness", "Низкое: слышны ноты. Высокое: шорох, шипение, перегруз", "Признак для Rhythm Lab. Повторяет яркость (0,84)", "Ни на что", "Не показываем"]],
+  ["g4", "4. Timbre", "Dark or bright, clean or noisy, how much low end against the mids.", [
+    ["cent", "spectral_centroid_hz", "Low: muffled and dark. High: a lot of highs, hats, air", "Hidden calculation: character axis “Brightness”. Under Advanced: “Gets brighter” or “Gets darker”", "Track choice", "Empty: the axis is skipped"],
+    ["bass", "mel_bands_mean_blob: lows minus mids", "High: bass and kick in front. Low: voice, synths, chords in front", "Hidden calculation: character axis “Low end”", "Track choice", "Empty: the axis is skipped"],
+    ["high", "mel_bands_mean_blob: highs minus average", "Almost the same as brightness (0.93)", "Not used: repeats brightness", "Nothing", "Not shown"],
+    ["flat", "spectral_flatness", "Low: notes are heard. High: rustle, hiss, distortion", "Feature for Rhythm Lab. Repeats brightness (0.84)", "Nothing", "Not shown"]],
     ["cent","bass","flat"]],
-  ["g5", "5. Атаки и ударные", "Как часто что-то начинается и сколько в звуке ударного.", [
-    ["ons", "onset_density_per_second", "Низкое: редкие события, много воздуха. Высокое: суета, дробь, мелкая перкуссия", "Настройка: вторая ось линии развития", "Развитие сета", "Пусто: трек сам не предлагается"],
-    ["onsets", "onsets", "Где именно стоят удары и ноты", "Переход", "«Атаки вместе» и проверка сетки на стыке", "Пусто: проверку пропускаем и пишем об этом"],
-    ["front", "repet_foreground_ratio", "Низкое: петли. Высокое: голос, соло, меняющаяся партия", "Настройка в расширенных: «More changing foreground» или «More loop-based». В характер войдёт, только если разницу слышно", "Выбор трека, если включить настройку", "Пусто: ось пропускаем"],
-    ["perc", "hpss_percussive_ratio", "Низкое: тянется, поёт, гудит. Высокое: стучит и щёлкает", "Скрытый расчёт: ось характера «Ударность». Настройка в расширенных", "Выбор трека", "Пусто: ось пропускаем"]],
+  ["g5", "5. Onsets and percussion", "How often something starts and how much of the sound is percussive.", [
+    ["ons", "onset_density_per_second", "Low: rare events, a lot of air. High: restless rolls and small percussion", "Setting: the second axis of the set arc", "The shape of the set", "Empty: never picked; as an anchor it stops the build"],
+    ["onsets", "onsets", "Where exactly hits and notes stand", "Transition", "“Combined onsets” and “Steady beat” at a transition", "Empty: onsets read low and Good, the beat asks to “Check by ear”"],
+    ["front", "repet_foreground_ratio", "Low: loops. High: a voice, a solo, a changing part", "Setting: under Advanced, “More changing foreground” or “More loop-based”. It joins the character only if the difference is audible", "Track choice, if the setting is on", "Empty: the axis is skipped"],
+    ["perc", "hpss_percussive_ratio", "Low: sustains, sings, hums. High: knocks and clicks", "Hidden calculation: character axis “Percussion”. Also a setting under Advanced", "Track choice", "Empty: the axis is skipped"]],
     ["ons","perc","front"]],
-  ["g6", "6. Темп и сетка", "С какой скоростью идёт трек и где стоят удары.", [
-    ["bpm", "detected_bpm", "Скорость. Проверено тобой: число практически точное", "Настройка: темп в начале и в конце. По умолчанию растёт", "Выбор трека, подстройка на стыке", "Пусто: трек сам не предлагается, стык «нет данных»"],
-    ["conf", "bpm_confidence", "На слух ничему не соответствует", "Не используем: по твоей проверке не отражает действительность", "Ни на что", "Не показываем"],
-    ["beats", "beat_times_sec", "Удары, под которые кивает голова", "Переход", "Проверка сетки на стыке", "Пусто: «Проверь на слух»"],
-    ["downs", "downbeats", "«Раз» в каждом такте", "Переход", "Метки тактов на графике. Точки входа и вывода, если нет фраз", "Пусто: вход с начала звука, без привязки к такту"],
-    ["phrases", "four_bar_starts", "Где начинается каждая фраза из 4 тактов", "Переход", "Точка вывода и точка входа, шаг кнопок ± 4 такта", "Пусто: считаем такты от конца трека"],
-    ["parts", "segments", "Вступление, дроп, брейк, концовка", "Переход", "Полоска разделов на графике стыка. Точку вывода не выбирает: концовка короче 16 тактов у половины треков", "Пусто: полоски нет"],
-    ["bars", "bar_low_db", "В каких тактах играет бас", "Переход", "Строка «Bass» у стыка: сколько тактов басы звучат вместе и где их менять. На вывод не влияет", "Пусто: строки нет"]],
+  ["g6", "6. Tempo and beatgrid", "How fast the track runs and where the beats are.", [
+    ["bpm", "detected_bpm", "Speed. Checked by you: the number is practically exact", "Setting: tempo at the start and at the end. Rises by default", "Track choice, tempo match at a transition", "Empty: never picked; as an anchor it stops the build"],
+    ["conf", "bpm_confidence", "Matches nothing you can hear", "Not used: your check showed it does not reflect reality", "Nothing", "Not shown"],
+    ["beats", "beat_times_sec", "The beats you nod to", "Transition", "“Steady beat” at a transition", "Empty: “Check by ear”"],
+    ["downs", "downbeats", "The “one” of each bar", "Transition", "Bar marks on the chart. Entry and exit points if there are no phrases", "Empty: entry at the start of the sound, not tied to a bar"],
+    ["phrases", "four_bar_starts", "Where each 4-bar phrase starts", "Transition", "Exit and entry points, the step of “− 4 bars” and “+ 4 bars”", "Empty: bars are counted from the end of the track"],
+    ["parts", "segments", "Intro, drop, breakdown, outro", "Transition", "Section strip on the transition chart. It does not choose the exit point: half the tracks have an outro shorter than 16 bars", "Empty: no strip"],
+    ["bars", "bar_low_db", "In which bars the bass plays", "Transition", "The “Bass” line at a transition: how many bars the basses play together and where to swap them. Does not affect the verdict", "Empty: no line"]],
     ["bpm"]],
-  ["g7", "7. Тональность", "В какой тональности трек. Участвует, только если включить настройку.", [
-    ["key", "detected_key_camelot", "Соседние коды Camelot, например 8A и 9A, звучат вместе без спора нот", "Настройка: выключить, авто или задать самому", "Выбор трека. В авто идёт за линией сета. Подпись на стыке", "Пусто: трек не отсеивается, но уступает тем, кто рядом"],
-    ["kn", "detected_key_name", "То же самое словами: A minor вместо 8A", "Справка. Повторяет Camelot", "Ни на что", "Не показываем"],
-    ["kc", "key_confidence, key_candidates_json", "На слух не определить", "Не используем: число говорит, насколько трек похож на профиль тональности, а не верна ли она", "Ни на что", "Не показываем"],
-    ["pc", "predominant_chord", "Самый частый аккорд", "Не используем: звучит в среднем 24 % времени (старый замер, 1000 треков), тональность трека не описывает", "Ни на что", "Не показываем"],
-    ["cc", "chord_changes_per_second", "Как часто меняется гармония", "Не используем: у большинства 0,6–0,9 смены на удар, различать почти нечего", "Ни на что", "Не показываем"],
-    ["ds", "dissonance_score", "Резкость созвучий", "Не используем: почти повторяет «Низ» (−0,79)", "Ни на что", "Не показываем"]],
+  ["g7", "7. Key", "The key of the track. Used only if you switch Key on.", [
+    ["key", "detected_key_camelot", "Neighboring Camelot codes, such as 8A and 9A, sound together without clashing notes", "Setting: Off, Auto or Range", "Track choice. Auto follows the arc. With Key on, a label at the transition", "Empty: the track stays available but loses to compatible ones"],
+    ["kn", "detected_key_name", "The same in words: A minor instead of 8A", "Info. Repeats Camelot", "Nothing", "Not shown"],
+    ["kc", "key_confidence, key_candidates_json", "Cannot be told by ear", "Not used: it says how close the track is to a key profile, not whether the key is right", "Nothing", "Not shown"],
+    ["pc", "predominant_chord", "The most frequent chord", "Not used: it sounds 24% of the time on average (old measurement, 1000 tracks) and does not describe the key", "Nothing", "Not shown"],
+    ["cc", "chord_changes_per_second", "How often the harmony changes", "Not used: most tracks have 0.6–0.9 changes per beat, too little to tell apart", "Nothing", "Not shown"],
+    ["ds", "dissonance_score", "Harshness of chords", "Not used: nearly repeats “Low end” (−0.79)", "Nothing", "Not shown"]],
     []],
 ];
-const ROLECLS = { Настройка: "accent", Предупреждение: "warn" };
-/* В этих блоках трек сравнивается сам с собой: тихое место с громким или стерео с моно. */
+const ROLECLS = { Setting: "accent", Warning: "warn" };
+/* In these blocks a track is compared with itself: quiet against loud, or stereo against mono. */
 const HALVES = new Set(["lra", "p05", "sideLow"]);
-/* Места в библиотеке для низкого, среднего и высокого. Самые края не берём: там странные файлы.
-   Исключение: широкий низ и провал в моно слышны только у края. */
+/* Library positions for low, medium and high. The very edges are avoided: odd files live there.
+   Exception: a wide low end and a loss in mono are audible only near the edge. */
 const GOALS = { sideLow: [10, 50, 100], p05: [1, 50, 90] };
-/* Ближайшие к месту goal треки. Остальные качества ближе к середине, LUFS почти одинаковый. */
+/* Tracks closest to position goal. Other qualities stay near the middle, LUFS almost equal. */
 function nearest(k, goal, used, count) {
   const other = ["lufs", "ons", "cent", "bass", "crestF", "perc", "side"].filter((x) => x !== k), mid = db.sorted.lufs[db.sorted.lufs.length >> 1];
   const cost = (t) => (used.has(t.id) || t.pct[k] == null || !Engine.usable(t) ? 1e9 : Math.abs(t.pct[k] - goal) * 6 + (k === "lufs" || HALVES.has(k) ? 0 : Math.abs(t.lufs - mid) * 25) + other.reduce((s, x) => s + Math.abs((t.pct[x] ?? 50) - 50), 0) * 0.35);
   return db.tracks.map((t) => [cost(t), t]).sort((a, b) => a[0] - b[0]).slice(0, count).map((x) => x[1]);
 }
 const windows = (a, size) => Array.from({ length: Math.max(0, a.length - size + 1) }, (_, i) => a.slice(i, i + size).reduce((s, v) => s + v, 0) / size / 10);
-/* Разница громкого и тихого места, которые сервер ставит рядом в отрывке. */
+/* Difference between the loud and quiet places the server puts side by side in the clip. */
 function leap(t) { const v = windows(t.lc, 8).slice(10, -20); return v.length ? Math.max(...v) - Math.min(...v) : 0; }
-/* Где слушать трек: 20 секунд с обычной для него громкостью, чтобы не попасть в брейк. */
+/* Where to listen: 20 seconds at the usual loudness of the track, to avoid a break. */
 function mainPlace(t) {
   const from = Math.floor(t.dur * 0.25), v = windows(t.lc, 18).slice(from, Math.max(from + 1, Math.floor(t.dur * 0.8) - 20)).map((x) => Math.abs(x - t.lufs));
   return v.length ? from + v.indexOf(Math.min(...v)) : t.dur * 0.4;
@@ -105,7 +105,7 @@ async function pick(k, used) {
   for (const [i, goal] of (GOALS[k] || [3, 50, 97]).entries()) {
     const list = nearest(k, goal, used, k === "lra" ? 12 : 1);
     if (k === "lra") {
-      // Одно число перепада обманывает, поэтому решает кривая. Два самых больших скачка пропускаем: это тишина внутри файла.
+      // A single range number misleads, so the curve decides. The two largest jumps are skipped: that is silence inside the file.
       await Library.curves(list.map((t) => t.id));
       list.sort((a, b) => leap(a) - leap(b));
     }
@@ -115,7 +115,7 @@ async function pick(k, used) {
   }
   return ids;
 }
-/* Ещё по два трека на каждое место. На маленькой базе их может не хватить, тогда список короче. */
+/* Two more tracks per position. A small database may run short, then the list is shorter. */
 async function pickMore(k, used) {
   const levels = [];
   for (const [i, goal] of (GOALS[k] || [3, 50, 97]).entries()) {
@@ -129,26 +129,26 @@ async function pickMore(k, used) {
   }
   return levels;
 }
-const names = ["Низкое", "Среднее", "Высокое"];
+const names = ["Low", "Medium", "High"];
 const row = (k, id, i, label) => {
   const r = db.byId.get(id), clip = HALVES.has(k) ? `x${{ lra: "loudness", sideLow: "bass" }[k] || "mono"}-${id}` : `b${id}`, name = esc(r.name);
-  return `<div class="trk" data-row="${clip}">${playButton(clip, r.name, HALVES.has(k) ? (k === "lra" ? "10 с тихо, 10 с громко" : "10 с стерео, 10 с моно") : `${LISTEN[k][0]}: ${names[i].toLowerCase()}`)}${label}<span title="${name}">${name}</span><div class="bar" title="${r.pct[k]} из 100"><i style="left:${r.pct[k]}%"></i></div><b>${F[k][1](r[k])} ${F[k][0]}</b></div>`;
+  return `<div class="trk" data-row="${clip}">${playButton(clip, r.name, HALVES.has(k) ? (k === "lra" ? "10 s quiet, 10 s loud" : "10 s stereo, 10 s mono") : `${LISTEN[k][0]}: ${names[i].toLowerCase()}`)}${label}<span title="${name}">${name}</span><div class="bar" title="${r.pct[k]} of 100"><i style="left:${r.pct[k]}%"></i></div><b>${`${F[k][1](r[k])} ${F[k][0]}`.replace(" %", "%")}</b></div>`;
 };
-/* levels: по списку треков на низкое, среднее и высокое. Виден первый, остальные раскрывает кнопка. */
+/* levels: a list of tracks for low, medium and high. The first is visible, the button reveals the rest. */
 const listen = (k, levels) => `<div class="demo" data-listen="${k}"><h3>${icon("headphones")}${LISTEN[k][0]}</h3><p>${LISTEN[k][1]}</p>${levels.map(([first, ...rest], i) => {
   if (!first) return "";
   const more = `more-${k}-${i}`;
-  return row(k, first, i, rest.length ? `<button type="button" class="trk-more" data-more="${more}" aria-expanded="false" aria-controls="${more}" aria-label="${names[i]}: ещё примеры" title="Показать ещё ${rest.length}">${names[i]}${icon("chevron-down")}</button>` : `<span class="sb-hint">${names[i]}</span>`)
+  return row(k, first, i, rest.length ? `<button type="button" class="trk-more" data-more="${more}" aria-expanded="false" aria-controls="${more}" aria-label="${names[i]}: more examples" title="Show ${rest.length} more">${names[i]}${icon("chevron-down")}</button>` : `<span class="sb-hint">${names[i]}</span>`)
     + (rest.length ? `<div id="${more}" hidden>${rest.map((id) => row(k, id, i, "<span></span>")).join("")}</div>` : "");
 }).join("")}</div>`;
-/* Блоки зависят от базы, поэтому рисуются после ответа сервера. */
+/* The blocks depend on the database, so they are drawn after the server answers. */
 async function show() {
   await Library.refresh();
   db = Library.db;
-  $("#stamp").textContent = `Анализ SONARA есть у ${db.tracks.length.toLocaleString("ru")} из ${db.total.toLocaleString("ru")} треков.`;
+  $("#stamp").textContent = `${db.tracks.length.toLocaleString("en")} of ${db.total.toLocaleString("en")} tracks have SONARA analysis.`;
   const chosen = {}, used = new Set();
   if (db.tracks.length < 40) {
-    $("#stamp").append(" Для прослушивания примеров нужно хотя бы 40 треков с анализом.");
+    $("#stamp").append(" Listening examples need at least 40 analyzed tracks.");
   } else {
     const keys = G.flatMap((g) => g[4]);
     for (const k of keys) chosen[k] = (await pick(k, used)).map((id) => [id]);
@@ -161,11 +161,11 @@ async function show() {
 function renderGroups(chosen = {}) {
   $("#groups").innerHTML = G.map(([id, title, lead, rows, ex]) => `<section>
     <h2 id="${id}">${title}</h2><p>${lead}</p>
-    <div class="tw"><table><thead><tr><th>Поле и роль</th><th>На слух</th><th>На что влияет</th><th>Шкала · 5 / 50 / 95 %</th></tr></thead>
+    <div class="tw"><table><thead><tr><th>Field and role</th><th>By ear</th><th>What it affects</th><th>Scale · 5 / 50 / 95%</th></tr></thead>
     <tbody>${rows.map(([k, f, ear, role, on, none]) => `<tr data-field="${k}">
-      <td><code>${f}</code><br><span class="sb-chip ${ROLECLS[role.split(/[ :]/)[0]] || ""}">${role.split(/[:.]/)[0].replace(/ (выше|ниже|для).*/, "")}</span></td>
+      <td><code>${f}</code><br><span class="sb-chip ${ROLECLS[role.split(/[ :]/)[0]] || ""}">${role.split(/[:.]/)[0].replace(/ (above|below|for).*/, "")}</span></td>
       <td>${ear}</td>
-      <td><b>${on}</b><div>${role.replace(/^(Настройка|Справка|Скрытый расчёт|Не используем)[:.]\s*|^Переход$/, "")}</div><small>${none}</small></td>
+      <td><b>${on}</b><div>${role.replace(/^(Setting|Info|Hidden calculation|Not used)[:.]\s*|^Transition$/, "")}</div><small>${none}</small></td>
       <td class="sb-num">${scaleText(k)}</td></tr>`).join("")}</tbody></table></div>
     ${ex.filter((k) => chosen[k]?.some(([first]) => first)).map((k) => listen(k, chosen[k])).join("")}
     </section>`).join("");
@@ -188,7 +188,7 @@ function filterFields() {
     group.hidden = !visible.size;
     count += visible.size;
   }
-  $("#field-count").textContent = count ? `Полей · ${count}` : "Совпадений нет";
+  $("#field-count").textContent = count ? `Fields · ${count}` : "No matches";
 }
 $("#field-query").oninput = filterFields;
 function clearFilter() {
@@ -199,7 +199,7 @@ function clearFilter() {
 $(".toc").addEventListener("click", (e) => { if (e.target.closest("a")) clearFilter(); });
 $(".toc select").addEventListener("change", clearFilter, true);
 
-/* Строка нажимается целиком, играет общая дека внизу. */
+/* The whole row is clickable; the shared deck at the bottom plays. */
 Deck.bpm = (clip) => db.byId.get(+clip.match(/\d+$/)[0])?.bpm;
 Player.from = (clip) => (clip[0] === "b" ? mainPlace(db.byId.get(+clip.slice(1))) : 0);
 Deck.neighbours = () => { const l = $$(".trk [data-clip]").filter((b) => b.offsetParent || b.dataset.clip === Player.clip), i = l.findIndex((b) => b.dataset.clip === Player.clip), go = (b) => (i >= 0 && b ? [b.dataset.clip, b.dataset.name, b.dataset.kind] : null); return [go(l[i - 1]), go(l[i + 1])]; };
@@ -211,6 +211,6 @@ document.addEventListener("click", (e) => {
 document.addEventListener("playersync", () => $$(".trk").forEach((row) => row.classList.toggle("on", row.dataset.row === Player.clip)));
 renderGroups();
 show().catch((e) => {
-  $("#stamp").innerHTML = `<span class="guess">Примеры недоступны. ${esc(e.message)}</span>`;
+  $("#stamp").innerHTML = `<span class="guess">Examples are unavailable. ${esc(e.message)}</span>`;
   renderGroups();
 });

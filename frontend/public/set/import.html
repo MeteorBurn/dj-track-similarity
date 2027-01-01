@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Database and import</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#database">Choose a database</a>
+<a href="#settings">Import settings</a>
+<a href="#run">Import tracks</a>
+<a href="#repeat">Importing again</a>
+<a href="#clear">Clear the database</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="database"></span>Database and import</h1>
+<p class="lead">A database is one file where DJTS keeps the track list, tags and analysis. Your music stays where it is, and import never changes it.</p></header>
+<h2 id="database">Choose a database</h2>
+<p>You choose one at launch. To change it later, press the database icon, <b>Choose a SQLite database</b>, in panel <b>1. Database and analysis</b>. Pick an existing file, or type a new name and confirm <b>Create a new database?</b> to start an empty library.</p>
+<div class="doc-notice"><span class="sb-chip warn">Save the set first</span><span>Switching to another database empties the current set, search seeds and results. You cannot switch while a job is running.</span></div>
+
+<h2 id="settings">Import settings</h2>
+<p><b>Track import settings</b> decides which files get in. Choices apply at once; <b>OK</b> only closes the window.</p>
+<div class="tw"><table><thead><tr><th style="width:22%">Setting</th><th style="width:30%">Default</th><th>What to know</th></tr></thead><tbody>
+<tr><td>Music folder</td><td>None</td><td>All subfolders are included. Choose it again after a page reload; the rest is remembered</td></tr>
+<tr><td>File formats</td><td>All 14</td><td>Keep at least one on</td></tr>
+<tr><td>Bit depth</td><td>16, 24, 32</td><td>Does not affect MP3 and other lossy files</td></tr>
+<tr><td>Sample rate, kHz</td><td>All six</td><td>With all six on, files with rarer rates get in too. Switch one off and only the listed rates pass</td></tr>
+<tr><td>Duration</td><td>120 to 1200 seconds</td><td>Keeps out jingles and long mixes. Clear <b>Min, sec</b> or <b>Max, sec</b> to remove that limit</td></tr>
+<tr><td>Workers</td><td>8</td><td>Files read at once, 1 to 16. More helps mostly on an SSD</td></tr>
+</tbody></table></div>
+
+<h2 id="run">Import tracks</h2>
+<div class="demo"><ol class="sequence">
+<li>Choose the folder in <b>Track import settings</b>.</li>
+<li>Check <b>DATABASE</b>. To try a small part first, set <b>Track limit</b> to the number of tracks to add; 0 means all.</li>
+<li>Press <b>Start</b>. The log shows progress. Stopping keeps the tracks already added.</li>
+<li>When the number beside <b>DATABASE</b> has grown, go on to <a href="analysis.html">Analysis</a>.</li></ol></div>
+<p>Fewer tracks than expected? Check <b>Skipped</b> in the log: a filter probably kept them out.</p>
+
+<h2 id="repeat">Importing again</h2>
+<p>Run the same import for new music. It adds only files that are not in the database yet.</p>
+<div class="tw"><table><thead><tr><th style="width:30%">What happened to the file</th><th>What a repeated import does</th></tr></thead><tbody>
+<tr><td>Nothing</td><td>Skips it. Its analysis stays</td></tr>
+<tr><td>Changed in another program</td><td>Skips it too, so DJTS keeps the old tags and analysis. See <a href="safety.html">Safety and fixes</a></td></tr>
+<tr><td>Moved or renamed</td><td>Adds it as a new track without analysis. The old entry stays. To move a whole library, read <a href="tools.html">Tools</a> before importing</td></tr>
+<tr><td>Deleted</td><td>Nothing while a duration limit or other filter is set: the track stays in the list. <b>Refresh Tags</b> in <a href="tools.html">Tools</a> finds such files</td></tr>
+</tbody></table></div>
+<p>A file DJTS has marked missing leaves the list and searches, but its analysis is kept. When the unchanged file is back in its place, import the folder with <b>Track limit</b> 0 and the track returns. Connect external drives before using <b>Refresh Tags</b>, or their tracks will all be marked missing.</p>
+<p class="sb-hint">The number beside <b>DATABASE</b> includes missing tracks.</p>
+
+<h2 id="clear">Clear the database</h2>
+<p>The bin beside <b>DATABASE</b> deletes all tracks, analysis, classifier scores and likes, and empties the current set. Audio files stay on disk.</p>
+<div class="doc-notice"><span class="sb-chip warn">No way back</span><span>No backup is made. If you only want a fresh start, create another database and keep this one.</span></div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

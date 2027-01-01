@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EXPORT</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#set">Current set</a>
+<a href="#save">Save the set</a>
+<a href="#names">File names</a>
+<a href="#lost">When the set is lost</a>
+<a href="#messages">Messages</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="download"></span>EXPORT</h1>
+<p class="lead">The <b>EXPORT</b> tab holds your current set: the tracks you have collected, in the order you added them. Listen to it here, then save it for your DJ software.</p></header>
+<h2 id="set">Current set</h2>
+<p>Tracks come from the library, from search results and from <a href="index.html">SET</a>. The tab shows how many there are. A track can be in the set once. After 20 tracks, use <b>Prev</b> and <b>Next</b> to turn pages.</p>
+<p>Play goes through the set in order. <b>Tags and genres</b> opens <a href="track.html">Track details</a>. <b>Remove from the set</b> does not ask, and your library and files stay as they are.</p>
+<p>You cannot drag tracks. To move one to the end, remove it and add it again.</p>
+<h2 id="save">Save the set</h2>
+<div class="demo"><ol class="sequence">
+<li>Type a <b>Name</b>.</li>
+<li>Under <b>Save as</b>, check one or more formats. <b>M3U</b> is checked at the start.</li>
+<li>For M3U and CSV, fill in <b>Folder for M3U and CSV</b> or pick one. A missing folder is created.</li>
+<li>Press <b>Save</b>.</li></ol></div>
+<div class="tw"><table><thead><tr><th style="width:16%">Format</th><th style="width:34%">Choose it for</th><th>What you get</th></tr></thead><tbody>
+<tr><td><b>M3U</b></td><td>Opening the set in a player or DJ software</td><td>Links to your files, not copies. It stops working if the files move</td></tr>
+<tr><td><b>CSV</b></td><td>A track list in a spreadsheet</td><td>Artist, title, album, BPM and key from tags and from SONARA, and the file path</td></tr>
+<tr><td><b>Collection</b></td><td>Working with these tracks in Rhythm Lab</td><td>A named list there; no folder needed. Every track needs SONARA <a href="analysis.html">analysis</a></td></tr>
+</tbody></table></div>
+<h2 id="names">File names</h2>
+<p>Files accept Latin letters, digits, dots and dashes; the rest turns into <code>_</code>. <code>live set</code> becomes <code>live_set.m3u</code>. A collection keeps the name as typed.</p>
+<div class="doc-notice"><span class="sb-chip warn">Files are replaced</span><span>Saving M3U or CSV overwrites a file with the same name without asking. A name fully in Cyrillic or another non-Latin script becomes <code>playlist</code>, so two such sets overwrite each other. Only the Latin letters and digits tell files apart, so make those different for each set.</span></div>
+<p>A collection with the same name keeps its tracks and gets the new ones at the end.</p>
+<h2 id="lost">When the set is lost</h2>
+<div class="doc-notice"><span class="sb-chip warn">Save first</span><span>The set lives only in the open page. Reloading or closing it, opening a database (even the same one) or clearing the database empties the set. A saved file or collection cannot be loaded back here.</span></div>
+<p>Searching, switching views and running an analysis keep it. Deleting a track from the database also removes it here. To mark tracks for good, like them in the <a href="library.html">library</a>.</p>
+<h2 id="messages">Messages</h2>
+<p>After <b>Save</b>, the top bar says what was saved and what was not. One failed format does not stop the others. <b>Open log</b> shows where each file is.</p>
+<div class="doc-folds doc-help">
+<details><summary>Save is gray</summary><p>The set is empty, no format is checked, or a search or another action is running.</p></details>
+<details><summary>Choose an export folder</summary><p>M3U or CSV is checked, but no folder is given.</p></details>
+<details><summary>Unknown current track ids</summary><p>A track in the set is marked as missing from disk, so neither M3U nor CSV is written. Remove that track, or restore its file and import the folder again.</p></details>
+<details><summary>Track has no SONARA fingerprint</summary><p>The collection was not saved. Run SONARA analysis, or save without <b>Collection</b>.</p></details>
+<details><summary>Internal Server Error</summary><p>The file probably could not be written. Close it in other programs, or choose another folder.</p></details>
+</div>
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

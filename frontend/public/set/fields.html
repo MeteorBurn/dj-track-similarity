@@ -1,50 +1,50 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Поля SONARA для построителя</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
-<nav class="toc" aria-label="Справка SET">
-<a href="#how">Как читать</a>
-<a href="#g1">Громкость</a>
-<a href="#g2">Динамика</a>
-<a href="#g3">Стерео</a>
-<a href="#g4">Тембр</a>
-<a href="#g5">Атаки и ударные</a>
-<a href="#g6">Темп и сетка</a>
-<a href="#g7">Тональность</a>
-<a href="#pairs">Сочетания</a>
-<a href="#facts">Старый замер</a></nav>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SONARA fields</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#how">How to read</a>
+<a href="#g1">Loudness</a>
+<a href="#g2">Dynamics</a>
+<a href="#g3">Stereo</a>
+<a href="#g4">Timbre</a>
+<a href="#g5">Onsets and percussion</a>
+<a href="#g6">Tempo and beatgrid</a>
+<a href="#g7">Key</a>
+<a href="#pairs">Combinations</a>
+<a href="#facts">Old measurement</a></nav>
 <article>
-<header class="doc-intro"><h1><span data-icon="activity"></span>Поля SONARA</h1>
-<p class="lead">Семь групп признаков помогают понять, почему SET выбирает трек и где лучше его сводить. Найди поле по названию или описанию и сравни звучание на примерах из своей библиотеки.</p></header>
-<p id="stamp" role="status">Загружаем данные библиотеки…</p>
-<details id="how" class="doc-help"><summary>Как читать шкалы и слушать примеры</summary>
-<p><b>Шкала от 0 до 100</b> показывает место трека в библиотеке. В таблице указаны 5-й процентиль, медиана и 95-й процентиль. Для переходов важны сами значения в LU, процентах и секундах.</p>
-<p><b>Для сравнения</b> выбраны треки с низким, средним и высоким значениями. Нажми на уровень рядом с треком, чтобы раскрыть дополнительные примеры. Громкость сохраняется исходной. Для большинства сравнений подобраны треки с близкими LUFS, а воспроизведение начинается с участка обычной для трека громкости.</p>
-<p><b>Пропуски.</b> Прочерк означает, что измерений нет. SET не подставляет среднее значение.</p></details>
-<div class="field-search"><label for="field-query">Поиск по полям</label><input id="field-query" type="search" placeholder="Например, LUFS, бас или detected_bpm" autocomplete="off" aria-controls="groups"><span id="field-count" role="status"></span></div>
+<header class="doc-intro"><h1><span data-icon="activity"></span>SONARA fields</h1>
+<p class="lead">Seven groups of fields explain why SET picks a track and where it mixes best. Find a field and compare the sound on your own tracks.</p></header>
+<p id="stamp" role="status">Loading library data…</p>
+<details id="how" class="doc-help"><summary>How to read the scales and hear the examples</summary>
+<p><b>The 0 to 100 scale</b> is a track's place in your library. The table shows the 5th percentile, the median and the 95th percentile. Transitions use the actual values in LU, percent and seconds.</p>
+<p><b>The examples</b> are tracks with a low, medium and high value. Click the level next to a track for more. Original loudness is kept. Most comparisons use similar LUFS and start at the usual loudness of the track.</p>
+<p><b>Gaps.</b> A dash means there is no measurement. SET never fills in an average.</p></details>
+<div class="field-search"><label for="field-query">Search fields</label><input id="field-query" type="search" placeholder="For example LUFS, bass or detected_bpm" autocomplete="off" aria-controls="groups"><span id="field-count" role="status"></span></div>
 <div id="groups"></div>
-<h2 id="pairs">Какие поля работают вместе</h2>
-<div class="tw"><table><thead><tr><th style="width:24%">Вопрос диджея</th><th style="width:30%">Поля вместе</th><th>Как читать</th></tr></thead><tbody>
-<tr><td>Напор растёт или только громкость?</td><td>LUFS + частота атак</td><td>Они не связаны (ρ = 0,05). Поэтому трек должен попасть в линию по обеим. Среднее скрыло бы тихий частый и громкий редкий трек.</td></tr>
-<tr><td>Как первый уходит, а второй входит?</td><td><code>loudness_curve</code> обоих + LUFS обоих</td><td>Сначала вычитаем обычный уровень каждого трека, потом сравниваем форму. Разница уровней идёт отдельно, как подсказка по гейну.</td></tr>
-<tr><td>Где кончается музыка в файле?</td><td>длительность + тишина в начале и в конце</td><td>В замере у 4997 треков из 10 000 в конце больше секунды тишины, максимум 241 с. Без поправки точка вывода уехала бы в пустоту.</td></tr>
-<tr><td>Не слипнутся ли ритмы?</td><td><code>onsets</code> обоих + темпы</td><td>Накладываем атаки в темпе первого трека. Совпавшие удары считаем один раз.</td></tr>
-<tr><td>Есть ли на что опереться при сведении?</td><td><code>beats</code> + <code>onsets</code> в окне стыка</td><td>Смотрим, стоят ли атаки на ударах именно здесь. Темпу верим, проверяем только опору для сведения.</td></tr>
-<tr><td>Трек плотный или просто громкий?</td><td>LUFS + <code>crest_factor_frame_mean_db</code></td><td>Громкий с высокими пиками звучит живо и ударно, громкий с низкими звучит стеной. Связь умеренная (−0,35), это разные вещи.</td></tr>
-<tr><td>Ярко из-за тарелок или из-за шума?</td><td>яркость + шумность + ударность</td><td>Ярко и ударно: хэты и клэпы. Ярко и шумно без ударности: шипящий фон, эффекты, пэды.</td></tr>
-<tr><td>Не пропадёт ли низ в клубе?</td><td>ширина низа + корреляция p05</td><td>Широкий низ с отрицательной корреляцией опасен. Одно из двух: повод послушать в моно.</td></tr>
-<tr><td>Есть ли внутри трека брейк?</td><td><code>loudness_range_lu</code> + <code>loudness_curve</code></td><td>Число говорит, что перепады есть. Кривая показывает, где они.</td></tr>
+<h2 id="pairs">Fields that work together</h2>
+<div class="tw"><table><thead><tr><th style="width:24%">DJ question</th><th style="width:30%">Fields together</th><th>How to read them</th></tr></thead><tbody>
+<tr><td>Is the drive rising, or only the loudness?</td><td>LUFS + onset density</td><td>Unrelated (ρ = 0.05), so a track must fit the arc on both. An average would hide a quiet busy or a loud sparse track.</td></tr>
+<tr><td>How does the first leave and the second enter?</td><td><code>loudness_curve</code> of both + LUFS of both</td><td>Each track's usual level is subtracted first, then the shapes are compared. The level difference is a separate gain hint.</td></tr>
+<tr><td>Where does the music in the file end?</td><td>duration + silence at the start and end</td><td>In the measurement, 4997 of 10,000 tracks ended with over a second of silence, 241 s at most. Uncorrected, the exit point would land in silence.</td></tr>
+<tr><td>Will the rhythms blur?</td><td><code>onsets</code> of both + tempos</td><td>Onsets are overlaid at the first track's tempo. Hits that coincide count once.</td></tr>
+<tr><td>Is there something to hold on to while mixing?</td><td><code>beats</code> + <code>onsets</code> in the transition</td><td>Checks whether onsets fall on the beats right here. The tempo itself is trusted.</td></tr>
+<tr><td>Is the track dense or just loud?</td><td>LUFS + <code>crest_factor_frame_mean_db</code></td><td>Loud with high peaks sounds lively and punchy, loud with low peaks sounds like a wall. The link is moderate (−0.35).</td></tr>
+<tr><td>Bright from cymbals or from noise?</td><td>brightness + noisiness + percussion</td><td>Bright and percussive: hats and claps. Bright and noisy without percussion: hiss, effects, pads.</td></tr>
+<tr><td>Will the low end vanish in a club?</td><td>low-end width + correlation p05</td><td>A wide low end with negative correlation is risky. Either one alone is a reason to listen in mono.</td></tr>
+<tr><td>Is there a break inside the track?</td><td><code>loudness_range_lu</code> + <code>loudness_curve</code></td><td>The number says there are swings. The curve shows where.</td></tr>
 </tbody></table></div>
-<h2 id="facts">Старый замер от 25.12.2026</h2><p>Числа посчитаны один раз на прежней базе из 10 000 треков и до новой SONARA. Сами они не обновляются. На первых 400 треках новой SONARA 01.01.2027 главные связи те же: LUFS и <code>crest_factor_db</code> −0,91, ширина и средняя корреляция −0,81, яркость и шумность 0,86 (Спирмен).</p>
-<div class="tw"><table><thead><tr><th>Что</th><th>Замер, 10 000 треков</th><th>Что из этого следует</th></tr></thead><tbody>
-<tr><td>Треков в базе</td><td>10 000, все с анализом SONARA</td><td>Все числа ниже по 10 000.</td></tr>
-<tr><td>LUFS и <code>crest_factor_db</code></td><td class="fact">−0,91</td><td>Это почти одно и то же. Для плотности берём покадровый крест, у него −0,35.</td></tr>
-<tr><td><code>stereo_side_ratio</code> и <code>stereo_correlation_mean</code></td><td class="fact">−0,81</td><td>Оставляем ширину, среднюю корреляцию не показываем.</td></tr>
-<tr><td>Стык по LUFS и по форме расходится больше 2 LU</td><td class="fact">51,2 % из 200 000 пар</td><td>Расхождение всегда равно разнице LUFS двух треков. Значит, спор решается: форма для вывода, разница для гейна.</td></tr>
-<tr><td><code>true_peak_dbtp</code> выше 0</td><td class="fact">55,7 %</td><td>Только справка, без значка.</td></tr>
-<tr><td>Громкость и частота атак</td><td class="fact">0,05</td><td>Складывать в одну «интенсивность» нельзя.</td></tr>
-<tr><td>Яркость и шумность</td><td class="fact">0,84</td><td>В выбор идёт одна яркость.</td></tr>
-<tr><td>Mel-полосы и LUFS</td><td class="fact">0,48–0,62, после поправки до 0,20</td><td>Берём разницу полос между собой, а не уровень.</td></tr>
+<h2 id="facts">Old measurement, 25 December 2026</h2><p>Calculated once on an earlier database of 10,000 tracks, before the new SONARA. On the first 400 tracks of the new SONARA (1 January 2027) the main links hold: LUFS and <code>crest_factor_db</code> −0.91, width and mean correlation −0.81, brightness and noisiness 0.86 (Spearman).</p>
+<div class="tw"><table><thead><tr><th>What</th><th>Measured, 10,000 tracks</th><th>What follows</th></tr></thead><tbody>
+<tr><td>Tracks in the database</td><td>10,000, all with SONARA analysis</td><td>All numbers below cover all 10,000.</td></tr>
+<tr><td>LUFS and <code>crest_factor_db</code></td><td class="fact">−0.91</td><td>Almost the same thing. Density uses the per-frame crest, which has −0.35.</td></tr>
+<tr><td><code>stereo_side_ratio</code> and <code>stereo_correlation_mean</code></td><td class="fact">−0.81</td><td>Width stays, mean correlation is not shown.</td></tr>
+<tr><td>Judging a transition by LUFS and by shape differs by over 2 LU</td><td class="fact">51.2% of 200,000 pairs</td><td>The gap always equals the LUFS difference. So shape gives the verdict, the difference goes to gain.</td></tr>
+<tr><td><code>true_peak_dbtp</code> above 0</td><td class="fact">55.7%</td><td>For information only, no chip.</td></tr>
+<tr><td>Loudness and onset density</td><td class="fact">0.05</td><td>They cannot be merged into one “intensity”.</td></tr>
+<tr><td>Brightness and noisiness</td><td class="fact">0.84</td><td>Only brightness is used for picking.</td></tr>
+<tr><td>Mel bands and LUFS</td><td class="fact">0.48–0.62, up to 0.20 after correction</td><td>The difference between bands is used, not their level.</td></tr>
 </tbody></table></div>
-<p>Числа пар: Пирсон, кроме громкости с атаками (Спирмен, как и на графиках). У одного трека (Unknown Artist - Discussions [UNK011]) максимум громкости выше 0 LUFS. Причину не проверял, на построитель это не влияет.</p>
+<p>Pair numbers are Pearson, except loudness with onsets (Spearman). One track (Unknown Artist - Discussions [UNK011]) has a loudness maximum above 0 LUFS. The cause was not checked; SET is not affected.</p>
 </article>
 </main>
 <script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script src="fields.js"></script></body></html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tools</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#refresh">Refresh Tags</a>
+<a href="#genres">Save Genres</a>
+<a href="#check">Validate DB and optimization</a>
+<a href="#windows">Rhythm Lab and Audio Dedup</a>
+<a href="#move">Move the library</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="wrench"></span>Tools</h1>
+<p class="lead">Five buttons in panel <b>1. Database and analysis</b> that work on the whole library.</p></header>
+<h2 id="refresh">Refresh Tags</h2>
+<p><b>Refresh Tags</b> starts at once and reads every track’s tags and file details again. It never changes your files. A track whose file is gone is marked missing: it leaves the list and searches, but its analysis and like are kept.</p>
+<p>A file whose size or date changed since import is reported as failed in the log and keeps its old tags in DJTS. So edit tags in other programs before you import. For those already in, see <a href="safety.html">Safety and fixes</a>.</p>
+<div class="doc-notice"><span class="sb-chip warn">Connect the drive first</span><span>If the music drive is off, all its tracks are marked missing and disappear from the list. Nothing is deleted.</span></div>
+<h3>Bring the tracks back, with analysis and likes</h3>
+<div class="demo"><ol class="sequence"><li>Connect the drive under the same letter as before.</li>
+<li>In <b>Track import settings</b>, choose the music folder. Keep the filters at least as wide as when you imported: files outside them stay hidden.</li>
+<li>Check only <b>DATABASE</b>, set <b>Track limit</b> to 0 and press <b>Start</b>.</li></ol>
+</div>
+
+<h2 id="genres">Save Genres</h2>
+<p><b>Save Genres</b> writes up to three MAEST genres into the Genre tag of each audio file, such as “Minimal; Deep House”. Other tags stay. It is gray until <a href="analysis.html">MAEST analysis</a> has found genres.</p>
+<div class="doc-notice"><span class="sb-chip warn">No undo</span><span>The old Genre value is replaced in your audio files across the whole library, and no copy is kept. Stopping does not restore files already written. Check a few tracks in <a href="track.html">Track details</a> first, and back up your music if the old genres matter.</span></div>
+<p>Save genres before a duplicate search, not after it: older <a href="dedup.html">Audio Dedup</a> reports go out of date.</p>
+
+<h2 id="check">Validate DB and optimization</h2>
+<p><b>Validate DB</b> checks the database and changes nothing. Missing files are warnings and stay in the list; damaged data is an error. Problems are listed in the log.</p>
+<p>After a check with 0 errors, DJTS asks <b>Optimize the database?</b> This tidies the file and can make it smaller; tracks and analysis stay the same. <b>No</b> skips it. Before choosing <b>Yes</b>:</p>
+<ul><li>Free two to three times the database size on its drive.</li><li>Allow several minutes. It cannot be stopped.</li></ul>
+<p>A temporary backup is deleted when the final check passes. If that check fails, the backup stays and the message says where.</p>
+
+<h2 id="windows">Rhythm Lab and Audio Dedup</h2>
+<p><b>Rhythm Lab</b> starts the separate tool where classifiers are trained and opens it in a new tab. <b>Audio Dedup</b> finds copies of the same recording: see <a href="dedup.html">its page</a>.</p>
+
+<h2 id="move">Move the library</h2>
+<p>After moving your music to another folder or disk, do not press <b>Refresh Tags</b> and do not import the new folder first. Keep the same subfolders. Stop DJTS, open PowerShell in its folder and run this with your paths: <code>.\.venv\Scripts\dj-sim.exe relocate-library "D:\Music" "E:\Music" --db "database\database.sqlite"</code>. This only previews the move. Check that <code>tracks_matched</code> is the number you expect, and that <code>missing_files</code> and <code>conflicts</code> are both 0. Tracks already marked missing count too: put back any file it names. Then run the same line with <code>--apply</code> at the end. Analysis and likes stay.</p>
+
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

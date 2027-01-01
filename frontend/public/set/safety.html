@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Safety and fixes</title><link rel="icon" href="data:,"><script src="boot.js"></script><link rel="stylesheet" href="builder.css"><link rel="stylesheet" href="studio.css"></head><body><main class="doc sb">
+<nav class="toc" aria-label="DJTS guide">
+<a href="#undo">What can be undone</a>
+<a href="#files">Where your files are</a>
+<a href="#backup">Make your own backup</a>
+<a href="#fixes">Messages and fixes</a></nav>
+<article>
+<header class="doc-intro"><h1><span data-icon="shield-check"></span>Safety and fixes</h1>
+<p class="lead">What each action changes, what you can take back, how to make your own backup, and what to do when something fails.</p></header>
+<h2 id="undo">What can be undone</h2>
+<p>Searching, listening, <a href="map.html">Results map</a>, <b>Validate DB</b> and looking for duplicates change neither your music nor the library. Only two actions touch audio files: <b>Save Genres</b> and deleting in <b>Audio Dedup</b>.</p>
+<div class="tw"><table><thead><tr><th style="width:25%">Action</th><th>What it changes</th><th style="width:36%">Can you undo it?</th></tr></thead><tbody>
+<tr><td><a href="tools.html">Save Genres</a></td><td>Replaces the Genre tag in your audio files</td><td><span class="sb-chip warn">No</span> Only from your own backup of the music</td></tr>
+<tr><td><a href="dedup.html">Audio Dedup</a>, <b>Permanent</b></td><td>Erases the files, with their likes, analysis and Rhythm Lab labels</td><td><span class="sb-chip warn">No</span></td></tr>
+<tr><td>Audio Dedup, <b>Recycle bin</b></td><td>Removes the same things, but the files go to the bin</td><td><span class="sb-chip warn">File only</span> Likes, analysis and labels are gone</td></tr>
+<tr><td><a href="import.html">Clear the database</a></td><td>Deletes all tracks, analysis, scores, likes and search ratings</td><td><span class="sb-chip warn">No</span> Only from your own backup</td></tr>
+<tr><td><a href="track.html">Delete from the database</a></td><td>The same for one track. The file stays</td><td><span class="sb-chip warn">No</span> Import and analyze it again; the like is gone</td></tr>
+<tr><td><a href="export.html">Saving</a> M3U or CSV</td><td>Overwrites a file with the same name without asking</td><td><span class="sb-chip warn">No</span></td></tr>
+<tr><td>Reloading the page or opening a database</td><td>Empties the current set</td><td><span class="sb-chip warn">No</span> Save the set first</td></tr>
+<tr><td><a href="analysis.html">Reset</a> a model</td><td>Deletes its results for all tracks</td><td>Run the analysis again</td></tr>
+<tr><td><a href="classifier.html">Classifier</a>: play or bin</td><td>Deletes its scores; play then scores again</td><td>Score again</td></tr>
+<tr><td><b>Refresh Tags</b></td><td>Updates tags in the database and hides tracks without a file</td><td>Hidden tracks can <a href="tools.html">return</a></td></tr>
+<tr><td>Import, analysis</td><td>Adds tracks or results</td><td>Delete the track or reset the model</td></tr>
+<tr><td>Saving a <b>Collection</b></td><td>Adds tracks to a Rhythm Lab list</td><td>In Rhythm Lab</td></tr>
+<tr><td>Optimizing</td><td>Tidies the database file, same content</td><td>Nothing to undo</td></tr>
+<tr><td>Moving the library</td><td>File paths in the database</td><td>Move back the same way</td></tr>
+<tr><td>Deleting a duplicate report</td><td>Removes the report, not the music</td><td>Search again</td></tr>
+<tr><td>Likes, thumbs</td><td>Your own marks</td><td>Press again</td></tr>
+</tbody></table></div>
+
+<h2 id="files">Where your files are</h2>
+<p>Paths start from the DJTS folder.</p>
+<div class="tw"><table><thead><tr><th style="width:42%">Place</th><th>What is there</th></tr></thead><tbody>
+<tr><td><code>database</code></td><td>Libraries, unless you chose another folder. The usual one is <code>database.sqlite</code></td></tr>
+<tr><td><code>tools\rhythm-lab\database</code></td><td>Rhythm Lab labels and collections, shared by all libraries</td></tr>
+<tr><td><code>tools\audio-dedup\data\reports</code></td><td>Duplicate reports</td></tr>
+<tr><td><code>logs</code></td><td>Full log, including file paths</td></tr>
+</tbody></table></div>
+
+<h2 id="backup">Make your own backup</h2>
+<p>DJTS makes none for you. Copy the database before clearing a database, deleting many duplicates or moving the library.</p>
+<div class="demo"><ol class="sequence"><li>Stop any running job, then press the power button, <b>Stop all servers and close the tab</b>.</li>
+<li>Copy the <code>.sqlite</code> file and every file beside it whose name starts the same way.</li>
+<li>Before deleting duplicates, copy the Rhythm Lab folder above too.</li></ol>
+<p>To restore, stop DJTS, move the current files of that name away and put the whole copy in their place. Do not mix old and new files.</p></div>
+<p>This copy does not contain your music. Back that up separately before <b>Save Genres</b> or permanent deletion.</p>
+
+<h2 id="fixes">Messages and fixes</h2>
+<div class="doc-folds doc-help">
+<details open><summary><strong>Tags edited in another program, “Source file changed…”</strong></summary><p>A file edited after import is locked out: DJTS will not update, tag or delete it. The fix works track by track. Open <a href="track.html">Track details</a>, press <b>Delete from the database</b>, then import its folder and analyze the track again. Its like, scores and old analysis are lost.</p></details>
+<details><summary><strong>“Cannot … while jobs are running”</strong></summary><p>Something is still working, perhaps started in another browser tab. Wait or press the stop button. Optimization cannot be stopped.</p></details>
+<details><summary><strong>Tracks vanished from the list</strong></summary><p>Clear the search and filters in the <a href="library.html">library</a>. If DATABASE shows more tracks than the list, the rest are marked missing. <a href="tools.html">Bring them back</a>. <b>Validate DB</b> names files it cannot find.</p></details>
+<details><summary><strong>“Could not open the containing folder”</strong></summary><p>The file was moved or deleted, or its drive is off. Put it back.</p></details>
+<details><summary><strong>The database check found errors</strong></summary><p>Open the log. If it names one model’s data, reset that model and analyze again. If the database file itself is damaged, restore your backup.</p></details>
+<details><summary><strong>“insufficient free space on…”</strong></summary><p>Optimization did not start and nothing changed. Free some space and run <b>Validate DB</b> again.</p></details>
+<details><summary><strong>“This library database is missing…” or “has no…”</strong></summary><p>The database comes from an older DJTS. Create a new one, then import and analyze your music there.</p></details>
+</div>
+
+</article>
+</main><script src="icons.js"></script><script src="engine.js"></script><script src="library.js"></script><script src="common.js"></script><script src="deck.js"></script><script>docHeader();</script></body></html>

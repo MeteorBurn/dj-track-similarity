@@ -199,7 +199,7 @@ On a library created before SONARA stored timelines, SONARA analysis stops with 
 
 ## 🎚️ Main workflows
 
-The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET BUILDER** opens the set builder. **RHYTHM LAB** starts the lab in a new browser tab. **GUIDE** opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
+The top bar switches workspaces: **LIBRARY** shows the analysis, library, and search panels side by side, and **SET BUILDER** opens the set builder. **RHYTHM LAB** starts the lab in a new browser tab. The book icon (**Guide**) opens the built-in guide, which explains every step from import to maintenance. The bar also holds the theme toggle, the log, a stop button for the running stage, and the power button. The interface and the guide are in English. Search tabs are REFERENCE, PROMPT, and CLASSIFIER; the EXPORT tab beside them holds the current set.
 
 ### 1. 🔍 Rediscover your own library
 
@@ -289,7 +289,7 @@ SQLite databases, logs, reports, and promoted classifier artifacts reveal librar
 
 ## 📚 Documentation
 
-The **GUIDE** button in the app opens the current user guide. The docs site starts at the [project guide](docs/dj-track-similarity/project-guide.md). It is temporarily unmaintained and may describe older behavior. Use this README and the guide for current behavior. Reference pages cover [Configuration](docs/dj-track-similarity/reference/configuration.md), [Database](docs/dj-track-similarity/reference/database.md), [SONARA integration](docs/dj-track-similarity/reference/sonara-integration.md), and [Tools and scripts](docs/dj-track-similarity/tools-and-scripts/index.md).
+The book icon (**Guide**) in the top bar of the app opens the current user guide. The docs site starts at the [project guide](docs/dj-track-similarity/project-guide.md). It is temporarily unmaintained and may describe older behavior. Use this README and the guide for current behavior. Reference pages cover [Configuration](docs/dj-track-similarity/reference/configuration.md), [Database](docs/dj-track-similarity/reference/database.md), [SONARA integration](docs/dj-track-similarity/reference/sonara-integration.md), and [Tools and scripts](docs/dj-track-similarity/tools-and-scripts/index.md).
 
 ---
 

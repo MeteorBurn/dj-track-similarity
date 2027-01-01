@@ -1470,9 +1470,18 @@ export function App() {
           <button type="button" aria-pressed={!setOpen} onClick={() => setSetOpen(false)}><ListMusic size={17} aria-hidden="true" />LIBRARY</button>
           <button type="button" aria-pressed={setOpen} onClick={() => setSetOpen(true)}><ChartSpline size={17} aria-hidden="true" />SET BUILDER</button>
           <button type="button" className={rhythmLabRunning ? "running" : undefined} disabled={busy} title={`${rhythmLabRunning ? "Open" : "Start"} Rhythm Lab in a new tab`} onClick={() => void handleLaunchRhythmLab()}><FlaskConical size={17} aria-hidden="true" />RHYTHM LAB</button>
-          <button type="button" aria-haspopup="dialog" title="How to work with DJTS, step by step" onClick={() => setGuidePage(lastGuidePage.current)}><BookOpen size={17} aria-hidden="true" />GUIDE</button>
         </nav>
         <div className="topbar-actions">
+          <button
+            className="icon-button guide-button"
+            title="Guide: how to work with DJTS, step by step"
+            aria-label="Guide"
+            aria-haspopup="dialog"
+            onClick={() => setGuidePage(lastGuidePage.current)}
+            type="button"
+          >
+            <BookOpen size={16} />
+          </button>
           <button
             className="icon-button theme-toggle-button"
             title="Toggle theme"

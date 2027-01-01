@@ -592,6 +592,19 @@ h2 {
   min-width: 0;
 }
 
+/* Icon and background share one hue: the navigation icons' blue in the dark theme, the accent in the light one. */
+.guide-button,
+.guide-button:hover:not(:disabled) {
+  --guide-tone: var(--signal-text, var(--accent));
+  background: color-mix(in srgb, var(--guide-tone) 14%, transparent);
+  border-color: transparent;
+  color: var(--guide-tone);
+}
+
+.guide-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--guide-tone) 24%, transparent);
+}
+
 .theme-toggle-button {
   background: var(--surface-muted);
   border-color: var(--border);

@@ -6,8 +6,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CopyX,
   Download,
+  Fingerprint,
   FolderCheck,
   ListChecks,
   Loader2,
@@ -302,7 +302,7 @@ export function AudioDedupDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <header className="dedup-title">
-          <h2 id="dedup-title"><CopyX size={19} /> Audio Dedup</h2>
+          <h2 id="dedup-title"><Fingerprint size={19} /> Audio Dedup</h2>
           {activeReport && (
             <>
               <div className="dedup-totals">

@@ -6646,17 +6646,17 @@ th.cluster-map-number { text-align: right; }
 :root[data-theme="dark"] :is(.sb-funnel i, .sb-scale .bar i, .trk .bar i) { background: var(--signal); }
 :root[data-theme="dark"] .cluster-map-button[data-ready]::after, :root[data-theme="dark"] .cluster-map-loading-progress::before { background: var(--signal); }
 :root[data-theme="dark"] :is(.log-levels [aria-pressed="true"], button.feature-badge[aria-pressed="true"], #found button[aria-pressed="true"], .trk.on .sb-play) { background: var(--signal); border-color: transparent; color: var(--on-signal); }
-/* Player sliders: a cyan-to-blue fill with a soft neon halo. --fill (0 to 1) comes from PlayerDock.
+/* Player sliders: a cyan-to-blue fill with a soft neon halo. --fill (0 to 1) comes from PlayerDock and deck.js.
    16px is the thumb, so the fill always ends at its centre. */
-:root[data-theme="dark"] .player-dock input[type="range"] { appearance: none; cursor: pointer; background: radial-gradient(closest-side, color-mix(in srgb, var(--signal) 50%, transparent), transparent) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat; }
-:root[data-theme="dark"] .player-dock input[type="range"]::-webkit-slider-runnable-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
-:root[data-theme="dark"] .player-dock input[type="range"]::-moz-range-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
-:root[data-theme="dark"] .player-dock input[type="range"]::-webkit-slider-thumb { appearance: none; margin-top: -5px; box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
-:root[data-theme="dark"] .player-dock input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
-:root[data-theme="dark"] .player-dock input[type="range"]:is(:hover, :active, :focus-visible):not(:disabled)::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 35%, transparent), 0 0 14px 2px var(--signal); }
-:root[data-theme="dark"] .player-dock input[type="range"]:disabled { background: none; cursor: not-allowed; }
-:root[data-theme="dark"] .player-dock input[type="range"]:disabled::-webkit-slider-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
-:root[data-theme="dark"] .player-dock input[type="range"]:disabled::-moz-range-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"] { appearance: none; cursor: pointer; background: radial-gradient(closest-side, color-mix(in srgb, var(--signal) 50%, transparent), transparent) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]::-webkit-slider-runnable-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]::-moz-range-track { height: 6px; border: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand-start), var(--signal)) 0 0 / calc(8px + (100% - 16px) * var(--fill)) 100% no-repeat, var(--border); }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]::-webkit-slider-thumb { appearance: none; margin-top: -5px; box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--signal); border-radius: 50%; background: #ffffff; box-shadow: 0 0 10px 1px var(--signal); transition: box-shadow 140ms; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]:is(:hover, :active, :focus-visible):not(:disabled)::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 35%, transparent), 0 0 14px 2px var(--signal); }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]:disabled { background: none; cursor: not-allowed; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]:disabled::-webkit-slider-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
+:root[data-theme="dark"] :is(.player-dock, .deck-vol) input[type="range"]:disabled::-moz-range-thumb { border-color: var(--text-disabled); background: var(--surface-raised); box-shadow: none; }
 /* The logo bars move while a track plays and hold still on pause. Each bar has its own tempo, so they never line up. */
 @keyframes brand-wave-bar { 50% { transform: scaleY(.78); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -6668,3 +6668,24 @@ th.cluster-map-number { text-align: right; }
   .brand-wave path:nth-child(6) { animation-duration: 2.9s; }
   .app-shell:has(.player-state[data-state="playing"]) .brand-wave path { animation-play-state: running; }
 }
+/* SET BUILDER decks: cyan-blue and orange, clear of the button blue and of the amber used for warnings. */
+:root[data-theme="dark"] { --deck-a: #22c3f5; --deck-b: #ff8a3d; --wave-low: var(--deck-a); --wave-mid: var(--deck-b); }
+:root[data-theme="dark"] .sb-card:not(.on) { border-left: 1px solid var(--border-muted); }
+:root[data-theme="dark"] .sb-card.on { border-left-width: 1px; }
+:root[data-theme="dark"] .sb-card .sb-spark path { opacity: .85; }
+:root[data-theme="dark"] .sb-card .sb-spark .cue { stroke: var(--text-strong); }
+/* The track outline on the Character chart glows like the player slider. The fill is faint, or its shadow would hide the grid. */
+:root[data-theme="dark"] .sb-radar .me { stroke: url(#radar-stroke) var(--signal-text); fill-opacity: .07; filter: drop-shadow(0 0 2px var(--signal)) drop-shadow(0 0 7px var(--signal)); }
+/* The arc on the timeline glows too, and its glow slowly breathes. */
+:root[data-theme="dark"] .ribbon .sb-target { stroke: url(#arc-stroke) var(--signal-text); filter: drop-shadow(0 0 2px var(--signal-text)) drop-shadow(0 0 5px var(--signal)) drop-shadow(0 0 9px var(--signal)); }
+@keyframes arc-glow { 50% { filter: drop-shadow(0 0 2px transparent) drop-shadow(0 0 5px transparent) drop-shadow(0 0 9px transparent); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme="dark"] .ribbon .sb-target { animation: arc-glow 4s ease-in-out infinite; }
+}
+/* The player of SET BUILDER matches the library player: a plain card and a solid blue play disc. */
+:root[data-theme="dark"] .deck { background: var(--surface-subtle); border: 1px solid var(--border); }
+:root[data-theme="dark"] .deck.playing { animation: deck-in 220ms cubic-bezier(.23, 1, .32, 1); }
+:root[data-theme="dark"] .platter { color: var(--on-signal); }
+:root[data-theme="dark"] .platter .hub { fill: var(--signal); }
+:root[data-theme="dark"] .platter .mark { stroke: var(--signal-text); }
+:root[data-theme="dark"] .platter:hover .hub { filter: brightness(1.12); }

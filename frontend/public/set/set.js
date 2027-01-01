@@ -205,6 +205,8 @@ function timeline() {
   const last = rows[rows.length - 1];
   return { rows, total: last.at + last.out - last.into };
 }
+/* Градиент линии от бирюзы к синему; в тёмной теме его берут styles.css. Координаты свои: у ровной арки нет высоты. */
+const neonStroke = (id, x1, x2) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" x2="${x2}"><stop style="stop-color:var(--brand-start)"/><stop offset="1" style="stop-color:var(--signal)"/></linearGradient></defs>`;
 function hero() {
   const el = $("#hero"), set = S.set, r = S.recipe, show = set && set.items.length === r.count && S.view !== "calc", n = r.count, line = show ? timeline() : null, tally = { good: 0, ok: 0, unsure: 0, bad: 0 };
   if (show) for (let i = 0; i < n - 1; i++) tally[seamOf(i).verdict]++;
@@ -222,7 +224,7 @@ function hero() {
   const L = 28, R = 32, w = W - L - R, top = 12, tall = compact ? 44 : 58, mid = compact ? 79 : 101, half = compact ? 16 : 24, y = (v) => top + ((100 - v) / 100) * tall;
   const X = show ? (s) => L + (s / line.total) * w : null, cx = Array.from({ length: n }, (_, i) => { if (!show) return L + (w / n) * (i + 0.5); const q = line.rows[i]; return (X(q.at + q.head) + X(q.at + q.out - q.into)) / 2; });
   const at = (f) => { const i = Math.min(n - 2, Math.floor(f)); return cx[i] + (cx[i + 1] - cx[i]) * (f - i); }, tx = (k) => at((k / (r.points.length - 1)) * (n - 1)), slots = Engine.plan(db, r);
-  let s = `<svg class="ribbon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Set timeline: tracks, transitions and the arc curve">`;
+  let s = `<svg class="ribbon" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Set timeline: tracks, transitions and the arc curve">${neonStroke("arc-stroke", L, W - R)}`;
   for (const v of [0, 50, 100]) s += `<line class="sb-gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
   s += `<path class="sb-band" d="M${r.points.map((v, k) => `${tx(k)},${y(Math.min(100, v + 12))}`).join(" L")} L${r.points.map((v, k) => `${tx(k)},${y(Math.max(0, v - 12))}`).reverse().join(" L")} Z"/>`;
   // Темп по плану на своей шкале справа: внизу наименьший, вверху наибольший.
@@ -329,7 +331,7 @@ const AXES = [["cent", "Brightness", (t) => `${Math.round(t.cent)} Hz`], ["crest
 function radar(t, goal) {
   const P = (i, v) => { const a = (i / 5) * 2 * Math.PI - Math.PI / 2, r = 8 + (v / 100) * 62; return `${(105 + Math.cos(a) * r).toFixed(1)},${(88 + Math.sin(a) * r).toFixed(1)}`; }, poly = (f, c) => `<polygon class="${c}" points="${AXES.map(([k], i) => P(i, f(k))).join(" ")}"/>`, full = AXES.every(([k]) => goal[k] != null);
   const complete = AXES.every(([k]) => t.pct[k] != null);
-  return `<div class="sb-radar">${complete ? `<svg viewBox="0 0 210 172" role="img" aria-label="Track character against the target for this slot">${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([, n], i) => { const [x, y] = P(i, 122).split(","); return `<text x="${x}" y="${+y + 4}" text-anchor="${i === 0 ? "middle" : i < 3 ? "start" : "end"}" ${i && i < 3 ? 'dx="-14"' : i > 2 ? 'dx="14"' : ""}>${n}</text>`; }).join("")}</svg>` : '<p class="sb-hint">Some measurements are missing. Only available values are shown.</p>'}<dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl></div>`;
+  return `<div class="sb-radar">${complete ? `<svg viewBox="0 0 210 172" role="img" aria-label="Track character against the target for this slot">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([, n], i) => { const [x, y] = P(i, 122).split(","); return `<text x="${x}" y="${+y + 4}" text-anchor="${i === 0 ? "middle" : i < 3 ? "start" : "end"}" ${i && i < 3 ? 'dx="-14"' : i > 2 ? 'dx="14"' : ""}>${n}</text>`; }).join("")}</svg>` : '<p class="sb-hint">Some measurements are missing. Only available values are shown.</p>'}<dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl></div>`;
 }
 function trackTab() {
   const set = S.set, i = S.slot, id = set.items[i], t = T(id);

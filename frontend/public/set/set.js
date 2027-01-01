@@ -345,22 +345,47 @@ function setPanel() {
 
 /* ---------- разбор трека ---------- */
 const AXES = [["cent", "Brightness", (t) => `${Math.round(t.cent)} Hz`], ["crestF", "Punch", (t) => `${num(t.crestF)} dB`], ["perc", "Percussion", (t) => `${Math.round(t.perc * 100)}%`], ["bass", "Low end", (t) => `${signed(t.bass)} dB`], ["side", "Width", (t) => `${num(t.side * 100)}%`]];
+/* Тусклый знак у заголовка схемы: как её читать. Системная подсказка сама узкой не бывает, поэтому строки по 40 знаков переносятся здесь. */
+const about = (text) => `<span class="sb-about" role="img" tabindex="0" aria-label="${text}" title="${text.replace(/(.{1,40})(?: |$)/g, "$1\n").trim()}">${icon("circle-alert")}</span>`;
 function radar(t, goal) {
   const P = (i, v) => { const a = (i / 5) * 2 * Math.PI - Math.PI / 2, r = 8 + (v / 100) * 62; return `${(105 + Math.cos(a) * r).toFixed(1)},${(88 + Math.sin(a) * r).toFixed(1)}`; }, poly = (f, c) => `<polygon class="${c}" points="${AXES.map(([k], i) => P(i, f(k))).join(" ")}"/>`, full = AXES.every(([k]) => goal[k] != null);
   const complete = AXES.every(([k]) => t.pct[k] != null);
   return `<div class="sb-radar">${complete ? `<svg viewBox="-14 4 238 148" role="img" aria-label="Track character against the target for this slot: ${AXES.map(([, n, f]) => `${n} ${f(t)}`).join(", ")}">${neonStroke("radar-stroke", 20, 190)}${[25, 50, 75, 100].map((v) => poly(() => v, "ring")).join("")}${poly((k) => t.pct[k], "me")}${full ? poly((k) => goal[k], "goal") : ""}${AXES.map(([k, n, f], i) => { const right = i < 3, [x, y] = P(i, i === 1 || i === 4 ? 122 : 100).split(",").map(Number), at = x + (i === 2 ? 10 : i === 3 ? -10 : 0), two = `x="${at}" dy="10.5"`; return `<text text-anchor="${i ? (right ? "start" : "end") : "middle"}"><title>Library position: ${t.pct[k]} of 100</title><tspan x="${at}" y="${i ? (i === 1 || i === 4 ? y : y - 6) : y - 5}">${n}</tspan><tspan class="value" ${i ? two : 'dx="4"'}>${f(t)}</tspan></text>`; }).join("")}</svg>` : `<p class="sb-hint">Some measurements are missing. Only available values are shown.</p><dl>${AXES.map(([k, n, f]) => `<div title="${t.pct[k] == null ? "No data" : `Library position: ${t.pct[k]} of 100`}"><dt>${n}</dt><dd>${t[k] == null ? "—" : f(t)}</dd></div>`).join("")}</dl>`}</div>`;
 }
-/* Тональность с соседями и громкость. Пиковые LUFS повторяют средний (0,91–0,96), поэтому их здесь нет. */
-function facts(t, i) {
-  const cell = (name, value, unit, hint) => `<div title="${hint}"><dt>${name}</dt><dd>${value == null ? "—" : `${value}${unit ? ` <small>${unit}</small>` : ""}`}</dd></div>`;
-  const near = (from, to, word) => (from?.key && to?.key ? `<span title="${keyMove(from.key, to.key)}">${word} <b>${from.key} → ${to.key}</b>${S.set.keys ? ` ${keyMove(from.key, to.key)}` : ""}</span>` : "");
-  // Вход уже описан в «Why this track», когда тональность участвует в подборе.
-  const moves = (S.set.keys ? "" : near(T(S.set.items[i - 1]), t, "In")) + near(t, T(S.set.items[i + 1]), "Out");
-  return `<h3>Key and loudness${moves ? ` <small class="sb-moves">${moves}</small>` : ""}</h3><dl class="sb-facts">
-    ${cell("Key", t.key && `<b class="sb-key" data-key="${t.key}">${t.key}</b>`, "", "Camelot key. Neighboring codes mix without clashing notes")}
-    ${cell("Loudness", num(t.lufs), "LUFS", `Average over the track. Library position: ${t.pct.lufs} of 100`)}
-    ${cell("Range", t.lra == null ? null : num(t.lra), "LU", "Gap between quiet and loud parts. Low: the track runs evenly. High: a deep break or a long build-up")}
-    ${cell("True peak", t.tp == null ? null : signed(t.tp), "dBTP", "The highest peak. Above 0 it may distort on playback: leave headroom")}</dl>`;
+/* Размах, как его считает SONARA: 10–95% трёхсекундных окон, без тех, что тише среднего на 20 LU. */
+function loudSpan(t) {
+  const v = t.lc.map((x) => x / 10).filter((x) => x > -70); if (!v.length) return null;
+  const gate = 10 * Math.log10(v.reduce((s, x) => s + 10 ** (x / 10), 0) / v.length) - 20, kept = v.filter((x) => x >= gate).sort((a, b) => a - b);
+  return [0.1, 0.95].map((q) => kept[Math.round(q * (kept.length - 1))]);
+}
+/* Циферблат громкости, от −24 до +3 дБ. Пиковые LUFS повторяют средний (0,91–0,96), поэтому их здесь нет. */
+function loudness(t) {
+  const at = (v, r) => { const a = ((Engine.clamp(v, -24, 3) + 24) / 27 * 270 - 225) * Math.PI / 180; return `${(85 + Math.cos(a) * r).toFixed(1)},${(84 + Math.sin(a) * r).toFixed(1)}`; };
+  const arc = (c, a, b) => `<path class="${c}" d="M${at(a, 58)} A58,58 0 ${+(b - a > 18)} 1 ${at(b, 58)}"/>`, mark = (c, v, r1, r2) => `<path class="${c}" d="M${at(v, r1)} L${at(v, r2)}"/>`;
+  const place = (k) => (t.pct[k] == null ? "" : `. Library position: ${t.pct[k]} of 100`), span = loudSpan(t), lufs = num(t.lufs), range = t.lra == null ? "—" : `${num(t.lra)} LU`, peak = t.tp == null ? "—" : `${signed(t.tp)} dBTP`;
+  const label = (x, n, v, hint) => `<text text-anchor="middle"><title>${hint}</title><tspan x="${x}" y="141">${n}</tspan><tspan class="value" x="${x}" dy="10.5">${v}</tspan></text>`;
+  return `<div class="sb-radar sb-dial"><svg viewBox="0 4 170 148" role="img" aria-label="Average ${lufs} LUFS, range ${range}, peak ${peak}">${neonStroke("dial-stroke", 20, 150)}${arc("scale", -24, 3)}${arc("over", 0, 3)}${span ? arc("span", ...span) : ""}
+    ${[-24, -21, -18, -15, -12, -9, -6, -3, 0, 3].map((v) => mark("tick", v, 48, 51)).join("")}${mark("average", t.lufs, 51, 65)}${t.tp == null ? "" : mark(t.tp > 0 ? "peak hot" : "peak", t.tp, 52, 64)}
+    ${[-24, -12, 0].map((v) => { const [x, y] = at(v, 40).split(","); return `<text class="mark" x="${x}" y="${+y + 2.5}" text-anchor="middle">${String(v).replace("-", "−")}</text>`; }).join("")}
+    <text text-anchor="middle"><title>Average over the track${place("lufs")}</title><tspan class="value big" x="85" y="88">${lufs}</tspan><tspan x="85" dy="11">LUFS</tspan></text>
+    ${label(58, "Range", range, `The colored arc: gap between quiet and loud parts. Short: the track runs evenly. Long: a deep break or a long build-up${place("lra")}`)}${label(114, "Peak", peak, `The highest true peak. Above 0 it may distort on playback: leave headroom${place("tp")}`)}</svg></div>`;
+}
+/* Тональность стоит рядом с BPM, ходы от соседа и к соседу — в её подсказке. */
+function keyChip(t, i) {
+  if (!t.key) return "";
+  const near = (from, to, word) => (from?.key && to?.key ? `. ${word} ${from.key} → ${to.key}: ${keyMove(from.key, to.key)}` : "");
+  return ` <b class="sb-key" data-key="${t.key}" title="Camelot key${near(T(S.set.items[i - 1]), t, "In")}${near(t, T(S.set.items[i + 1]), "Out")}">${t.key}</b>`;
+}
+/* Жанры MAEST только показываются: в подборе они не участвуют. Пустой ответ не запоминается — анализ могли запустить позже. */
+const GENRES = new Map();
+const genreBars = (list) => list.map((g) => { const name = esc(g.genre_name.split("---").pop().replace(/_/g, " ").trim()), sure = Math.round(g.score * 100); return `<div title="How sure the model is that this is ${name}. The numbers need not add up to 100"><span>${name}</span><b>${sure}%</b><i aria-hidden="true">${Array.from({ length: 20 }, (_, k) => `<u${k < Math.round(sure / 5) ? ' class="on"' : ""}></u>`).join("")}</i></div>`; }).join("") || '<p class="sb-hint">Not analyzed yet</p>';
+function genres(t) {
+  const known = GENRES.get(t.uuid);
+  if (!known && !t.example) api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: { [t.id]: t.uuid } }).then((r) => r.json()).then(([row]) => {
+    if (row.maest_genres.length) GENRES.set(t.uuid, row.maest_genres);
+    return genreBars(row.maest_genres);
+  }).catch(() => '<p class="sb-hint">Could not load genres</p>').then((html) => { const el = $("#genres"); if (el?.dataset.uuid === t.uuid) el.innerHTML = html; });
+  return `<h3>Genres</h3><div class="sb-genres" id="genres" data-uuid="${esc(t.uuid)}">${known || t.example ? genreBars(known || []) : ""}</div>`;
 }
 function trackTab() {
   const set = S.set, i = S.slot, id = set.items[i], t = T(id);
@@ -371,7 +396,7 @@ function trackTab() {
   const w = Engine.why(db, set, i), s = w.slot, anchor = set.recipe.refs.find((x) => x.id === id), li = (v, tx) => `<li><span data-v="${v}">${icon(v === "good" ? "check" : "info")}</span><span>${tx}</span></li>`;
   const nb = [i ? i - 1 : null, i < set.items.length - 1 ? i : null].filter((x) => x != null).map((k) => seamOf(k).verdict), clean = nb.every((v) => v === "good");
   const lineOk = w.line <= Engine.T.line;
-  const head = `<div class="sb-head">${playButton(`b${id}`, t.name, "Full track")}<strong>${esc(t.name)}<small>Slot ${i + 1} · ${mmss(t.dur)} · ${t.x.toUpperCase()} · ${num(t.bpm)} BPM</small></strong></div>`;
+  const head = `<div class="sb-head">${playButton(`b${id}`, t.name, "Full track")}<strong>${esc(t.name)}<small>Slot ${i + 1} · ${mmss(t.dur)} · ${t.x.toUpperCase()} · ${num(t.bpm)} BPM${keyChip(t, i)}</small></strong></div>`;
   if (S.tab === "alts") return `${head}
   <h3 title="How many library tracks still fit this slot after each condition">Candidates</h3><div class="sb-funnel">${w.funnel.map(([n, c]) => `<div><span>${n}</span><span><i style="width:${Math.max(0.5, (c / w.funnel[0][1]) * 100)}%"></i></span><b>${c}</b></div>`).join("")}</div>
   <h3>Replace with <small>two icons: transition in and transition out</small></h3>${anchor ? '<p class="sb-hint">This track is an anchor, so it keeps its place. Unpin it on its card to let the builder choose.</p>' : w.alternatives.map((a) => `<div class="sb-alt">${playButton(`b${a.id}`, T(a.id).name, "Full track", "sb-small")}<span title="${esc(T(a.id).name)}">${esc(T(a.id).name)}</span><em><b data-v="${a.a}" title="${VERDICT[a.a][1]}">${icon(VERDICT[a.a][0])}</b><b data-v="${a.b}" title="${VERDICT[a.b][1]}">${icon(VERDICT[a.b][0])}</b></em><button type="button" data-act="swap" data-id="${a.id}">Use</button></div>`).join("") || '<p class="sb-hint">No other track fits the tempo here. Raise the tempo tolerance or change BPM.</p>'}`;
@@ -385,8 +410,8 @@ function trackTab() {
   ${li(clean ? "good" : "ok", clean ? "The transitions on both sides are good." : "A transition next to this track needs checking: open the “Transition” tab.")}
   ${t.p05 < 0 ? li("ok", `Out of phase in places (${num(t.p05, 2)}): check it in mono.`) : ""}</ul>
   ${S.models ? `<div class="sb-example" style="margin-top:12px"><div class="sb-row"><b>What models will add</b>${EX}</div><p>Sound: similarity to the anchor ${num(fake(id, 3, 0.62, 0.9), 2)} <small>MuQ</small></p><p>Style: Minimal ${Math.round(fake(id, 4, 40, 80))}%, Tech House ${Math.round(fake(id, 5, 8, 18))}% <small>MAEST</small></p><p>Energy ${num(fake(id, 6, 0.4, 0.9), 2)}, danceability ${num(fake(id, 7, 0.5, 0.95), 2)} <small>Rhythm Lab</small></p><p>This does not change the track order: no models are connected.</p></div>` : ""}
-  <h3>Character ${AXES.every(([k]) => s.kin[k] != null && t.pct[k] != null) ? "<small>Filled · track, dashed · target</small>" : ""}</h3>${radar(t, s.kin)}
-  ${facts(t, i)}</div>`;
+  <div class="sb-figures"><div><h3>Character ${about(`How the track sounds. The farther a corner from the center, the higher the track stands in your library.${AXES.every(([k]) => s.kin[k] != null && t.pct[k] != null) ? " The dashed line is the sound this slot needs, taken from your anchor tracks." : ""}`)}</h3>${radar(t, s.kin)}</div><div><h3>Loudness ${about(`How loud the track is. The number and the light mark are the average. The colored arc runs from quiet to loud parts: a long one means a deep break or a long build-up. The last mark is the peak, amber above 0, where playback may distort.`)}</h3>${loudness(t)}</div></div>
+  ${genres(t)}</div>`;
 }
 
 /* ---------- разбор стыка ---------- */

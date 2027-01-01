@@ -181,18 +181,29 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 /* Разбор */
 .sb-tabs { background: var(--surface-muted); padding: 3px; border-radius: 10px; gap: 3px; } .sb-tabs .model-search-tab { border-color: transparent; background: transparent; border-radius: 8px; } .sb-tabs .model-search-tab.active { background: var(--accent-active-bg); border-color: transparent; color: var(--accent-active-text); }
 .sb-head { grid-template-columns: 46px minmax(0,1fr); gap: 12px; } .sb-head .sb-play { width: 46px; height: 46px; min-height: 46px; border-radius: 50%; } .sb-head strong { font-size: 15px; letter-spacing: -.01em; }
-/* Вкладка Track на одном экране: график берёт высоту, оставшуюся от текста. Между блоками 14 px, под заголовком 6, между строками 4. */
-.sb-first { display: flex; flex-direction: column; height: 100%; } .sb .sb-first h3 { margin: 14px 0 6px; line-height: 16px; } .sb-first .sb-why { gap: 4px; } .sb-first .sb-facts div { padding-block: 5px; } .sb-radar { flex: 1 1 0; min-height: 150px; max-height: 270px; }
-/* Место под плеер учтено заранее, иначе график сжимался бы при его появлении. */
-@media (min-width: 1241px) { body:not(.has-deck) .sb-first { height: calc(100% - var(--deck-height) + 2px); } }
-.sb-radar svg { display: block; width: 100%; height: 100%; overflow: visible; } .sb-radar .value { fill: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; } .sb-radar .ring { fill: none; stroke: var(--border); stroke-width: .7; } .sb-radar .me { fill: var(--accent); fill-opacity: .24; stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; } .sb-radar .goal { fill: none; stroke: var(--text-strong); stroke-width: 1; stroke-dasharray: 3 2; } .sb-radar text { font-size: 8.5px; fill: var(--text-muted); }
+/* Между блоками вкладки Track 14 px, под заголовком 6, между строками 4. */
+.sb-first { display: flex; flex-direction: column; } .sb .sb-first h3 { margin: 14px 0 6px; line-height: 16px; } .sb-first .sb-why { gap: 4px; } .sb-head .sb-key { font-size: 11px; line-height: 16px; margin-left: 4px; cursor: help; }
+/* Колонки относятся как ширины двух схем, поэтому масштаб и уровень у них общий. */
+.sb-about { display: inline-flex; border-radius: 50%; color: var(--text-faint); cursor: help; } .sb-about:hover, .sb-about:focus-visible { color: var(--text); } .sb-about .sb-icon { width: 14px; height: 14px; }
+.sb-figures { display: grid; grid-template-columns: minmax(0, 238fr) minmax(0, 170fr); gap: 14px; }
+.sb-radar svg { display: block; width: 100%; max-height: 270px; overflow: visible; } .sb-radar .value { fill: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; } .sb-radar .ring { fill: none; stroke: var(--border); stroke-width: .7; } .sb-radar .me { fill: var(--accent); fill-opacity: .24; stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; } .sb-radar .goal { fill: none; stroke: var(--text-strong); stroke-width: 1; stroke-dasharray: 3 2; } .sb-radar text { font-size: 8.5px; fill: var(--text-muted); }
 .sb-radar dl { margin: 0; display: grid; gap: 7px; font-size: 12px; } .sb-radar dl div { display: flex; justify-content: space-between; gap: 8px; } .sb-radar dt { color: var(--text-muted); } .sb-radar dd { margin: 0; color: var(--text-strong); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-funnel i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--deck-a), var(--accent)); }
-.sb-facts { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); }
-.sb-facts div { min-width: 0; padding: 8px 10px; cursor: help; } .sb-facts div + div { border-left: 1px solid var(--border-soft); }
-.sb-facts dt { color: var(--sb-muted); font-size: 11px; } .sb-facts dd { margin: 3px 0 0; color: var(--text-strong); font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; } .sb-facts small { color: var(--sb-muted); font-size: 10px; font-weight: 400; }
+/* Жанры — индикатор уровня, 20 делений по 5%. Высота задана заранее, чтобы блок не прыгал при загрузке. */
+.sb-genres { display: grid; gap: 5px; height: 58px; align-content: start; font-size: 12px; line-height: 16px; } .sb-genres div { display: grid; grid-template-columns: 120px 1fr 32px; gap: 8px; align-items: center; cursor: help; }
+.sb-genres span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-strong); } .sb-genres b { grid-area: 1 / 3; text-align: right; color: var(--sb-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sb-genres i { grid-area: 1 / 2; display: flex; gap: 2px; } .sb-genres u { flex: 1; height: 10px; border-radius: 2px; background: var(--border); } .sb-genres .on { background: var(--deck-a); }
+/* В широкой панели три индикатора стоят в ряд: название и процент над делениями. */
+@media (min-width: 700px) and (max-width: 1240px), (min-width: 1800px) {
+  .sb-genres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; height: 31px; } .sb-genres div { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; } .sb-genres b { grid-area: 1 / 2; } .sb-genres i { grid-area: 2 / 1 / auto / -1; } .sb-genres p { grid-column: 1 / -1; }
+}
+.sb-dial path { fill: none; stroke-width: 8; stroke-linecap: round; } .sb-dial .scale { stroke: var(--border); } .sb-dial .over { stroke: color-mix(in srgb, var(--warning-text) 35%, var(--border)); } .sb-dial .span { stroke: var(--accent); }
+.sb-dial .tick { stroke: var(--text-muted); stroke-width: .8; } .sb-dial .average, .sb-dial .peak { stroke: var(--text-strong); stroke-width: 2.2; } .sb-dial .peak.hot { stroke: var(--warning-text); }
+.sb-figures .sb-dial .mark { font-size: 7.5px; } .sb-figures .sb-dial .big { font-size: 19px; }
+:root[data-theme="dark"] .sb-dial .span { stroke: url(#dial-stroke) var(--signal); filter: drop-shadow(0 0 4px var(--deck-a)); }
+/* В узкой панели схемы мельче, подписи держат размер. */
+@media (min-width: 1241px) and (max-width: 1600px), (max-width: 600px) { .sb-figures .sb-radar text { font-size: 10px; } }
 .sb-key { display: inline-block; min-width: 34px; padding: 0 6px; border-radius: 4px; background: var(--preset-texture-bg); color: var(--preset-texture-text); font-size: 12px; text-align: center; }
-.sb .sb-moves { display: flex; gap: 12px; min-width: 0; margin-left: auto; color: var(--sb-muted); font-size: 12px; white-space: nowrap; } .sb-moves span { overflow: hidden; text-overflow: ellipsis; } .sb-moves b { color: var(--text-strong); font-weight: 600; }
 .sb-verdict { border-radius: 12px; padding: 14px 16px; grid-template-columns: 34px 1fr; gap: 14px; background: color-mix(in srgb, currentColor 9%, transparent); border-color: color-mix(in srgb, currentColor 45%, transparent); }
 .sb-verdict .sb-icon { width: 34px; height: 34px; } .sb-verdict strong { font-size: 20px; letter-spacing: -.02em; font-weight: 650; }
 .sb-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

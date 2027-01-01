@@ -12,7 +12,7 @@ async function kinds() {
   }
   await Library.curves([t.id]);
   $("#kinds").innerHTML = [
-  ["Loudness", "Mark on the line and a curve", `${spark(t, [t.start, t.end - 40])}`, "Library position on the line, course over time on the card. Vertical marks: where the track enters and leaves. LUFS as a number under <b>Key and loudness</b>, in <b>File LUFS</b> and in the gain hint: “turn the second track up 2.1 dB.”"],
+  ["Loudness", "Mark on the line and a curve", `${spark(t, [t.start, t.end - 40])}`, "Library position on the line, course over time on the card. Vertical marks: where the track enters and leaves. LUFS as a number on the <b>Loudness</b> dial, in <b>File LUFS</b> and in the gain hint: “turn the second track up 2.1 dB.”"],
   ["Dynamics", "Corner of the character figure", bar("Punch", "crestF", t.crestF == null ? "" : `${num(t.crestF)} dB`, 40), "Only on the <b>Track</b> tab, one of five corners: filled is the track, dashed is the target. The scale here shows the same library position."],
   ["Stereo", "Corner of the figure and a chip", bar("Width", "side", `${num(t.side * 100)}%`) + (t.p05 < 0 ? '<span class="sb-chip warn" style="margin-top:6px">check in mono</span>' : ""), "Width is a corner of the figure. Mono risk is a chip, shown only when there is one. We do not write “all good”."],
   ["Timbre", "Corners of the figure", bar("Brightness", "cent", `${Math.round(t.cent)} Hz`, 45) + bar("Low end", "bass", t.bass == null ? "" : `${signed(t.bass)} dB`, 60), "Two corners and their numbers. In a transition only words: “The second track is noticeably brighter.” under “Across the whole tracks.”"],

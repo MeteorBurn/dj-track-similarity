@@ -183,7 +183,10 @@ def update_state_entry(state: dict[str, object], path: Path, result: models_modu
     if not isinstance(files, dict):
         files = {}
         state["files"] = files
-    stat = path.stat()
+    try:
+        stat = path.stat()
+    except OSError:
+        return
     files[state_key(path)] = {
         "title": path.name,
         "path": str(path),

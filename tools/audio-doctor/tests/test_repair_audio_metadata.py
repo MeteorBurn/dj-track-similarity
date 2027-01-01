@@ -21,6 +21,7 @@ if str(TOOL_ROOT) not in sys.path:
 from audio_doctor import cli as cli_module  # noqa: E402
 from audio_doctor import config as config_module  # noqa: E402
 from audio_doctor import container_repair as container_repair_module  # noqa: E402
+from audio_doctor import core as core_module  # noqa: E402
 from audio_doctor import file_repair as file_repair_module  # noqa: E402
 from audio_doctor import inspection as inspection_module  # noqa: E402
 from audio_doctor import models as models_module  # noqa: E402
@@ -277,6 +278,41 @@ def test_wave_repair_trims_incomplete_pcm_data_tail_and_verifies_result(monkeypa
     audio_path.write_bytes(result.data)
     monkeypatch.setattr(container_repair_module, "mutagen_summary", lambda data: "mutagen ok tags=no")
     file_repair_module.verify_repaired_file(audio_path)
+
+
+@pytest.mark.parametrize("declared_size", [0, 8])
+def test_wave_repair_refuses_to_drop_audio_past_an_understated_data_size(declared_size: int) -> None:
+    # Silence first: the leftover audio then starts where no chunk ID can be read.
+    payload = bytes(16) + bytes(range(1, 241))
+    data = bytearray(_minimal_pcm_wave(payload))
+    size_at = data.index(b"data") + 4
+    data[size_at : size_at + 4] = declared_size.to_bytes(4, "little")
+
+    with pytest.raises(models_module.RepairError, match="audio"):
+        container_repair_module.repair_wave_bytes(bytes(data))
+
+
+def test_wave_repair_still_drops_a_few_stray_bytes_before_the_tag() -> None:
+    tag = _riff_chunk(b"id3 ", b"ID3\x03\x00\x00\x00\x00\x00\x00")
+    wave = _minimal_pcm_wave(b"\x01\x02\x03\x04")
+
+    result = container_repair_module.repair_wave_bytes(wave + b"\xff" * 7 + tag)
+
+    assert result.data[12:] == wave[12:] + tag
+    with pytest.raises(models_module.RepairError, match="audio"):
+        container_repair_module.repair_wave_bytes(wave + b"\xff" * 8 + tag)
+
+
+@pytest.mark.parametrize(("keep_id3", "empty_first"), [("first", True), ("last", False)])
+def test_wave_repair_keeps_the_real_tag_beside_an_empty_id3_chunk(keep_id3: str, empty_first: bool) -> None:
+    tag = _riff_chunk(b"id3 ", b"ID3\x03\x00\x00\x00\x00\x00\x00")
+    empty = _riff_chunk(b"id3 ", b"")
+    data = _minimal_pcm_wave(b"\x01\x02\x03\x04") + (empty + tag if empty_first else tag + empty)
+
+    result = container_repair_module.repair_wave_bytes(data, keep_id3=keep_id3)
+
+    assert result.data.count(tag) == 1
+    assert (result.id3_seen, result.id3_removed) == (2, 1)
 
 
 def test_wave_verification_rejects_incomplete_pcm_data_tail(monkeypatch, tmp_path: Path) -> None:
@@ -1038,6 +1074,42 @@ def test_state_stores_reason_and_apply_can_filter_by_reason(monkeypatch, tmp_pat
     assert entries["broken.aiff"]["mode"] == "dry-run"
     assert entries["broken.aiff"]["message"] == "repair_available"
     assert calls == [(aiff_path, False), (wav_path, False), (wav_path, True)]
+
+
+def test_interrupted_run_keeps_checked_files_without_rewriting_state_per_file(
+    monkeypatch, tmp_path: Path
+) -> None:
+    folder = tmp_path / "library"
+    folder.mkdir()
+    paths = [folder / f"track-{index}.wav" for index in range(5)]
+    for path in paths:
+        path.write_bytes(b"RIFF\x00\x00\x00\x00WAVE")
+    state_path = tmp_path / "state.json"
+    saves: list[Path] = []
+    real_save_state = run_state_module.save_state
+
+    def counting_save_state(path: Path, state: dict[str, object]) -> None:
+        saves.append(path)
+        real_save_state(path, state)
+
+    def fake_repair_file(path: Path, **_kwargs):
+        if path == paths[1]:
+            path.unlink()
+        if path == paths[4]:
+            raise KeyboardInterrupt
+        return models_module.FileRepairResult(path=path, status="ok", message="ok")
+
+    monkeypatch.setattr(run_state_module, "save_state", counting_save_state)
+    monkeypatch.setattr(core_module, "STATE_SAVE_INTERVAL_SECONDS", 3600.0)
+    monkeypatch.setattr(file_repair_module, "repair_file", fake_repair_file)
+
+    with pytest.raises(KeyboardInterrupt):
+        cli_module.main(["--folder", str(folder), "--state", str(state_path), "--no-file-log", "--no-report"])
+
+    # The file that vanished mid-run has no facts to record and must not end the run.
+    entries = json.loads(state_path.read_text(encoding="utf-8"))["files"].values()
+    assert sorted(entry["title"] for entry in entries) == ["track-0.wav", "track-2.wav", "track-3.wav"]
+    assert len(saves) == 1
 
 
 def test_folder_dry_run_workers_process_multiple_files(monkeypatch, tmp_path: Path) -> None:

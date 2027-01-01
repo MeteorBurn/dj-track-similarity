@@ -1,13 +1,19 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import time
 
 from . import file_repair as file_repair_module
 from . import models as models_module
 from . import result_formatting as result_formatting_module
 from . import run_state as run_state_module
+
+# The whole state file is rewritten on every save, so a save per file grows with
+# the square of the library. A hard kill costs re-inspecting this much work:
+# repairing an already repaired file finds nothing to change.
+STATE_SAVE_INTERVAL_SECONDS = 5.0
 
 
 def run_paths(
@@ -29,8 +35,6 @@ def run_paths(
     skipped_by_reason: int,
     missing_db_files: int,
     skipped_state_results: list[models_module.StateRepairResult],
-    progress_callback: Callable[[int, int, Path, models_module.FileRepairResult], None] | None = None,
-    should_cancel: Callable[[], bool] | None = None,
 ) -> models_module.RepairRunResult:
     if state_mode:
         reporter.line(f"Total tracks: {len(all_paths)}")
@@ -54,22 +58,27 @@ def run_paths(
         no_backup=no_backup,
         keep_id3=keep_id3,
         workers=workers,
-        should_cancel=should_cancel,
     )
-    for index, path, result in indexed_results:
-        if should_cancel is not None and should_cancel():
-            raise models_module.AudioDoctorCancelled("Audio Doctor job cancelled")
-        results.append(result)
-        if state is not None and state_path is not None:
-            run_state_module.update_state_entry(state, path, result, apply_changes=apply_changes)
+    last_saved = time.monotonic()
+    unsaved = False
+    try:
+        for index, path, result in indexed_results:
+            results.append(result)
+            if state is not None and state_path is not None:
+                run_state_module.update_state_entry(state, path, result, apply_changes=apply_changes)
+                unsaved = True
+                if time.monotonic() - last_saved >= STATE_SAVE_INTERVAL_SECONDS:
+                    run_state_module.save_state(state_path, state)
+                    last_saved = time.monotonic()
+                    unsaved = False
+            if not summary_only:
+                reporter.line(
+                    result_formatting_module.format_result(result, dry_run=not apply_changes, index=index, total=total, color=use_color),
+                    log_text=result_formatting_module.format_result(result, dry_run=not apply_changes, index=index, total=total, color=False),
+                )
+    finally:
+        if unsaved and state is not None and state_path is not None:
             run_state_module.save_state(state_path, state)
-        if progress_callback is not None:
-            progress_callback(index, total, path, result)
-        if not summary_only:
-            reporter.line(
-                result_formatting_module.format_result(result, dry_run=not apply_changes, index=index, total=total, color=use_color),
-                log_text=result_formatting_module.format_result(result, dry_run=not apply_changes, index=index, total=total, color=False),
-            )
 
     failed = sum(1 for result in results if result.status == "failed")
     changed = sum(1 for result in results if result.status == "repaired")
@@ -120,13 +129,10 @@ def process_paths(
     no_backup: bool,
     keep_id3: str,
     workers: int,
-    should_cancel: Callable[[], bool] | None = None,
 ) -> Iterator[tuple[int, Path, models_module.FileRepairResult]]:
     worker_count = max(1, workers)
     if apply_changes or worker_count == 1 or len(paths) <= 1:
         for index, path in enumerate(paths, start=1):
-            if should_cancel is not None and should_cancel():
-                raise models_module.AudioDoctorCancelled("Audio Doctor job cancelled")
             yield (
                 index,
                 path,
@@ -142,8 +148,6 @@ def process_paths(
 
     def check_one(item: tuple[int, Path]) -> tuple[int, Path, models_module.FileRepairResult]:
         index, path = item
-        if should_cancel is not None and should_cancel():
-            raise models_module.AudioDoctorCancelled("Audio Doctor job cancelled")
         return (
             index,
             path,

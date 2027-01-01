@@ -9,10 +9,6 @@ class RepairError(Exception):
     pass
 
 
-class AudioDoctorCancelled(RuntimeError):
-    pass
-
-
 class TrackPathRecord(Protocol):
     """Typed repository projection used for database-backed path collection."""
 

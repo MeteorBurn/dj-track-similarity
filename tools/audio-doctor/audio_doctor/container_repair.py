@@ -19,17 +19,18 @@ def repair_wave_bytes(data: bytes, *, keep_id3: str = "first") -> models_module.
     chunks, actions = parse_chunks_for_repair(data)
     chunks = trim_incomplete_pcm_data_chunks(chunks, actions)
     id3_indices = [index for index, chunk in enumerate(chunks) if is_id3_chunk(chunk)]
+    tag_indices = [index for index in id3_indices if chunks[index].payload.startswith(b"ID3")]
     keep_index: int | None = None
-    if keep_id3 == "first" and id3_indices:
-        keep_index = id3_indices[0]
-    elif keep_id3 == "last" and id3_indices:
-        keep_index = id3_indices[-1]
+    if keep_id3 == "first" and tag_indices:
+        keep_index = tag_indices[0]
+    elif keep_id3 == "last" and tag_indices:
+        keep_index = tag_indices[-1]
 
     rebuilt = bytearray(b"RIFF\x00\x00\x00\x00WAVE")
     id3_removed = 0
     for index, chunk in enumerate(chunks):
         if is_id3_chunk(chunk):
-            if keep_index is None or index != keep_index or not chunk.payload.startswith(b"ID3"):
+            if index != keep_index:
                 id3_removed += 1
                 actions.append(
                     f"removed ID3 chunk at offset {chunk.source_start} size {len(chunk.payload)}"
@@ -162,6 +163,7 @@ def parse_chunks_for_repair(data: bytes) -> tuple[list[models_module.ParsedChunk
         if not is_valid_chunk_id(chunk_id):
             if found_data:
                 marker = find_next_id3_chunk(data, pos)
+                refuse_to_drop_audio(data, pos, len(data) if marker is None else marker)
                 if marker is not None:
                     actions.append(f"dropped invalid bytes at offset {pos} size {marker - pos}")
                     pos = marker
@@ -233,6 +235,8 @@ def parse_chunks_for_repair(data: bytes) -> tuple[list[models_module.ParsedChunk
                         found_data = True
                     pos = marker
                     continue
+            if found_data and chunk_id != b"LIST" and chunk_id not in config_module.ID3_CHUNK_IDS:
+                refuse_to_drop_audio(data, pos, len(data))
             actions.append(f"dropped truncated tail at offset {pos} size {len(data) - pos}")
             break
 
@@ -250,9 +254,21 @@ def parse_chunks_for_repair(data: bytes) -> tuple[list[models_module.ParsedChunk
             found_data = True
         pos = source_end
 
-    if not any(chunk.chunk_id == b"data" for chunk in chunks):
-        raise models_module.RepairError("no data chunk found")
+    if not any(chunk.chunk_id == b"data" and chunk.payload for chunk in chunks):
+        raise models_module.RepairError("no audio found in a data chunk")
     return chunks, actions
+
+
+def refuse_to_drop_audio(data: bytes, start: int, end: int) -> None:
+    """Stop a repair that would lose sound: the header may understate the data size.
+
+    Fewer than 8 bytes are stray, as at the end of the file: a chunk header does not fit.
+    """
+
+    if end - start >= 8 and any(data[start:end]):
+        raise models_module.RepairError(
+            f"{end - start} bytes at offset {start} after the declared data may be audio; refusing to drop them"
+        )
 
 
 def data_payload_hash(data: bytes) -> str:

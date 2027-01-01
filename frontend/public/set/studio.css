@@ -31,14 +31,14 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .sb-workspace > .panel { padding: 12px 14px; }
 .sb-hero { margin-bottom: 12px; padding: 8px 14px 6px; }
 .sb-hero-head { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
-.sb-hero-head h1 { margin: 0; font-size: 16px; letter-spacing: -.02em; font-weight: 650; color: var(--text-strong); }
 .sb-stat { font-size: 12px; color: var(--sb-muted); }
-.sb-stat b { font-size: 14px; font-weight: 650; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.sb-stat b { font-size: 13px; font-weight: 650; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .sb-tally, .sb-tally > span { display: inline-flex; gap: 10px; align-items: center; }
 .sb-tally > span { gap: 3px; font-size: 13px; font-weight: 650; }
-/* Легенда: группа на общей подложке, как переключатель режима рядом. */
-.sb-hero .sb-legend { gap: 0; align-items: center; min-height: 32px; margin: 0; padding: 1px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); color: var(--sb-muted); }
-.sb-hero .sb-legend > span { min-height: 28px; padding: 0 10px; border-radius: 5px; }
+/* Числа сета и легенда: группы на общей подложке, как переключатель режима рядом. */
+.sb-hero :is(.sb-stats, .sb-legend) { display: flex; gap: 0; align-items: center; min-height: 32px; margin: 0; padding: 1px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-subtle); color: var(--sb-muted); }
+.sb-hero :is(.sb-stats, .sb-legend) > span { padding: 0 10px; }
+.sb-hero .sb-legend > span { min-height: 28px; border-radius: 5px; }
 .sb-steps { display: flex; margin-left: auto; align-items: center; gap: 8px; }
 .sb-steps button { background: transparent; color: var(--sb-muted); border: 1px solid transparent; gap: 6px; font-size: 12px; padding: 4px 7px; min-height: 32px; }
 .sb-steps button:hover:not(:disabled) { background: var(--surface-muted); }
@@ -218,8 +218,8 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .deck-read { gap: 0; } .deck-read b { font-size: 17px; } .deck-read small { font-size: 10px; } .deck-close { width: 26px !important; min-height: 26px !important; }
 
 /* Уже этого легенда не помещается в строку шапки и встаёт тонкой строкой под ней. */
-@media (max-width: 1900px) {
-  .sb-hero .sb-legend { order: 1; gap: 4px 20px; min-height: 0; padding: 0; border: 0; background: none; }
+@media (max-width: 1820px) {
+  .sb-hero .sb-legend { order: 1; flex-basis: 100%; gap: 4px 20px; min-height: 0; padding: 0; border: 0; background: none; }
   .sb-hero .sb-legend > span { min-height: 0; padding: 0; background: none; }
 }
 @media (max-width: 1500px) { .sb-steps small { display: none; } }

@@ -10,18 +10,16 @@ const signed = (v, d = 1) => `${v < -0.04 ? "−" : v > 0.04 ? "+" : ""}${num(Ma
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } } };
 document.documentElement.dataset.theme = store.get("dj-track-similarity-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 const GUIDE = [
-  ["Start", [["overview.html", "Overview"]]],
-  ["Library", [["import.html", "Database and import"], ["analysis.html", "Analysis"], ["library.html", "Library and player"], ["track.html", "Track details"]]],
-  ["Search", [["reference.html", "REFERENCE"], ["map.html", "Results map"], ["prompt.html", "PROMPT"], ["classifier.html", "CLASSIFIER"]]],
-  ["Set", [["build.html", "Build a set"], ["fields.html", "SONARA fields"], ["export.html", "EXPORT"]]],
-  ["Maintenance", [["tools.html", "Tools"], ["dedup.html", "Audio Dedup"], ["safety.html", "Safety and fixes"]]],
-  ["How SET works", [["design.html", "Design system"], ["models.html", "Model integration"], ["plan.html", "Rollout plan"]]],
+  ["Start", [["overview.html", "Overview", "book-open"]]],
+  ["Library", [["import.html", "Database and import", "database"], ["analysis.html", "Analysis", "audio-lines"], ["library.html", "Library and player", "headphones"], ["track.html", "Track details", "info"]]],
+  ["Search", [["reference.html", "REFERENCE", "search"], ["map.html", "Results map", "chart-scatter"], ["prompt.html", "PROMPT", "message-square-text"], ["classifier.html", "CLASSIFIER", "tags"]]],
+  ["Set", [["build.html", "Build a set", "list-music"], ["fields.html", "SONARA fields", "activity"], ["export.html", "EXPORT", "download"]]],
+  ["Maintenance", [["tools.html", "Tools", "wrench"], ["dedup.html", "Audio Dedup", "copy"], ["safety.html", "Safety and fixes", "shield-check"]]],
+  ["How SET works", [["design.html", "Design system", "sliders-horizontal"], ["models.html", "Model integration", "link"], ["plan.html", "Rollout plan", "list-checks"]]],
 ];
 
 /* Страница справки: слева список страниц, под открытой — её разделы. */
 function docHeader() {
-  const markIcon = $(".doc-intro [data-icon]");
-  markIcon.innerHTML = icon(markIcon.dataset.icon);
   const toc = $(".toc"), links = $$("a", toc), here = location.pathname.split("/").pop();
   const pagePicker = document.createElement("select");
   pagePicker.setAttribute("aria-label", "Guide page");
@@ -29,8 +27,9 @@ function docHeader() {
   for (const [group, pages] of GUIDE) {
     list.push(Object.assign(document.createElement("b"), { className: "toc-group", textContent: group }));
     const options = Object.assign(document.createElement("optgroup"), { label: group });
-    for (const [href, name] of pages) {
-      list.push(Object.assign(document.createElement("a"), { className: "toc-page", href, textContent: name }));
+    for (const [href, name, sign] of pages) {
+      list.push(Object.assign(document.createElement("a"), { className: "toc-page", href, innerHTML: `${icon(sign)}${name}` }));
+      if (href === here) $(".doc-intro [data-icon]").innerHTML = icon(sign);
       options.append(new Option(name, href, href === here, href === here));
     }
     pagePicker.append(options);
@@ -39,14 +38,16 @@ function docHeader() {
   list[open].setAttribute("aria-current", "page");
   toc.prepend(...list.slice(0, open + 1));
   toc.append(...list.slice(open + 1));
-  pagePicker.onchange = () => { location.href = pagePicker.value; };
+  pagePicker.onchange = () => openPage(pagePicker.value, list);
   const picker = document.createElement("select");
   picker.setAttribute("aria-label", "Go to section");
   picker.add(new Option("Page sections", ""));
   for (const link of links) picker.add(new Option(link.textContent, link.hash));
   picker.onchange = () => { location.hash = picker.value; };
   toc.append(pagePicker, picker);
-  toc.scrollTop = list[open].offsetTop - 48;
+  const line = Object.assign(document.createElement("i"), { className: "toc-line" });
+  toc.append(line);
+  enterPage(toc, list, open);
   let active;
   const mark = () => {
     const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
@@ -59,14 +60,43 @@ function docHeader() {
     next?.setAttribute("aria-current", "location");
     picker.value = next?.hash || "";
     active = next;
+    line.style.cssText = next ? `opacity: 1; height: ${next.offsetHeight}px; transform: translateY(${next.offsetTop}px)` : "";
+    const y = next ? next.offsetTop - toc.scrollTop : 0;
+    if (next && (y < 40 || y > toc.clientHeight - 60)) toc.scrollTo({ top: next.offsetTop - toc.clientHeight / 3, behavior: getComputedStyle(document.documentElement).scrollBehavior });
   };
   addEventListener("scroll", mark, { passive: true });
   addEventListener("resize", mark);
   mark();
   if (!Host.embedded) return;
   // Из окна справки ссылка на построитель открывает вид SET в самом приложении.
-  document.addEventListener("click", (e) => { if (e.target.closest?.('a[href="index.html"]')) { e.preventDefault(); Host.send("set"); } });
+  document.addEventListener("click", (e) => {
+    const href = e.target.closest?.("a")?.getAttribute("href");
+    if (!/^[a-z]+\.html(#.*)?$/.test(href) || e.ctrlKey || e.shiftKey || e.metaKey) return;
+    e.preventDefault();
+    if (href === "index.html") Host.send("set"); else openPage(href, list);
+  });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) Host.send("close"); });
+}
+
+/* Окно справки грузит новую страницу невидимо и показывает её готовой, поэтому переход не мигает.
+   Места строк оглавления запоминаются: нажатая остаётся под курсором, остальные съезжаются к ней. */
+const TOC_PLACES = "guide-toc-places";
+function openPage(href, list) {
+  sessionStorage.setItem(TOC_PLACES, JSON.stringify(list.map((item) => item.getBoundingClientRect().top)));
+  if (Host.embedded) Host.send("page", { page: href }); else location.href = href;
+}
+function enterPage(toc, list, open) {
+  const was = JSON.parse(sessionStorage.getItem(TOC_PLACES)), top = (item) => item.getBoundingClientRect().top;
+  sessionStorage.removeItem(TOC_PLACES);
+  toc.scrollTop += top(list[open]) - (was ? was[open] : top(toc) + 48);
+  addEventListener("load", () => {
+    for (const running of document.getAnimations()) running.finish(); // цвета ссылок проявлялись бы заново
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const soft = { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+    $("article").animate([{ opacity: 0.3, transform: "translateY(12px)" }, {}], soft);
+    for (const link of $$("a:not(.toc-page)", toc)) link.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, {}], soft);
+    if (was) list.forEach((item, i) => item.animate([{ transform: `translateY(${was[i] - top(item)}px)` }, {}], soft));
+  });
 }
 
 // На узком экране каждая строка читается как список пар «заголовок — значение».

@@ -151,21 +151,24 @@ button.sb-bare:hover:not(:disabled) { color: var(--accent); border-color: var(--
 button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, .sb-seammark:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 /* Справочные страницы */
 .doc {
-  display: grid; grid-template-columns: 206px minmax(0,1fr); gap: clamp(24px, 3vw, 48px);
+  display: grid; grid-template-columns: 264px minmax(0,1fr); gap: clamp(24px, 3vw, 44px);
   max-width: 1360px; margin: auto; padding: 32px 28px 80px; font-size: 14px; line-height: 1.55;
 }
 body.has-deck .doc { padding-bottom: calc(var(--deck-height) + 90px); }
 .doc article { min-width: 0; }
 .doc a { color: var(--accent); text-underline-offset: 3px; }
-.toc { display: grid; align-self: start; gap: 0; position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow: auto; scrollbar-width: thin; padding: 3px; }
+.toc { display: grid; align-self: start; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: hidden auto; padding: 16px 8px 20px 0; scrollbar-width: thin; scrollbar-color: transparent transparent; mask-image: linear-gradient(transparent, #000 16px calc(100% - 20px), transparent); }
+.toc:is(:hover, :focus-within) { scrollbar-color: var(--border) transparent; }
 .has-deck .toc { max-height: calc(100dvh - 130px); }
-.doc .toc a { padding: 6px 12px; text-decoration: none; font-size: 12px; color: var(--text-muted); transition: color 140ms; }
-.doc .toc a:not(.toc-page) { margin-left: 12px; border-left: 1px solid var(--border); }
-.doc .toc .toc-page { font-size: 13px; font-weight: 600; color: var(--text-strong); }
-.toc-group { padding: 16px 12px 4px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.doc .toc a { text-decoration: none; color: var(--text-muted); transition: color 140ms; }
+.toc-group { padding: 14px 10px 4px; font-size: 12px; font-weight: 500; color: var(--sb-muted); }
 .toc-group:first-child { padding-top: 0; }
-.doc .toc a:is(:hover, [aria-current]) { color: var(--accent); }
-.doc .toc a[aria-current="location"] { border-left: 2px solid var(--accent); padding-left: 11px; }
+.doc .toc .toc-page { display: flex; align-items: center; gap: 11px; padding: 5px 10px; font-size: 14px; line-height: 20px; font-weight: 550; color: var(--text); }
+.toc-page .sb-icon { color: var(--text-muted); transition: color 140ms; }
+.doc .toc a:not(.toc-page) { margin-left: 17px; padding: 4px 10px 4px 19px; font-size: 13px; line-height: 19px; border-left: 1px solid var(--border); }
+.doc .toc a:is(:hover, [aria-current]), .toc-page:is(:hover, [aria-current]) .sb-icon { color: var(--accent); }
+.doc .toc .toc-page[aria-current] { font-weight: 650; }
+.toc-line { position: absolute; top: 0; left: 17px; width: 2px; border-radius: 1px; background: var(--accent); opacity: 0; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), height 200ms, opacity 140ms; }
 .toc select { display: none; }
 .doc-intro h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(24px, 2.3vw, 34px); line-height: 1.17; letter-spacing: -.035em; margin: 0 0 12px; font-weight: 650; color: var(--text-strong); }
 .doc-intro [data-icon] { display: grid; place-items: center; flex: none; width: 40px; height: 40px; background: var(--accent-active-bg); border-radius: 10px; color: var(--accent-active-text); }
@@ -263,8 +266,8 @@ details[open] .step-no { background: var(--accent-active-bg); color: var(--accen
 .trk .bar i { position: absolute; top: -3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 1130px) {
   .doc { grid-template-columns: minmax(0,1fr); gap: 18px; padding: 0 18px 60px; }
-  .toc { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; top: 0; z-index: 15; padding: 10px 0; background: var(--app-bg); }
-  .toc :is(a, .toc-group) { display: none; }
+  .toc { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; top: 0; z-index: 15; padding: 10px 0; background: var(--app-bg); mask-image: none; }
+  .doc .toc :is(a, .toc-group, .toc-line) { display: none; }
   .toc select { display: block; min-height: 36px; cursor: pointer; }
   html:has(.doc) { scroll-padding-top: 68px; }
 }
@@ -306,3 +309,4 @@ details[open] .step-no { background: var(--accent-active-bg); color: var(--accen
 @media (max-height: 500px) { .toc { position: static; max-height: none; } html:has(.doc) { scroll-padding-top: 10px; } }
 
 @media (prefers-reduced-motion: reduce) { .sb-spin { animation: none; } }
+@media (prefers-reduced-motion: no-preference) { html:has(.doc) { scroll-behavior: smooth; } }

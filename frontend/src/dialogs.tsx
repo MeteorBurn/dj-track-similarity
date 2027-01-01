@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { BookOpen, ScrollText, X } from "lucide-react";
 import type { AnalysisJobStatus, AudioDedupJobStatus, DatabaseOptimizationJobStatus, DatabaseValidationJobStatus, GenreTagJobStatus, ScanStats } from "./api";
 import type { ConfirmationRequest } from "./confirmation";
@@ -20,8 +20,9 @@ function useDialogFocus() {
   return dialogRef;
 }
 
-/** The guide pages, in a frame. A key pressed inside the frame never reaches
- * this document, so the page itself reports Escape. */
+/** The guide pages, in a frame. The next page loads in a hidden frame of its own and takes the place
+ * of the open one when it is ready, so no half-drawn page is ever seen. A key pressed inside
+ * a frame never reaches this document, so the page itself reports Escape. */
 export function GuideDialog({ page, onPage, onOpenSet, onClose, onPlaying }: {
   page: string;
   onPage: (page: string) => void;
@@ -32,11 +33,14 @@ export function GuideDialog({ page, onPage, onOpenSet, onClose, onPlaying }: {
   const dialogRef = useDialogFocus();
   const closeRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [open, setOpen] = useState({ id: 0, page });
+  const [next, setNext] = useState<typeof open | null>(open);
 
   useEffect(() => {
     function receive(event: MessageEvent) {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow || event.data?.source !== "djts-set") return;
       if (event.data.type === "close") onClose();
+      else if (event.data.type === "page") setNext({ id: (next ?? open).id + 1, page: event.data.page });
       else if (event.data.type === "set") {
         onClose();
         onOpenSet();
@@ -67,8 +71,18 @@ export function GuideDialog({ page, onPage, onOpenSet, onClose, onPlaying }: {
             <X size={16} />
           </button>
         </header>
-        <iframe ref={frameRef} src={`/set/${page}`} aria-label="Guide pages"
-          onLoad={(event) => onPage(event.currentTarget.contentWindow!.location.pathname.split("/").pop()!)} />
+        <div className="guide-frames">
+          {(next && next.id !== open.id ? [open, next] : [open]).map((frame) => (
+            <iframe key={frame.id} ref={frame.id === open.id ? frameRef : null} src={`/set/${frame.page}`} aria-label="Guide pages"
+              className={frame.id === next?.id ? "loading" : undefined}
+              onLoad={(event) => {
+                setOpen(frame);
+                setNext(null);
+                onPage(frame.page.split("#")[0]);
+                event.currentTarget.contentWindow?.focus();
+              }} />
+          ))}
+        </div>
         <span tabIndex={0} aria-hidden="true" onFocus={() => closeRef.current?.focus()} />
       </section>
     </div>

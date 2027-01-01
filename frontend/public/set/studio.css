@@ -27,7 +27,7 @@ body { color: var(--text); }
 
 .sb-shell { display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
 body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-height: 650px; }
-.sb-workspace { display: grid; grid-template-columns: minmax(312px, 26fr) minmax(464px, 47fr) minmax(360px, 27fr); gap: 12px; min-height: 0; }
+.sb-workspace { display: grid; grid-template-columns: minmax(360px, 26fr) minmax(464px, 48fr) minmax(360px, 26fr); gap: 12px; min-height: 0; }
 .sb-workspace > .panel { padding: 12px 14px; }
 .sb-hero { margin-bottom: 12px; padding: 8px 14px 6px; }
 .sb-hero-head { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
@@ -211,7 +211,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 /* Высота, поля и порядок как у плеера библиотеки */
 .sb-shell ~ .deck { bottom: 0; }
 /* Левая часть шириной с рецепт (26 из 100 без двух просветов), поэтому волна начинается под средней панелью и идёт до времени. Сдвиг на рамку деки. */
-.deck-in { display: grid; align-items: center; height: 100%; grid-template-columns: max(312px, calc((100% - 24px) * .26)) minmax(0,1fr) auto; gap: 12px; margin: 0 -2px; }
+.deck-in { display: grid; align-items: center; height: 100%; grid-template-columns: max(360px, calc((100% - 24px) * .26)) minmax(0,1fr) auto; gap: 12px; margin: 0 -2px; }
 .deck-left { padding: 0 6px 0 16px; } .deck-right { padding: 0 16px 0 6px; }
 .deck-left, .deck-right { display: flex; align-items: center; gap: 18px; min-width: 0; }
 .platter, .platter svg { flex: none; width: 50px; height: 50px; } .platter .hole { fill: var(--surface); }

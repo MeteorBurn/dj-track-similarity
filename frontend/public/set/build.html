@@ -35,12 +35,12 @@
 <tr data-arc="steady"><td></td><td>One level throughout</td><td>Holding one mood</td></tr>
 </tbody></table></div>
 <p>Drag the points up or down, or select one with Tab and use the arrow keys. Choosing an arc again discards your shape.</p>
-<p>After a build, track width shows playing time and wave height shows loudness.</p>
+<p>After a build, track width shows playing time and wave height shows loudness. Point at a name above the chart, such as <b>Target</b>, to single out its marks.</p>
 <div class="demo"><div class="diagram-key"><span class="sb-chip example">example</span><b>○ Loudness</b><b>◇ Onset density</b><b>┄ Target</b></div>
 <div class="sb-chart" id="marks" style="margin:8px 0"></div>
 <p class="sb-hint">The band allows <span data-t="line">12</span> points up or down. Track 5 has too few onsets, so its card says <span class="sb-chip warn">24 off curve</span>: 24 points from the target. The others say <span class="sb-chip">on curve</span>.</p></div>
 <h3>BPM</h3>
-<p><b>Linear</b> moves evenly from the first number to the second. <b>Follow arc</b> puts the first at the lowest point and the second at the peak. The line <b>Tempo, BPM</b> shows this plan.</p>
+<p><b>Linear</b> moves evenly from the first number to the second. <b>Follow arc</b> puts the first at the lowest point and the second at the peak. On a nearly level arc, such as <b>Steady</b>, it runs as <b>Linear</b>. The line <b>Tempo, BPM</b> shows this plan.</p>
 <div class="demo"><div class="sb-row"><div class="segmented" id="modes" style="grid-template-columns:auto auto" role="group" aria-label="Tempo mode"><button type="button" data-mode="even" class="active" aria-pressed="true">Linear</button><button type="button" data-mode="line" aria-pressed="false">Follow arc</button></div><select id="arc-pick" aria-label="Arc for the example" style="width:auto"></select></div>
 <div class="sb-chart" id="bpm" style="margin:12px 0 8px"></div>
 <p class="sb-hint">Dashed: arc. Gray: tempo, 120 to 130.</p></div>
@@ -67,7 +67,7 @@
 </tbody></table></div>
 
 <h2 id="tracks">Tracks and swaps</h2>
-<p>Click a card to open <b>Track</b>. <b>Why this track</b> compares it with the plan. <b>Key and loudness</b> shows its key, the key steps from and to its neighbors, and its levels. <span class="sb-chip warn">check in mono</span> means sound may vanish in mono.</p>
+<p>Click a card to open <b>Track</b>. <b>Why this track</b> compares it with the plan. On <b>Character</b>, the farther a corner from the center, the higher the track stands in your library; the number is the measured value. <b>Key and loudness</b> shows its key, the key steps from and to its neighbors, and its levels. <span class="sb-chip warn">check in mono</span> means sound may vanish in mono.</p>
 <p><b>Alternatives</b> offers replacements for the selected slot and stays open as you click other cards. <b>Candidates</b> there shows which condition left too few tracks.</p>
 <p>First use <b>Pin the track to this slot</b> on everything you like. Each action below rebuilds the set at once, and unpinned tracks may change.</p>
 <ol class="principles"><li><b>Use</b>Takes a track from <b>Alternatives</b> and pins it. Anchors have no alternatives.</li>
@@ -76,7 +76,7 @@
 <p>Unpinning an anchor also removes it from the anchors.</p>
 
 <h2 id="transitions">Transitions</h2>
-<p>Click the line between two cards to open <b>Transition</b>. The worst of four checks decides. The limits are provisional, so trust your ears.</p>
+<p>Click the line between two cards to open <b>Transition</b>. The worst of four checks decides. The limits are provisional, so trust your ears. The marks above the timeline count transitions by verdict: a check with 23 means 23 good ones.</p>
 <div class="grid2">
 <div class="sb-verdict" data-v="good"><i data-ic="check"></i><div><strong>Good</strong><p>Ready to mix as is.</p></div></div>
 <div class="sb-verdict" data-v="ok"><i data-ic="info"></i><div><strong>Workable</strong><p>It will mix, with one weak spot.</p></div></div>
@@ -94,7 +94,7 @@
 <li><b>Move the start</b> with <b>− 4 bars</b> or <b>+ 4 bars</b>. <b>Back to best point</b> undoes it.</li>
 <li><b>Still weak?</b> Swap a track with <b>Use</b>, or change <b>Transition length</b> and rebuild.</li>
 <li><b>Mark it</b> <b>Works</b> or <b>Does not work</b>. This only clears it from the list to check.</li></ol></div>
-<p class="sb-hint"><b>Relative to track</b> and <b>File LUFS</b> change only the chart. In the player, Space pauses and the arrows jump 5 s; if not, click an empty spot first.</p>
+<p class="sb-hint"><b>Relative to track</b> and <b>File LUFS</b> change only the chart. In the player, the thin strip under the wave seeks through the track, Space pauses and the arrows jump 5 s; if not, click an empty spot first.</p>
 
 <h2 id="keep">What is kept</h2>
 <p><b>Add all to the current set</b> passes on tracks and their order, without transition points or ear marks. <b>+</b> on a card adds one track.</p>
@@ -113,9 +113,9 @@
 <details open><summary><strong>“No tracks to choose from yet”</strong></summary><p>Run SONARA in LIBRARY, then press <b>Check again</b>.</p></details>
 <details><summary><strong>“Could not reach the library”</strong></summary><p>Choose a database or check that the DJTS server is running, then press <b>Retry</b>.</p></details>
 <details><summary><strong>“The set was not built”</strong></summary><p>No tracks left: raise <b>Tempo tolerance</b> or change BPM. Track not analyzed: analyze or remove it. Another library: switch back first. <b>Start over</b> erases the recipe and the set.</p></details>
-<details><summary><strong>Settings changed, tracks did not</strong></summary><p>Press <b>Rebuild set</b>. After a new Length this also brings back the timeline.</p></details>
+<details><summary><strong>Settings changed, tracks did not</strong></summary><p>Press <b>Rebuild set</b>. After a new <b>Number of tracks</b> this also brings back the timeline.</p></details>
 <details><summary><strong>The same set every time</strong></summary><p>Press <b>New version</b>.</p></details>
-<details><summary><strong>An anchor is missing</strong></summary><p><b>Guide only</b> stays out. Anchors beyond the Length are skipped without a warning.</p></details>
+<details><summary><strong>An anchor is missing</strong></summary><p><b>Guide only</b> stays out. Anchors beyond <b>Number of tracks</b> are skipped without a warning.</p></details>
 <details><summary><strong>Excluded by mistake</strong></summary><p>Find the track through <b>Search artist or track</b> and add it as an anchor, then check the BPM.</p></details>
 </div>
 </article>

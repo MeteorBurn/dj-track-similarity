@@ -1,7 +1,7 @@
 /* Дека: один плеер на все страницы. Снизу, появляется после первого нажатия на трек. */
 "use strict";
 const Deck = {
-  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null,
+  SPEED: 120, root: null, frame: 0, drag: null, neighbours: () => [null, null], bpm: () => null, key: () => null,
   open() {
     if (!this.root) this.build();
     document.body.classList.add("has-deck");
@@ -16,13 +16,14 @@ const Deck = {
     this.root = document.createElement("footer");
     this.root.className = "deck"; this.root.hidden = true; this.root.setAttribute("aria-label", "Player");
     this.root.innerHTML = `<div class="deck-in">
-      <button type="button" class="platter" data-deck="play" aria-label="Play"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/></svg><span></span></button>
-      <div class="deck-id"><small data-k="kind"></small><strong data-k="name"></strong><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Previous track" aria-label="Previous track">${icon("skip-back", "fill")}</button><button type="button" class="icon-button" data-deck="next" title="Next track" aria-label="Next track">${icon("skip-forward", "fill")}</button></div></div>
+      <div class="deck-left"><div class="platter" aria-hidden="true"><svg viewBox="0 0 80 80"><circle class="disc" cx="40" cy="40" r="38"/><g class="spin"><circle class="groove" cx="40" cy="40" r="32"/><circle class="groove" cx="40" cy="40" r="26"/><path class="mark" d="M40 3v13"/></g><circle class="hub" cx="40" cy="40" r="19"/><circle class="hole" cx="40" cy="40" r="3.5"/></svg></div>
+      <div class="player-track-info"><strong data-k="name"></strong><div class="player-detail"><span class="player-state" data-k="state" role="status"></span><span class="player-file" data-k="file"></span></div></div><div class="deck-keys"><button type="button" class="icon-button" data-deck="prev" title="Previous track" aria-label="Previous track">${icon("skip-back", "fill")}</button><button type="button" class="player-play" data-deck="play" title="Space: play or pause · ← and →: 5 s" aria-label="Play"></button><button type="button" class="icon-button" data-deck="next" title="Next track" aria-label="Next track">${icon("skip-forward", "fill")}</button></div></div>
       <div class="deck-wave"><canvas class="big" aria-hidden="true"></canvas><div class="deck-over"><canvas class="small" aria-hidden="true"></canvas><input type="range" min="0" max="20" step="0.05" value="0" aria-label="Position"></div></div>
-      <div class="deck-read"><b data-k="time">0:00</b><small data-k="left"></small></div>
-      <div class="deck-read deck-bpm"><b data-k="bpm">—</b><small>BPM</small></div>
-      <label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label>
-      <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button></div>`;
+      <div class="deck-right"><span class="deck-time" data-k="time">0:00 / —</span>
+      <button type="button" class="icon-button deck-close" data-deck="close" title="Close player" aria-label="Close player">${icon("x")}</button>
+      <div class="player-bpm"><strong data-k="bpm">—</strong><span>BPM</span></div>
+      <div class="player-key"><strong data-k="key">—</strong><span>KEY</span></div>
+      <label class="deck-vol" title="Volume">${icon("volume-2")}<input type="range" min="0" max="1" step="0.02" value="1" style="--fill:1" aria-label="Volume"></label></div></div>`;
     document.body.append(this.root);
     this.root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-deck]"); if (!b || b.disabled) return;
@@ -36,14 +37,30 @@ const Deck = {
     document.addEventListener("themechange", () => this.draw());
   },
   bins() { return WAVES[Player.clip] || { rate: 40, data: "" }; },
+  /* Формат файла словами плеера библиотеки (trackDisplay.ts). Спрашивается один раз на трек. */
+  files: new Map(),
+  file(clip) {
+    const t = clip[0] === "b" && Library.db.byId.get(+clip.slice(1)); if (!t) return null;
+    if (!this.files.has(t.uuid)) {
+      this.files.set(t.uuid, "");
+      api("/api/set/tracks", { catalog_uuid: Library.catalog, tracks: { [t.id]: t.uuid } }).then((r) => r.json()).then(([f]) => {
+        this.files.set(t.uuid, [f.audio_format || "—", f.sample_rate_hz == null ? "—" : `${f.sample_rate_hz / 1000} kHz`, f.bit_rate_bps == null ? "—" : `${Math.round(f.bit_rate_bps / 1000)} kbps`, ...(f.bit_depth == null ? [] : [`${f.bit_depth}-bit`])].join(" · "));
+      }, () => this.files.set(t.uuid, null)).then(() => this.sync());
+    }
+    return this.files.get(t.uuid);
+  },
   sync() {
     // Закрытую деку открывает только новое воспроизведение, а не перерисовка экрана.
     if (!Player.clip || (Player.audio.paused && !Player.error && !Player.loading && (!this.root || this.root.hidden))) return;
     this.open();
-    const on = !Player.audio.paused, put = (k, v) => { $(`[data-k=${k}]`, this.root).textContent = v; }, bpm = this.bpm(Player.clip), [prev, next] = this.neighbours();
+    const on = !Player.audio.paused, put = (k, v) => { $(`[data-k=${k}]`, this.root).textContent = v; }, bpm = this.bpm(Player.clip), key = this.key(Player.clip), [prev, next] = this.neighbours();
     this.root.classList.toggle("playing", on);
-    put("name", Player.name); put("kind", Player.loading ? "Preparing audio…" : Player.error ? (Player.stream ? "Could not open the file" : Player.kind) : Player.kind); put("bpm", bpm ? num(bpm) : "—");
-    $(".platter span", this.root).innerHTML = icon(on ? "pause" : "play", "fill"); $(".platter", this.root).setAttribute("aria-label", on ? "Pause" : "Play");
+    put("name", Player.name); put("file", this.file(Player.clip) ?? Player.kind);
+    const state = Player.loading ? "loading" : Player.error ? "error" : on ? "playing" : Player.audio.ended ? "ended" : "paused";
+    put("state", { loading: "Loading…", error: "Playback error", playing: "Playing", ended: "Finished", paused: "Paused" }[state]); $(".player-state", this.root).dataset.state = state;
+    $(".player-track-info strong", this.root).title = Player.name; put("bpm", bpm ? num(bpm, 2) : "—"); put("key", key || "—");
+    const chip = $(".player-key strong", this.root); if (key) chip.dataset.key = key; else delete chip.dataset.key;
+    const play = $(".player-play", this.root); play.innerHTML = icon(on ? "pause" : "play", "fill"); play.setAttribute("aria-label", on ? "Pause" : "Play");
     $("[data-deck=prev]", this.root).disabled = !prev; $("[data-deck=next]", this.root).disabled = !next;
     cancelAnimationFrame(this.frame); this.draw(); if (on) this.loop();
   },
@@ -78,7 +95,7 @@ const Deck = {
     for (let x = 0; x < w; x += 2) { const i = Math.min(n - 1, Math.floor((x / w) * n)); if (i < 0) break; const a = Math.max(1, Math.max(v(i, 0), v(i, 1)) * h); const past = x / w <= now / long; s.globalAlpha = past ? 1 : 0.38; s.fillStyle = played ? (past ? played : color("--text-muted")) : bands[v(i, 0) >= v(i, 1) ? 0 : 1]; s.fillRect(x, h - a, 1.4, a); }
     s.globalAlpha = 1; s.fillStyle = color(signal ? "--text-strong" : "--danger-text"); s.shadowColor = signal; s.shadowBlur = signal ? 6 : 0; s.fillRect((now / long) * w - 1, 0, 2, h); s.shadowBlur = 0;
     const bar = $(".deck-over input", this.root); bar.max = long; if (this.drag == null) bar.value = now;
-    $("[data-k=time]", this.root).textContent = mmss(now); $("[data-k=left]", this.root).textContent = `−${mmss(Math.max(0, long - now))}`;
+    $("[data-k=time]", this.root).textContent = `${mmss(now)} / ${mmss(long)}`;
     $(".spin", this.root).style.transform = matchMedia("(prefers-reduced-motion: reduce)").matches ? "" : `rotate(${(now * 200) % 360}deg)`;
   },
 };

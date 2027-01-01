@@ -2,6 +2,7 @@
 :root {
   --wave-low: var(--cluster-f0); --wave-mid: var(--cluster-f1); --wave-high: var(--text-strong);
   --deck-height: 76px;
+  --panels: minmax(312px, 26fr) minmax(464px, 44fr) minmax(360px, 30fr);
   --edge: var(--border);
   --sb-muted: color-mix(in srgb, var(--text-muted) 82%, var(--text));
   scroll-padding-block: 12px;
@@ -27,7 +28,7 @@ body { color: var(--text); }
 
 .sb-shell { display: grid; grid-template: auto minmax(0,1fr) / minmax(0,1fr); height: 100dvh; min-height: 580px; padding-bottom: 12px; }
 body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-height: 650px; }
-.sb-workspace { display: grid; grid-template-columns: minmax(312px, 26fr) minmax(464px, 44fr) minmax(360px, 30fr); gap: 12px; min-height: 0; }
+.sb-workspace { display: grid; grid-template-columns: var(--panels); gap: 12px; min-height: 0; }
 .sb-workspace > .panel { padding: 12px 14px; }
 .sb-hero { margin-bottom: 12px; padding: 8px 14px 6px; }
 .sb-hero-head { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
@@ -201,28 +202,35 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
 .deck { position: fixed; z-index: 40; left: 0; right: 0; bottom: 12px; height: var(--deck-height); border: 2px solid transparent; border-radius: 16px; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--player-edge) border-box; background-size: auto, 200% 100%; box-shadow: 0 -10px 50px var(--shadow-dialog-strong); animation: deck-in 220ms cubic-bezier(.23,1,.32,1); }
 .deck[hidden] { display: none; } .deck.playing { animation: deck-in 220ms cubic-bezier(.23,1,.32,1), player-edge-travel 14s linear infinite; }
 @keyframes deck-in { from { opacity: 0; translate: 0 40px; } to { opacity: 1; translate: 0 0; } }
-.deck-in { height: 100%; display: grid; grid-template-columns: 84px minmax(150px, 230px) minmax(0,1fr) 74px 78px 34px; gap: 16px; align-items: center; padding: 0 14px; }
-.platter { position: relative; width: 84px; height: 84px; min-height: 84px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--app-bg); }
-.platter svg:not(.sb-icon) { width: 84px; height: 84px; } .platter .disc { fill: var(--surface-raised); stroke: var(--border-strong); stroke-width: 1.5; } .platter .groove { fill: none; stroke: var(--border); } .platter .spin { transform-origin: 40px 40px; } .platter .mark { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; } .platter .hub { fill: var(--accent); }
-.platter span { position: absolute; inset: 0; display: grid; place-items: center; } .platter .sb-icon { width: 20px; height: 20px; } .platter:hover .hub { fill: var(--accent-hover); }
-.deck-id { min-width: 0; display: grid; gap: 4px; } .deck-id small { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .deck-id strong { font-size: 14px; font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-in { height: 100%; display: grid; align-items: center; }
+.platter svg { display: block; } .platter .disc { fill: var(--surface-raised); stroke: var(--border-strong); stroke-width: 1.5; } .platter .groove { fill: none; stroke: var(--border); } .platter .spin { transform-origin: 40px 40px; } .platter .mark { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; } .platter .hub { fill: var(--accent); }
 .deck-keys { display: flex; align-items: center; gap: 4px; } .deck-keys .icon-button { width: 30px; min-height: 30px; background: transparent; border-color: transparent; color: var(--text); } .deck-vol { display: flex; align-items: center; gap: 6px; color: var(--text-muted); min-width: 0; } .deck-vol input { width: 84px; min-width: 0; accent-color: var(--accent); padding: 0; border: 0; }
 .deck-wave { min-width: 0; display: grid; grid-template-rows: 66px 18px; gap: 5px; } .deck-wave canvas { width: 100%; height: 100%; display: block; } .deck-wave .big { border-radius: 6px; background: color-mix(in srgb, var(--app-bg) 70%, transparent); }
 .deck-over { position: relative; } .deck-over input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .deck-over:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
-.deck-read { text-align: center; display: grid; gap: 2px; } .deck-read b { font-size: 24px; font-weight: 650; letter-spacing: -.02em; color: var(--text-strong); font-variant-numeric: tabular-nums; line-height: 1.1; } .deck-read small { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; } .deck-bpm b { color: var(--accent); }
 .deck-close { background: transparent; border-color: transparent; }
 
 /* Дека в одну строку: высота, поля и порядок как у плеера библиотеки */
 .deck { border-radius: 9px; }
 .sb-shell ~ .deck { bottom: 0; }
-.deck-in { grid-template-columns: 50px clamp(260px, calc(17vw + 70px), 470px) minmax(0,1fr) auto auto auto 26px; gap: 26px; padding: 0 16px; }
-.platter, .platter svg:not(.sb-icon) { width: 50px; height: 50px; min-height: 50px; } .platter .sb-icon { width: 14px; height: 14px; }
-.deck-id { grid-template-columns: minmax(0,1fr) auto; gap: 1px 8px; align-items: center; } .deck-id small { grid-column: 1; } .deck-id strong { grid-column: 1; font-size: 13px; } .deck-keys { grid-column: 2; grid-row: 1 / 3; gap: 0; } .deck-keys .icon-button { width: 26px; min-height: 26px; }
-.deck-vol { gap: 12px; } .deck-vol input { width: 95px; }
+/* Колонки те же, что у панелей, поэтому волна стоит точно под средней. Сдвиг на рамку деки. Уже 1500 px волна берёт остаток. */
+.deck-in { grid-template-columns: var(--panels); gap: 12px; margin: 0 -2px; }
+.deck-left { padding: 0 6px 0 16px; } .deck-right { padding: 0 16px 0 6px; }
+.deck-left, .deck-right { display: flex; align-items: center; gap: 18px; min-width: 0; }
+.deck-close, .deck-keys { margin-left: auto; }
+.platter, .platter svg { flex: none; width: 50px; height: 50px; } .platter .hole { fill: var(--surface); }
+.deck .player-track-info { flex: 0 1 340px; flex-direction: column; align-items: stretch; width: auto; } .deck .player-detail { min-width: 0; }
+.deck-keys { flex: none; gap: 6px; } .deck-keys .icon-button { width: 40px; min-height: 40px; color: var(--text-muted); } .deck-keys .icon-button:hover:not(:disabled) { color: var(--text); } .deck-keys .icon-button .sb-icon { width: 20px; height: 20px; } .deck .player-play { flex: none; width: 49px; height: 49px; padding: 0; } .player-play .sb-icon { width: 25px; height: 25px; }
+/* Правая часть повторяет плеер библиотеки: те же блоки .player-bpm и .player-key, те же 18 px между ними. */
+.deck :is(.player-bpm, .player-key) strong { font-size: 16px; }
+.deck-time { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.deck-vol { gap: 12px; } .deck-vol input { width: 95px; } .deck-vol .sb-icon { width: 19px; height: 19px; }
 .deck-wave { grid-template-rows: 44px 10px; gap: 4px; }
-.deck-read { min-width: 78px; }
-.deck-read { gap: 0; } .deck-read b { font-size: 17px; } .deck-read small { font-size: 10px; } .deck-close { width: 26px !important; min-height: 26px !important; }
+.deck-close { width: 26px !important; min-height: 26px !important; }
 
+@media (max-width: 1499px) {
+  .deck-in { grid-template-columns: auto minmax(0,1fr) auto; }
+  .deck .player-track-info { flex: none; width: clamp(150px, 15vw, 260px); }
+}
 /* Уже этого легенда не помещается в строку шапки и встаёт тонкой строкой под ней. */
 @media (max-width: 1820px) {
   .sb-hero .sb-legend { order: 1; flex-basis: 100%; gap: 4px 20px; min-height: 0; padding: 0; border: 0; background: none; }
@@ -237,8 +245,8 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
   #detail .sb-body { width: min(100%, 800px); margin-inline: auto; }
   .sb-steps { gap: 2px; }
   .sb-hero-head { column-gap: 12px; }
-  .deck-in { grid-template-columns: 50px clamp(260px, calc(17vw + 70px), 470px) minmax(0,1fr) auto auto 26px; gap: 12px; }
-  .deck-bpm { display: none; }
+  .deck-left, .deck-right { gap: 12px; }
+  .deck :is(.player-bpm, .player-key) { display: none; }
 }
 @media (min-width: 861px) and (max-width: 1240px) {
   #set { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 12px; }
@@ -252,7 +260,7 @@ body.has-deck .sb-shell { padding-bottom: calc(var(--deck-height) + 10px); min-h
   .sb-workspace { gap: 8px; }
   .sb-workspace > .panel { padding: 10px; max-height: none; }
   #set .sb-body { max-height: 65dvh; }
-  .deck-in { grid-template-columns: 46px minmax(0,1fr) auto 26px; gap: 8px; }
+  .deck-in { grid-template-columns: minmax(0,1fr) auto; gap: 8px; } .deck .player-track-info { flex: 1; }
   .deck-wave, .deck-vol { display: none; }
 }
 @media (max-width: 600px) {

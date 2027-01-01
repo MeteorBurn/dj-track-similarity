@@ -6686,7 +6686,6 @@ th.cluster-map-number { text-align: right; }
 /* The player of SET BUILDER matches the library player: a plain card and a solid blue play disc. */
 :root[data-theme="dark"] .deck { background: var(--surface-subtle); border: 1px solid var(--border); }
 :root[data-theme="dark"] .deck.playing { animation: deck-in 220ms cubic-bezier(.23, 1, .32, 1); }
-:root[data-theme="dark"] .platter { color: var(--on-signal); }
+:root[data-theme="dark"] .deck-in { margin: 0 -1px; }
 :root[data-theme="dark"] .platter .hub { fill: var(--signal); }
 :root[data-theme="dark"] .platter .mark { stroke: var(--signal-text); }
-:root[data-theme="dark"] .platter:hover .hub { filter: brightness(1.12); }

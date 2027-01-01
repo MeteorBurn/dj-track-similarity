@@ -463,6 +463,7 @@ function detail() {
 /* ---------- дека ---------- */
 const inSet = () => (S.set ? S.set.items.filter((x) => x > 0) : []);
 Deck.bpm = (clip) => T(parseInt(clip.slice(1)))?.bpm;
+Deck.key = (clip) => T(parseInt(clip.slice(1)))?.key;
 Deck.neighbours = () => { const l = inSet(), i = l.indexOf(+(Player.clip || "").slice(1)), go = (j) => (i >= 0 && l[j] ? [`b${l[j]}`, T(l[j]).name, `Slot ${S.set.items.indexOf(l[j]) + 1} in the set`] : null); return [go(i - 1), go(i + 1)]; };
 let followed = null;
 document.addEventListener("click", (e) => { if (e.target.closest("[data-clip]")) followed = null; }, true); // нажатый «плей» всегда ведёт разбор за собой

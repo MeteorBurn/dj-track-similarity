@@ -33,7 +33,7 @@ const LISTEN = {
 };
 const G = [
   ["g1", "1. Loudness", "How loud a track feels as a whole and how that loudness moves over time.", [
-    ["lufs", "integrated_loudness_lufs", "Quieter and softer, or louder and more driving, over the whole track", "Setting: an axis of the set arc. Also the gain hint", "The shape of the set, gain at a transition", "Empty: never picked; as an anchor it stops the build"],
+    ["lufs", "integrated_loudness_lufs", "Quieter and softer, or louder and more driving, over the whole track", "Setting: an axis of the set arc. Also the gain hint", "The shape of the set, gain at a transition, a number on the <b>Track</b> tab", "Empty: never picked; as an anchor it stops the build"],
     ["lc", "loudness_curve", "Where the track breathes: intro, break, decline at the end", "Transition", "Exit point, loudness step and dip in a transition, chart on the card", "Empty: never picked; as an anchor it stops the build"],
     ["stm", "loudness_short_term_max_db", "The loudest 3 s", "Info. Repeats LUFS (0.96)", "Nothing", "Not shown"],
     ["mom", "max_momentary_loudness_lufs", "The loudest 0.4 s", "Info. Repeats LUFS (0.91)", "Nothing", "Not shown"],
@@ -71,8 +71,8 @@ const G = [
     ["parts", "segments", "Intro, drop, breakdown, outro", "Transition", "Section strip on the transition chart. It does not choose the exit point: half the tracks have an outro shorter than 16 bars", "Empty: no strip"],
     ["bars", "bar_low_db", "In which bars the bass plays", "Transition", "The “Bass” line at a transition: how many bars the basses play together and where to swap them. Does not affect the verdict", "Empty: no line"]],
     ["bpm"]],
-  ["g7", "7. Key", "The key of the track. Used only if you switch Key on.", [
-    ["key", "detected_key_camelot", "Neighboring Camelot codes, such as 8A and 9A, sound together without clashing notes", "Setting: Off, Auto or Range", "Track choice. Auto follows the arc. With Key on, a label at the transition", "Empty: the track stays available but loses to compatible ones"],
+  ["g7", "7. Key", "The key of the track. It affects the choice only if you switch Key on.", [
+    ["key", "detected_key_camelot", "Neighboring Camelot codes, such as 8A and 9A, sound together without clashing notes", "Setting: Off, Auto or Range", "Track choice. Auto follows the arc. The <b>Track</b> tab always shows it with the steps to both neighbors. With Key on, a label at the transition", "Empty: the track stays available but loses to compatible ones"],
     ["kn", "detected_key_name", "The same in words: A minor instead of 8A", "Info. Repeats Camelot", "Nothing", "Not shown"],
     ["kc", "key_confidence, key_candidates_json", "Cannot be told by ear", "Not used: it says how close the track is to a key profile, not whether the key is right", "Nothing", "Not shown"],
     ["pc", "predominant_chord", "The most frequent chord", "Not used: it sounds 24% of the time on average (old measurement, 1000 tracks) and does not describe the key", "Nothing", "Not shown"],
@@ -201,6 +201,7 @@ $(".toc select").addEventListener("change", clearFilter, true);
 
 /* The whole row is clickable; the shared deck at the bottom plays. */
 Deck.bpm = (clip) => db.byId.get(+clip.match(/\d+$/)[0])?.bpm;
+Deck.key = (clip) => db.byId.get(+clip.match(/\d+$/)[0])?.key;
 Player.from = (clip) => (clip[0] === "b" ? mainPlace(db.byId.get(+clip.slice(1))) : 0);
 Deck.neighbours = () => { const l = $$(".trk [data-clip]").filter((b) => b.offsetParent || b.dataset.clip === Player.clip), i = l.findIndex((b) => b.dataset.clip === Player.clip), go = (b) => (i >= 0 && b ? [b.dataset.clip, b.dataset.name, b.dataset.kind] : null); return [go(l[i - 1]), go(l[i + 1])]; };
 document.addEventListener("click", (e) => {

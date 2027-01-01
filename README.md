@@ -273,7 +273,7 @@ The analysis panel's Tools row holds **Refresh Tags**, **Save Genres**, **Valida
 - **✅ Validate DB** checks SQLite integrity, track identities and files, SONARA Core, fingerprint, and embedding rows, ML embeddings, and each stored SheetSage2 analysis (its timeline, the features derived from it, and all 24 layers) without changing the library. It skips SONARA timelines, MAEST genres, and classifier scores, and checks only the default layer of MAEST (13), MERT-v2 (24), and MuQ (13).
 - **🗃️ Database optimization** is offered after validation reports zero errors. A verified backup protects the database during compaction and index maintenance; it is removed after a verified result and kept if verification fails. See [Optimize database](docs/dj-track-similarity/tools-and-scripts/optimize-database.md).
 
-Starting the app never converts an older database. The project ships one migration, the manual script [scripts/migrate_layered_embeddings.py](scripts/migrate_layered_embeddings.py), for a library that still stores MuQ or MAEST as one vector per track: by default it only reports what would change, and it rewrites those tables only when told to apply, with the server stopped and after a verified backup. A library created before SheetSage2 storage was added does not open: the app reports the missing SheetSage2 tables and never adds them itself, and the script refuses such a library as well.
+Starting the app never converts an older database. A library that stores MuQ or MAEST as one vector per track cannot use those embeddings. A library created before SheetSage2 storage was added does not open: the app reports the missing SheetSage2 tables and never adds them itself.
 
 ---
 

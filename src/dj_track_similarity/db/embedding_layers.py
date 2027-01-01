@@ -8,8 +8,6 @@ import sqlite3
 from ..analysis_models import EMBEDDING_LAYERS
 from .ddl import LAYERED_EMBEDDINGS_DDL
 
-_MIGRATION_SCRIPT = "scripts/migrate_layered_embeddings.py"
-
 
 def validate_embedding_layer(family: str, layer: int | None) -> int | None:
     """Resolve the stored layer to read or write for *family*.
@@ -63,6 +61,6 @@ def require_embedding_layers(connection: sqlite3.Connection, family: str) -> Non
     state = embedding_layers_capability(connection, family)
     if state != "ready":
         raise RuntimeError(
-            f"{family} layer schema is {state}; migrate this database with "
-            f"{_MIGRATION_SCRIPT} or use a database created with all-layer storage"
+            f"{family} layer schema is {state}; "
+            "use a database created with all-layer storage"
         )

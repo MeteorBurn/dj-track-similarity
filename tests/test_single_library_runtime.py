@@ -156,7 +156,7 @@ def test_new_library_database_bootstraps_one_sqlite_file(tmp_path: Path) -> None
         assert reopened.embedding_layers_capability(family) == "incompatible"
         with pytest.raises(
             RuntimeError,
-            match="incompatible; migrate this database with scripts/migrate_layered_embeddings.py",
+            match="incompatible; use a database created with all-layer storage",
         ):
             reopened.load_analysis_vectors(AnalysisOutput(family, "embedding"))
     identity = reopened.get_track_identity(track_id)
